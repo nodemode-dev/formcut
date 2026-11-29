@@ -206,7 +206,7 @@ def test_collecting_again_to_the_same_place_keeps_the_first_collection(tmp_path)
     assert json.loads((tmp_path / "Desktop" / "Launch 2" / "Launch.fmc").read_text())["project"]["id"] == "p-second"
 
 
-@pytest.mark.parametrize("project_id", ["../../outside", "..\\..\\outside", ".hidden", "a/b"])
+@pytest.mark.parametrize("project_id", ["../../outside", "..\\..\\outside", ".hidden", "a/b", "C:outside", "CON", "two words", 7])
 def test_a_project_file_whose_id_is_not_a_plain_name_is_not_opened(tmp_path, project_id):
     from fastapi import HTTPException
 
@@ -226,3 +226,4 @@ def test_cover_paths_stay_in_the_covers_folder(client):
     assert client.put("/api/projects/..%5Coutside/cover", json={"project": {}, "time": 0}).status_code == 400
     projects._ensure_cover({"id": "../outside", "document": {"timelines": [{}]}})
     assert not (projects.COVERS.parent / "outside.jpg").exists()
+

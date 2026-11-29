@@ -83,11 +83,8 @@ def _ensure_cover(record: dict) -> None:
     Four cards showing the same film icon tell a person nothing, which is what
     the home screen looked like while covers were only made on request.
     """
-    project_id = str(record.get("id") or "")
-    if not store.safe_id(project_id):
-        return
-    path = COVERS / f"{project_id}.jpg"
-    if path.is_file():
+    path = store.id_path(COVERS, record.get("id"), ".jpg")
+    if path is None or path.is_file():
         return
     document = record.get("document") or {}
     if not document.get("timelines"):
@@ -121,8 +118,8 @@ def project_summaries() -> list[dict]:
 
 @router.get("/{project_id}/cover")
 def project_cover(project_id: str):
-    path = COVERS / f"{project_id}.jpg"
-    if not store.safe_id(project_id) or not path.is_file():
+    path = store.id_path(COVERS, project_id, ".jpg")
+    if path is None or not path.is_file():
         raise HTTPException(status_code=404, detail="no cover")
     return FileResponse(path, media_type="image/jpeg")
 
@@ -135,16 +132,17 @@ def set_project_cover(project_id: str, body: dict) -> None:
     from .render_api import FrameRenderer
     from .render_document import validate_document
 
-    if not store.safe_id(project_id):
+    COVERS.mkdir(parents=True, exist_ok=True)
+    path = store.id_path(COVERS, project_id, ".jpg")
+    if path is None:
         raise HTTPException(status_code=400, detail="bad project id")
     document = validate_document(body.get("project") or {})
-    COVERS.mkdir(parents=True, exist_ok=True)
     renderer = FrameRenderer(document, 480)
     try:
         pixels = renderer.frame(max(0.0, float(body.get("time") or 0)))
     finally:
         renderer.close()
-    Image.fromarray(pixels[:, :, :3]).save(COVERS / f"{project_id}.jpg", quality=80)
+    Image.fromarray(pixels[:, :, :3]).save(path, quality=80)
 
 
 @router.patch("/{project_id}", status_code=200)

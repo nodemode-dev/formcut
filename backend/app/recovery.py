@@ -19,11 +19,11 @@ from .paths import DATA_DIR
 
 router = APIRouter(prefix="/api/recovery", tags=["recovery"])
 RECOVERY_DIR = DATA_DIR / "recovery"
-_KEY = re.compile(r"^[A-Za-z0-9_-]{1,64}$")
+_KEY = re.compile(r"[A-Za-z0-9_-]{1,64}")
 
 
 def _path(key: str):
-    if not _KEY.match(key):
+    if not isinstance(key, str) or not _KEY.fullmatch(key):
         raise HTTPException(status_code=400, detail="bad key")
     return RECOVERY_DIR / f"{key}.json"
 
