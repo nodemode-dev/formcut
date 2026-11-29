@@ -185,14 +185,18 @@ def collect(project_id: str, folder: Path, report=lambda *_: None, cancelled=lam
     """Collect Files, as After Effects does: <folder>/<title>/<title>.fmc with a copy of every file its clips use in
     Footage/ beside it, the .fmc pointing at those copies (by path and relative to it), so the folder can be moved,
     zipped or handed over whole. The project itself stays kept where it was; the collected .fmc is a copy of it.
-    Two files of the same name are told apart (a number added); a file missing now is listed, not copied."""
+    Two files of the same name are told apart (a number added), and so is a folder of that name already there, which is
+    never written into; a file missing now is listed, not copied."""
     project = store.get_project(project_id)
     if project is None:
         raise HTTPException(404, "project not found")
     title = "".join(ch for ch in str(project.get("title") or "Untitled") if ch not in '/\\:*?"<>|').strip() or "Untitled"
-    root = Path(folder).expanduser() / title
+    parent = Path(folder).expanduser()
+    root, number = parent / title, 2
+    while root.exists():
+        root, number = parent / f"{title} {number}", number + 1
     footage = root / "Footage"
-    footage.mkdir(parents=True, exist_ok=True)
+    footage.mkdir(parents=True)
     where = root / f"{title}{SUFFIX}"
     table = media_table(project, where)
     used: set[str] = set()

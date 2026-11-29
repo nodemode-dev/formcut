@@ -189,3 +189,18 @@ def test_save_and_the_start_screen_offer_project_files():
     assert '["collect", "file.collect"]' in menu and "/api/project-files/collect" in bar
     assert "ev.shiftKey ? saveAs() : doSave(true)" in bar and "offered.has(result.id)" in bar
     assert 'fromFile.dataset.act = "open-file"' in home and "project.file ?" in home
+
+
+def test_collecting_again_to_the_same_place_keeps_the_first_collection(tmp_path):
+    one = linking.link_path(_clip(tmp_path / "Card A", "C0001.mp4"))
+    two = linking.link_path(_clip(tmp_path / "Card B", "C0001.mp4", source="mandelbrot"))
+    store.save_project(_project(one["id"], "C0001.mp4", "p-first"))
+    store.save_project(_project(two["id"], "C0001.mp4", "p-second"))
+    first = project_files.collect("p-first", tmp_path / "Desktop")
+    kept = (tmp_path / "Desktop" / "Launch" / "Footage" / "C0001.mp4").read_bytes()
+    second = project_files.collect("p-second", tmp_path / "Desktop")
+    assert first["folder"] == str(tmp_path / "Desktop" / "Launch")
+    assert second["folder"] == str(tmp_path / "Desktop" / "Launch 2")
+    assert (tmp_path / "Desktop" / "Launch" / "Footage" / "C0001.mp4").read_bytes() == kept
+    assert json.loads((tmp_path / "Desktop" / "Launch" / "Launch.fmc").read_text())["project"]["id"] == "p-first"
+    assert json.loads((tmp_path / "Desktop" / "Launch 2" / "Launch.fmc").read_text())["project"]["id"] == "p-second"
