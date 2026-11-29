@@ -204,3 +204,25 @@ def test_collecting_again_to_the_same_place_keeps_the_first_collection(tmp_path)
     assert (tmp_path / "Desktop" / "Launch" / "Footage" / "C0001.mp4").read_bytes() == kept
     assert json.loads((tmp_path / "Desktop" / "Launch" / "Launch.fmc").read_text())["project"]["id"] == "p-first"
     assert json.loads((tmp_path / "Desktop" / "Launch 2" / "Launch.fmc").read_text())["project"]["id"] == "p-second"
+
+
+@pytest.mark.parametrize("project_id", ["../../outside", "..\\..\\outside", ".hidden", "a/b"])
+def test_a_project_file_whose_id_is_not_a_plain_name_is_not_opened(tmp_path, project_id):
+    from fastapi import HTTPException
+
+    path = tmp_path / "shared.fmc"
+    document = {"format": project_files.FORMAT, "version": project_files.VERSION, "project": {**_project("0" * 32, "x", project_id)}}
+    path.write_text(json.dumps(document), encoding="utf-8")
+    with pytest.raises(HTTPException) as refused:
+        project_files.open_file(path)
+    assert refused.value.status_code == 400
+    assert store.get_project(project_id) is None
+
+
+def test_cover_paths_stay_in_the_covers_folder(client):
+    from app import projects
+
+    assert not store.safe_id("..\\outside") and not store.safe_id("../outside") and store.safe_id("p-collect")
+    assert client.put("/api/projects/..%5Coutside/cover", json={"project": {}, "time": 0}).status_code == 400
+    projects._ensure_cover({"id": "../outside", "document": {"timelines": [{}]}})
+    assert not (projects.COVERS.parent / "outside.jpg").exists()

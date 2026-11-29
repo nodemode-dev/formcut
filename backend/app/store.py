@@ -15,6 +15,12 @@ _lock = threading.Lock()
 _record_texts: dict[str, str] = {}
 
 
+def safe_id(project_id) -> bool:
+    """An id that names a file inside formcut's own folders: no folder separator, nothing that starts with a dot."""
+    value = str(project_id or "")
+    return bool(value) and "/" not in value and "\\" not in value and not value.startswith(".") and "\0" not in value
+
+
 def _read() -> list[dict]:
     """projects.json; when it is missing or damaged, the projects' own records (the latest word on each, a deleted
     project's gone with it), else its backup (one save behind), else none."""
@@ -44,7 +50,7 @@ def _write(projects: list[dict]) -> None:
     RECORDS_DIR.mkdir(parents=True, exist_ok=True)
     for project in projects:
         project_id = str(project.get("id") or "")
-        if not project_id or "/" in project_id or "\\" in project_id or project_id.startswith("."):
+        if not safe_id(project_id):
             continue
         text = json.dumps(project)
         if _record_texts.get(project_id) != text:
@@ -110,6 +116,7 @@ def delete_project(project_id: str) -> bool:
         if len(remaining) == len(projects):
             return False
         _write(remaining)
-        (RECORDS_DIR / f"{project_id}.json").unlink(missing_ok=True)  # deleted: not to be rebuilt
+        if safe_id(project_id):
+            (RECORDS_DIR / f"{project_id}.json").unlink(missing_ok=True)  # deleted: not to be rebuilt
         _record_texts.pop(project_id, None)
         return True

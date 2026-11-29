@@ -137,6 +137,8 @@ def open_file(path: Path) -> dict:
     project = document["project"]
     if not project.get("id"):
         raise HTTPException(400, f"{path.name} holds no project id")
+    if not isinstance(project["id"], str) or not store.safe_id(project["id"]):
+        raise HTTPException(400, f"{path.name} holds a project id formcut cannot keep")
     existing = store.get_project(project["id"])
     project = {**project, "revision": int(existing.get("revision", 0)) if existing else 0}
     saved = store._save_project(project)  # the file is the word on it; the file itself is not written back yet
