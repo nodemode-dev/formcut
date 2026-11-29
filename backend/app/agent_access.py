@@ -48,6 +48,7 @@ TAB_HEADER = "x-formcut-agent-tab"
 TAB_ENV = "FORMCUT_AGENT_TAB"
 PASS_LIFE = 900.0
 ASK_SECONDS = 120.0
+PID_MOST = 2**31 - 1  # the largest process id a POSIX or Windows system hands out
 BROKEN = "Outside agent access was changed outside formcut, so it is back to Ask."
 NO_WINDOW = (
     "formcut asks before an outside agent changes anything, and no formcut window is open: open formcut, or choose Allowed in Settings"
@@ -125,7 +126,12 @@ def _store(choice: str) -> dict:
 def _live(value: str, entry: dict, now: float) -> bool:
     """A session pass lives while its agent's process does; any other for PASS_LIFE, or longer while a job holds it."""
     if entry["session"]:
-        return entry["pid"] is None or startup.alive(entry["pid"])
+        if entry["pid"] is None:
+            return True
+        try:
+            return startup.alive(entry["pid"])
+        except (OSError, OverflowError, ValueError, TypeError):
+            return False  # a process that cannot be looked at is treated as gone
     return now - entry["at"] <= PASS_LIFE or value in _jobs.values()
 
 
@@ -161,12 +167,14 @@ def session_pass(value) -> bool:
 
 
 def hold(job_id: str) -> None:
-    """A job submitted on a request that came in with a live pass keeps that pass alive until the job ends."""
+    """A job submitted on a request that came in with a pass inside its fifteen minutes keeps that pass alive until
+    the job ends. A job started later, while only an earlier job keeps the pass, does not keep it any longer."""
     found = _find(ADMITTED.get())
-    if found is None or not pass_valid(found[0]):
+    if found is None or found[1]["session"]:
         return
     with _lock:
-        _jobs[job_id] = found[0]
+        if time.monotonic() - found[1]["at"] <= PASS_LIFE and found[0] in _passes:
+            _jobs[job_id] = found[0]
 
 
 def job_ended(job_id: str) -> None:
@@ -238,7 +246,7 @@ class AgentRequest(BaseModel):
     agent: str = ""
     client: str = ""
     session: bool = False
-    pid: int | None = Field(default=None, gt=0)
+    pid: int | None = Field(default=None, gt=0, le=PID_MOST)
 
 
 @router.get("")

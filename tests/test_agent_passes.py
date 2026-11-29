@@ -107,6 +107,42 @@ def test_a_job_started_with_a_pass_keeps_it_until_the_job_ends(bare, keychain, c
     assert not writes(bare, given)
 
 
+def test_a_job_started_after_fifteen_minutes_does_not_keep_the_pass_longer(bare, keychain, clock, monkeypatch):
+    answered(monkeypatch, "once")
+    given = ask(bare).json()["pass"]
+    carried = agent_access.ADMITTED.set(given)
+    try:
+        agent_access.hold("first")
+        clock["t"] += agent_access.PASS_LIFE + 1
+        agent_access.hold("second")
+    finally:
+        agent_access.ADMITTED.reset(carried)
+    assert agent_access.pass_valid(given)
+    agent_access.job_ended("first")
+    assert not agent_access.pass_valid(given)
+    agent_access.job_ended("second")
+
+
+def test_an_agent_process_id_out_of_range_is_refused_and_later_passes_still_come(bare, keychain, monkeypatch):
+    answered(monkeypatch, "session")
+    assert ask(bare, session=True, pid=2**40).status_code == 422
+    answered(monkeypatch, "once")
+    assert writes(bare, ask(bare).json()["pass"])
+
+
+def test_a_session_pass_whose_process_cannot_be_checked_counts_as_ended(bare, keychain, monkeypatch):
+    answered(monkeypatch, "session")
+    given = ask(bare, session=True, pid=424242).json()["pass"]
+
+    def unreadable(pid):
+        raise OverflowError("pid out of range")
+
+    monkeypatch.setattr(agent_access.startup, "alive", unreadable)
+    assert not writes(bare, given)
+    answered(monkeypatch, "once")
+    assert writes(bare, ask(bare).json()["pass"])
+
+
 def test_a_job_started_by_the_window_holds_no_pass(window, keychain, clock, monkeypatch):
     answered(monkeypatch, "once")
     given = ask(window).json()["pass"]
