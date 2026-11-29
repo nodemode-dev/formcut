@@ -42,6 +42,7 @@ arguments = [
     '--onefile' if args.onefile else '--onedir',
     '--add-data', str(root.parent / 'frontend' / 'dist') + os.pathsep + 'frontend_dist',
     '--add-data', str(root.parent / 'src-tauri' / 'binaries' / 'ffmpeg-licence.json') + os.pathsep + '.',
+    '--add-data', str(root.parent / 'THIRD-PARTY-NOTICES.txt') + os.pathsep + '.',
     '--add-data', str(root / 'app' / 'effect_library') + os.pathsep + 'app/effect_library',
     '--add-data', str(root / 'app' / 'bundled_models') + os.pathsep + 'app/bundled_models',
     '--add-data', str(root / 'app' / 'device_library') + os.pathsep + 'app/device_library',

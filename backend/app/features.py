@@ -11,6 +11,7 @@ from .fonts import router as fonts
 from .jobs import router as jobs
 from .local_speech import router as speech
 from .model_manager import router as models
+from .notices_api import router as notices
 from .orchestration import router as orchestration
 from .project_tracking import router as project_tracking
 from .providers import router as providers_router
@@ -41,5 +42,6 @@ for module in (
     orchestration,
     recovery,
     extensions,
+    notices,
 ):
     router.include_router(module)

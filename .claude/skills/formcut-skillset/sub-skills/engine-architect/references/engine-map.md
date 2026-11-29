@@ -56,6 +56,7 @@ The rest is written by hand.
 | media.py | /api/media | 26 |
 | media_check.py | /api/media/health | 1 |
 | model_manager.py | /api/models | 8 |
+| notices_api.py | /api/notices | 1 |
 | orchestration.py | /api/orchestration | 4 |
 | planar_api.py | /api/planar | 19 |
 | presets.py | /api/presets | 9 |

@@ -2,6 +2,10 @@
 
 Reasoning behind the shell's startup, newest first.
 
+## Unreleased · THIRD-PARTY-NOTICES.txt in every installer
+
+- **Resources.** `tauri.conf.json` installs `THIRD-PARTY-NOTICES.txt` beside `LICENSE`, `NOTICE` and `Licences.md`, and `backend/freeze.py` puts the same file inside the frozen engine, which is where Settings, About reads it.
+
 ## 2.19.0 · the engine ends with the app on Windows, and a failed start says what the engine said
 
 - **Which way.** FormVis's: the engine is still started through tauri-plugin-shell's sidecar, so `win_job.rs` takes it into the job by its process id (`hold_pid(child.pid())`, `OpenProcess` with `PROCESS_SET_QUOTA | PROCESS_TERMINATE`, then `AssignProcessToJobObject`). The job is made with `JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE`, so Windows ends the engine when the shell's last handle to the job goes, however the shell ends. `kill_backend` ends the job before it kills the child. `windows-sys` 0.61.2 is a Windows-only dependency; it was already in `Cargo.lock` through tauri, so the lock gains one line in formcut's own entry and no new package.

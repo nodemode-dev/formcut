@@ -150,6 +150,10 @@ jobs:
         run: choco install ffmpeg -y --no-progress
       - name: tests
         run: python -m pytest tests -q
+      # THIRD-PARTY-NOTICES.txt must list every Python package, npm package in the window, crate and binary that
+      # ships, with its licence text; setup/notices.py regenerates it.
+      - name: third-party notices cover what ships
+        run: python setup/notices.py --check
 
       - name: golden frames, and preview against export
         if: matrix.os == 'ubuntu-latest'

@@ -2,6 +2,8 @@
 
 Ledger per dev-rules and the tauri pack's sidecar-tier policy. Distribution axis: the desktop bundle is distributed; the engine ships inside it, external binaries do not.
 
+The full licence text of everything that ships (the Python runtime and packages, the PyInstaller bootloader, the npm packages built into the window, the Rust crates of the shell and the native kernels, and the FFmpeg and OpenH264 binaries) is in `THIRD-PARTY-NOTICES.txt` at the root of the repository, written by `setup/notices.py` and held by `setup/notices.py --check` in CI. It ships beside `NOTICE` in every installer and inside the frozen engine, and Settings, About shows it.
+
 ## Runtime dependencies (ship in the bundle)
 
 | Component | License | Role | Decision |
