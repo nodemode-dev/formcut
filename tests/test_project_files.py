@@ -189,3 +189,57 @@ def test_save_and_the_start_screen_offer_project_files():
     assert '["collect", "file.collect"]' in menu and "/api/project-files/collect" in bar
     assert "ev.shiftKey ? saveAs() : doSave(true)" in bar and "offered.has(result.id)" in bar
     assert 'fromFile.dataset.act = "open-file"' in home and "project.file ?" in home
+
+
+def test_collecting_again_to_the_same_place_keeps_the_first_collection(tmp_path):
+    one = linking.link_path(_clip(tmp_path / "Card A", "C0001.mp4"))
+    two = linking.link_path(_clip(tmp_path / "Card B", "C0001.mp4", source="mandelbrot"))
+    store.save_project(_project(one["id"], "C0001.mp4", "p-first"))
+    store.save_project(_project(two["id"], "C0001.mp4", "p-second"))
+    first = project_files.collect("p-first", tmp_path / "Desktop")
+    kept = (tmp_path / "Desktop" / "Launch" / "Footage" / "C0001.mp4").read_bytes()
+    second = project_files.collect("p-second", tmp_path / "Desktop")
+    assert first["folder"] == str(tmp_path / "Desktop" / "Launch")
+    assert second["folder"] == str(tmp_path / "Desktop" / "Launch 2")
+    assert (tmp_path / "Desktop" / "Launch" / "Footage" / "C0001.mp4").read_bytes() == kept
+    assert json.loads((tmp_path / "Desktop" / "Launch" / "Launch.fmc").read_text())["project"]["id"] == "p-first"
+    assert json.loads((tmp_path / "Desktop" / "Launch 2" / "Launch.fmc").read_text())["project"]["id"] == "p-second"
+
+
+@pytest.mark.parametrize("project_id", ["../../outside", "..\\..\\outside", ".hidden", "a/b", "C:outside", "CON", "two words", 7])
+def test_a_project_file_whose_id_is_not_a_plain_name_is_not_opened(tmp_path, project_id):
+    from fastapi import HTTPException
+
+    path = tmp_path / "shared.fmc"
+    document = {"format": project_files.FORMAT, "version": project_files.VERSION, "project": {**_project("0" * 32, "x", project_id)}}
+    path.write_text(json.dumps(document), encoding="utf-8")
+    with pytest.raises(HTTPException) as refused:
+        project_files.open_file(path)
+    assert refused.value.status_code == 400
+    assert store.get_project(project_id) is None
+
+
+def test_cover_paths_stay_in_the_covers_folder(client):
+    from app import projects
+
+    assert not store.safe_id("..\\outside") and not store.safe_id("../outside") and store.safe_id("p-collect")
+    assert client.put("/api/projects/..%5Coutside/cover", json={"project": {}, "time": 0}).status_code == 400
+    projects._ensure_cover({"id": "../outside", "document": {"timelines": [{}]}})
+    assert not (projects.COVERS.parent / "outside.jpg").exists()
+
+
+def test_collecting_where_a_link_or_a_file_has_the_title_goes_to_a_new_folder(tmp_path):
+    clip = linking.link_path(_clip(tmp_path / "Card", "C0001.mp4"))
+    store.save_project(_project(clip["id"], "C0001.mp4", "p-linked"))
+    desk = tmp_path / "Desktop"
+    desk.mkdir()
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    (desk / "Launch").symlink_to(elsewhere)
+    (desk / "Launch 2").write_text("kept", encoding="utf-8")
+    (desk / "Launch 3").symlink_to(tmp_path / "not-there")
+    collected = project_files.collect("p-linked", desk)
+    assert collected["folder"] == str(desk / "Launch 4")
+    assert list(elsewhere.iterdir()) == []
+    assert (desk / "Launch 2").read_text(encoding="utf-8") == "kept"
+    assert not (tmp_path / "not-there").exists()

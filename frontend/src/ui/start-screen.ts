@@ -266,7 +266,7 @@ export function buildStartScreen(engine: ProjectEngine, bin: MediaBin): HTMLElem
       fresh.className = "restore-bar";
       fresh.dataset.ref = "restore";
       fresh.dataset.key = newest.key;
-      fresh.innerHTML = `<span>${t("save.recover")}: ${newest.title || t("start.new")}</span><button class="tool-chip is-primary" data-restore="${newest.key}">${t("save.restore")}</button><button class="tool-chip" data-discard="${newest.key}">${t("save.discard")}</button>`;
+      fresh.innerHTML = `<span>${t("save.recover")}: ${escapeHtml(String(newest.title || t("start.new")))}</span><button class="tool-chip is-primary" data-restore="${newest.key}">${t("save.restore")}</button><button class="tool-chip" data-discard="${newest.key}">${t("save.discard")}</button>`;
       fresh.querySelector("[data-restore]")!.addEventListener("click", () => void (async () => {
         if (await restoreJournal(engine, newest.key)) {
           void clearJournal(newest.key);

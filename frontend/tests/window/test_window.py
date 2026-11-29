@@ -23,6 +23,12 @@ ENGINE_ENV = {
     "FORMCUT_FFMPEG_AUTO": "0",
     "FORMCUT_MODELS_AUTO": "0",
     "USERPROFILE": "{home}",
+    "LOCALAPPDATA": "{home}/AppData/Local",
+    "APPDATA": "{home}/AppData/Roaming",
+    "XDG_DATA_HOME": "{home}/.local/share",
+    "XDG_CONFIG_HOME": "{home}/.config",
+    "XDG_CACHE_HOME": "{home}/.cache",
+    "XDG_STATE_HOME": "{home}/.local/state",
 }
 CLEAR_ENV_PREFIX = "FORMCUT_"
 DIST = REPO / "frontend" / "dist"

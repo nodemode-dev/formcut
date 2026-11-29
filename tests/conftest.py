@@ -19,6 +19,44 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "backend"))
+_REAL_HOME = Path.home()
+HOME_VARIABLES = ("HOME", "USERPROFILE", "LOCALAPPDATA", "APPDATA", "XDG_DATA_HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME", "XDG_STATE_HOME")
+
+
+def _stand_in_home() -> tuple[Path, dict]:
+    """Points the home folder and the per-user folders of macOS, Windows and Linux at a temporary folder before any
+    engine module is imported, so the default data folder (read once at import by app.paths), the per-user ffmpeg
+    folder and anything else reached through the home folder never land in the person's own folders."""
+    home = Path(tempfile.mkdtemp(prefix="formcut-tests-home-")).resolve()
+    places = {
+        "HOME": home,
+        "USERPROFILE": home,
+        "LOCALAPPDATA": home / "AppData" / "Local",
+        "APPDATA": home / "AppData" / "Roaming",
+        "XDG_DATA_HOME": home / ".local" / "share",
+        "XDG_CONFIG_HOME": home / ".config",
+        "XDG_CACHE_HOME": home / ".cache",
+        "XDG_STATE_HOME": home / ".local" / "state",
+    }
+    before = {name: os.environ.get(name) for name in HOME_VARIABLES}
+    os.environ.update({name: str(places[name]) for name in HOME_VARIABLES})
+    return home, before
+
+
+STAND_IN_HOME, _HOME_BEFORE = _stand_in_home()
+
+
+def pytest_unconfigure(config):
+    import shutil
+
+    for name, value in _HOME_BEFORE.items():
+        if value is None:
+            os.environ.pop(name, None)
+        else:
+            os.environ[name] = value
+    shutil.rmtree(STAND_IN_HOME, ignore_errors=True)
+
+
 # The suite's own data folder, removed when the run ends (a full run leaves up to
 # 150 MB of media, proxies and renders). A folder given in FORMCUT_DATA_DIR is kept.
 _OWN_DATA_DIR = None if "FORMCUT_DATA_DIR" in os.environ else tempfile.mkdtemp(prefix="formcut-tests-")
@@ -28,7 +66,6 @@ if _OWN_DATA_DIR:
 AGENT_STAND_INS = ("claude", "codex", "cursor-agent", "agy")
 _AGENT_SANDBOX = Path(tempfile.mkdtemp(prefix="formcut-agents-"))
 AGENT_CALLS = _AGENT_SANDBOX / "calls.log"
-_REAL_HOME = Path.home()
 _agent_calls: list[str] = []
 if os.name == "posix":
     (_AGENT_SANDBOX / "bin").mkdir()
@@ -42,14 +79,15 @@ if os.name == "posix":
     )
     (_AGENT_SANDBOX / "sh").chmod(0o755)
     os.environ["SHELL"] = str(_AGENT_SANDBOX / "sh")
-    os.environ["PATH"] = os.pathsep.join(
-        [str(_AGENT_SANDBOX / "bin")]
-        + [
-            folder
-            for folder in os.environ.get("PATH", "").split(os.pathsep)
-            if folder and not any((Path(folder) / name).exists() for name in (*AGENT_STAND_INS, "agent"))
-        ]
-    )
+    _folders = [folder for folder in os.environ.get("PATH", "").split(os.pathsep) if folder]
+    _with_agents = [folder for folder in _folders if any((Path(folder) / name).exists() for name in (*AGENT_STAND_INS, "agent"))]
+    # A folder left off PATH for holding an agent program can also hold the person's ffmpeg (Homebrew's bin, say);
+    # the tests run ffmpeg by name, and the per-user ffmpeg folder is now inside the stand-in home, so link it in.
+    for _tool in ("ffmpeg", "ffprobe"):
+        _found = next((Path(folder) / _tool for folder in _folders if (Path(folder) / _tool).is_file()), None)
+        if _found and str(_found.parent) in _with_agents:
+            (_AGENT_SANDBOX / "bin" / _tool).symlink_to(_found)
+    os.environ["PATH"] = os.pathsep.join([str(_AGENT_SANDBOX / "bin")] + [folder for folder in _folders if folder not in _with_agents])
     for _name in ("NPM_CONFIG_PREFIX", "npm_config_prefix", "PNPM_HOME", "VOLTA_HOME", "BUN_INSTALL", "NVM_SYMLINK"):
         os.environ.pop(_name, None)
     for _name in ("CLAUDE", "CODEX", "CURSOR", "ANTIGRAVITY"):
@@ -113,6 +151,25 @@ def bare(client):
 
 
 _clients_made_as_the_window_carry_the_key()
+
+
+def _test_clients_count_as_this_computer() -> None:
+    """The test client sends from "testclient" to "testserver" unless told otherwise; the engine itself knows only
+    real loopback names, so the suite adds those two here. The engine's own check stays as security.loopback.__wrapped__."""
+    import functools
+
+    from app import security
+
+    real = security.loopback
+
+    @functools.wraps(real)
+    def loopback(value: str) -> bool:
+        return value in ("testclient", "testserver") or real(value)
+
+    security.loopback = loopback
+
+
+_test_clients_count_as_this_computer()
 
 
 def pytest_sessionfinish(session, exitstatus):

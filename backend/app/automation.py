@@ -1073,7 +1073,9 @@ async def http_rpc_read(request: Request):
 
 @router.websocket("/ws")
 async def websocket_rpc(socket: WebSocket):
-    if socket.client and socket.client.host not in ("127.0.0.1", "::1", "testclient"):
+    from . import security
+
+    if not socket.client or not security.loopback(socket.client.host):
         await socket.close(code=1008)
         return
     await socket.accept()

@@ -32,6 +32,8 @@ import json
 import sys
 from pathlib import Path
 
+import scratch_home
+
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "backend"))
 
@@ -206,6 +208,7 @@ def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--update", action="store_true", help="write the current output as the golden")
     args = parser.parse_args()
+    scratch_home.use("formcut-golden-")
 
     current = render_all()
 
