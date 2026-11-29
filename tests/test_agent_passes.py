@@ -225,6 +225,27 @@ def test_a_hold_belongs_to_its_job_and_its_pass_together(bare, keychain, clock, 
     assert agent_access.reach(second) is None
 
 
+def test_a_request_let_in_for_its_jobs_stays_limited_to_them_when_they_end_meanwhile(bare, keychain, monkeypatch):
+    """The answer that lets a request in is the one that limits it, even when its jobs end in between."""
+    answers = iter([frozenset({"ending"}), frozenset({"ending"})])
+    monkeypatch.setattr(agent_access, "reach", lambda value: next(answers, None))
+    sent = call(bare, "a pass kept by a job", "project.list").json()
+    assert sent["error"]["code"] == -32601
+
+
+def test_a_pass_ends_by_the_wall_clock_when_the_computer_slept(keychain, clock, monkeypatch):
+    """The steady clock stands still while the computer sleeps; the time on the wall still ends a pass."""
+    once, kept = agent_access._grant(), agent_access._grant()
+    holding(kept, "asleep")
+    awake = time.time()
+    monkeypatch.setattr(agent_access.time, "time", lambda: awake + agent_access.PASS_LIFE + 1)
+    assert not agent_access.pass_valid(once)
+    assert agent_access.job_scope(kept) == frozenset({"asleep"})
+    monkeypatch.setattr(agent_access.time, "time", lambda: awake + agent_access.PASS_MOST + 1)
+    assert agent_access.reach(kept) is None
+    agent_access.job_ended("asleep", kept)
+
+
 def test_an_agent_process_id_out_of_range_is_refused_and_later_passes_still_come(bare, keychain, agent, monkeypatch):
     answered(monkeypatch, "session")
     assert ask(bare, session=True, pid=2**40).status_code == 422

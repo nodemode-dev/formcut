@@ -11,11 +11,11 @@ window key. The Agent terminal's shell carries its own tab token in its
 environment; a request with a live tab token gets a pass without a question,
 except under blocked, which refuses every agent, formcut's own tabs included.
 
-A pass lasts fifteen minutes. A job started with it inside those minutes (a
-render, a transcription) keeps it past them while the job is queued or
-running, six hours at most, but then only for that job's status and cancel:
-no other write, and no new job. An agent that says it keeps one pass for its
-whole connection (session: true, with its process id) is also offered Allow
+A pass lasts fifteen minutes, time asleep included. A job started with it
+inside those minutes (a render, a transcription) keeps it past them while the
+job is queued or running, six hours at most, but then only for that job's
+status and cancel: no other write, and no new job. An agent that says it keeps
+one pass for its whole connection (session: true, with its process id) is also offered Allow
 for this session when that id is the process at the other end of the
 request's connection; that pass lasts until the agent ends it, that process
 (the same id and start time) is gone or formcut quits, with no fifteen-minute
@@ -148,7 +148,8 @@ def _reach(value: str, entry: dict, now: float):
     and cancel of the jobs it started, and never past PASS_MOST from when it was given."""
     if entry["session"]:
         return ALL if _process_live(entry) else None
-    age = now - entry["at"]
+    # The steady clock stops while the computer sleeps, so the clock on the wall counts too: the larger age wins.
+    age = max(now - entry["at"], time.time() - entry.get("wall", time.time()))
     if age <= PASS_LIFE:
         return ALL
     with _lock:
@@ -168,7 +169,13 @@ def _grant(owner: tuple[int, float] | None = None) -> str:
             _passes.pop(old, None)
         for key in [k for k in _holds if k[1] in ended]:
             _holds.pop(key, None)
-        _passes[value] = {"at": now, "session": owner is not None, "pid": owner[0] if owner else None, "born": owner[1] if owner else 0.0}
+        _passes[value] = {
+            "at": now,
+            "wall": time.time(),
+            "session": owner is not None,
+            "pid": owner[0] if owner else None,
+            "born": owner[1] if owner else 0.0,
+        }
     return value
 
 
