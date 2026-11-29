@@ -9,7 +9,7 @@ from . import agent_access, remote, window_key
 
 
 def loopback(value: str) -> bool:
-    if value in ("localhost", "testclient", "testserver"):
+    if value == "localhost":
         return True
     try:
         return ipaddress.ip_address(value).is_loopback

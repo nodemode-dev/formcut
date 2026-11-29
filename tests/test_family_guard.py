@@ -125,3 +125,12 @@ def test_websocket_from_the_own_origin_is_accepted(client):
     with client.websocket_connect(f"{WS}?ticket={ticket}", headers={"host": f"127.0.0.1:{PORT}", "origin": OWN}) as ws:
         ws.send_json({"jsonrpc": "2.0", "id": 1, "method": "no.such.method"})
         assert ws.receive_json()["id"] == 1
+
+
+@pytest.mark.parametrize("name", ["testserver", "testclient", "testserver.", "intranet"])
+def test_only_real_loopback_names_count_as_this_computer(name):
+    from app import security
+
+    engine_check = security.loopback.__wrapped__
+    assert not engine_check(name)
+    assert engine_check("localhost") and engine_check("127.0.0.1") and engine_check("::1")

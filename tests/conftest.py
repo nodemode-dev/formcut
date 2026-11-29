@@ -115,6 +115,25 @@ def bare(client):
 _clients_made_as_the_window_carry_the_key()
 
 
+def _test_clients_count_as_this_computer() -> None:
+    """The test client sends from "testclient" to "testserver" unless told otherwise; the engine itself knows only
+    real loopback names, so the suite adds those two here. The engine's own check stays as security.loopback.__wrapped__."""
+    import functools
+
+    from app import security
+
+    real = security.loopback
+
+    @functools.wraps(real)
+    def loopback(value: str) -> bool:
+        return value in ("testclient", "testserver") or real(value)
+
+    security.loopback = loopback
+
+
+_test_clients_count_as_this_computer()
+
+
 def pytest_sessionfinish(session, exitstatus):
     import shutil
 
