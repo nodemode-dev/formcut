@@ -9,7 +9,7 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.concurrency import run_in_threadpool
 
-from . import jobs, store
+from . import agent_access, jobs, store
 from .catalogue import catalogue
 from .media import ingest_path, list_media
 from .orchestration import SessionInput, note_operation, open_session
@@ -1018,6 +1018,10 @@ def dispatch(method: str, params: dict):
         return store.save_project(project, expected_revision=version)
 
 
+# A pass kept past its fifteen minutes only by jobs it started reaches those jobs and nothing else.
+JOBS_ONLY_REFUSAL = "This pass now covers only the status and cancel of the jobs it started; ask again for anything else"
+
+
 def rpc(message):
     if isinstance(message, list):
         return [reply for item in message for reply in [rpc(item)] if reply is not None]
@@ -1031,6 +1035,10 @@ def rpc(message):
             if "id" in message
             else None
         )
+    only = agent_access.JOBS_ONLY.get()
+    asked = params.get("id") or params.get("job_id")
+    if only is not None and not (message["method"] in agent_access.JOB_METHODS and isinstance(asked, str) and asked in only):
+        return {"jsonrpc": "2.0", "id": request_id, "error": {"code": -32601, "message": JOBS_ONLY_REFUSAL}} if "id" in message else None
     try:
         result = dispatch(message["method"], params)
         return {"jsonrpc": "2.0", "id": request_id, "result": result} if "id" in message else None

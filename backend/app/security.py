@@ -78,9 +78,32 @@ def _without_key(scope, headers: dict, through_network: bool) -> bool:
         return True
     if path.startswith(WINDOW_ONLY):
         return False
-    if through_network or (remote_token() and hmac.compare_digest(headers.get("x-formcut-token", "").encode(), remote_token().encode())):
+    if through_network or _token_sent(headers):
         return True
-    return agent_access.pass_valid(headers.get(agent_access.PASS_HEADER))
+    return agent_access.pass_valid(headers.get(agent_access.PASS_HEADER)) or _job_call(scope, _pass_jobs(headers, through_network))
+
+
+def _token_sent(headers: dict) -> bool:
+    return bool(remote_token()) and hmac.compare_digest(headers.get("x-formcut-token", "").encode(), remote_token().encode())
+
+
+def _pass_jobs(headers: dict, through_network: bool) -> frozenset | None:
+    """The jobs a request reaches when only a pass held by those running jobs would let it in, else None."""
+    if through_network or _token_sent(headers):
+        return None
+    value = headers.get(agent_access.PASS_HEADER)
+    return None if not value or agent_access.pass_valid(value) else agent_access.job_scope(value)
+
+
+def _job_call(scope, jobs: frozenset | None) -> bool:
+    """A write such a pass still reaches: cancelling one of its jobs, or JSON-RPC, which then answers only
+    job.status, job.result and job.cancel for those jobs (automation.rpc reads agent_access.JOBS_ONLY)."""
+    if not jobs or scope["type"] != "http":
+        return False
+    path, method = scope.get("path", ""), scope.get("method")
+    if method == "DELETE" and path.startswith("/api/jobs/"):
+        return path.removeprefix("/api/jobs/") in jobs
+    return method == "POST" and path == "/api/rpc"
 
 
 def remote_token() -> str:
@@ -150,7 +173,11 @@ class LocalOnly:
 
         # The pass this request came in with, so a job it starts can keep that pass alive until the job ends.
         admitted = agent_access.ADMITTED.set(headers.get(agent_access.PASS_HEADER, ""))
+        # A pass only its jobs keep lets JSON-RPC in for those jobs alone (_job_call); nothing else is limited by it.
+        limited = scope["type"] == "http" and scope.get("path") == "/api/rpc" and not window_key.valid(headers.get(window_key.HEADER))
+        only = agent_access.JOBS_ONLY.set(_pass_jobs(headers, through_network) if limited else None)
         try:
             await self.app(scope, receive, safe_send)
         finally:
+            agent_access.JOBS_ONLY.reset(only)
             agent_access.ADMITTED.reset(admitted)

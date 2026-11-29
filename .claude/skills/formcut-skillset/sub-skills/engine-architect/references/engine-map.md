@@ -130,6 +130,7 @@ the automation transports.
 - `openh264.py`
 - `package_registry.py`
 - `paths.py`
+- `peer_process.py`
 - `pixel_effects.py`
 - `planar.py`
 - `planar_bench.py`
