@@ -361,8 +361,7 @@ def _quote(word: str, fish: bool) -> str:
 
 
 _SHIM_TARGET = re.compile(r'"%~?dp0%?\\?([^"%]+)"\s+%\*')
-_CMD_NEVER = re.compile(r'[\x00-\x1f\x7f%!"]')
-_CMD_UNQUOTED = re.compile(r"[&|<>^()]")
+_CMD_NEVER = re.compile(r'[\x00-\x1f\x7f&|<>^()!%"]')
 
 
 def shim_target(shim: str | os.PathLike, env: dict | None = None) -> list[str] | None:
@@ -388,12 +387,14 @@ def shim_target(shim: str | os.PathLike, env: dict | None = None) -> list[str] |
 
 
 def cmd_words(words: list[str]) -> list[str]:
-    """Words for the command interpreter's /c line, refused when the interpreter would read one as more than text: a
-    control character, %, ! or a quote in any word, or &, |, <, >, ^ or a bracket in a word that is not quoted."""
+    """Words for the command interpreter's /c line. A .cmd file reads its arguments again through %*, and the interpreter
+    acts on & | < > ^ ( ) ! % and quotes even inside quotes, so any word holding one of them, or a control character, is
+    refused whether or not it has spaces. Long or free text belongs on the program's standard input or in a file."""
     for word in words:
-        quoted = word == "" or " " in word or "\t" in word
-        if _CMD_NEVER.search(word) or (not quoted and _CMD_UNQUOTED.search(word)):
-            raise OSError(errno.EINVAL, "an argument holds characters the Windows command interpreter would not pass on as text")
+        if _CMD_NEVER.search(word):
+            raise OSError(errno.EINVAL, "an argument holds a character the Windows command interpreter would act on "
+                          "(& | < > ^ ( ) ! % \" or a control character), so it cannot be passed on the command line; "
+                          "pass long text through standard input or a file if the program supports it")
     return words
 
 

@@ -67,7 +67,7 @@ def _plain(tmp_path):
 
 def test_a_batch_file_it_cannot_follow_goes_through_the_interpreter_with_plain_words(tmp_path):
     batch = _plain(tmp_path)
-    words = [batch, "--version", "say hello & wave", "(in quotes) ^ <fine>", ""]
+    words = [batch, "--version", "say hello and wave", "C:\\work\\a file.txt", "--model=x-1", ""]
     assert agent_lookup.start_argv(words, ENV, "win32") == [ENV["COMSPEC"], "/c", *words]
 
 
@@ -75,6 +75,11 @@ def test_a_batch_file_it_cannot_follow_goes_through_the_interpreter_with_plain_w
     "word",
     [
         "a&b",
+        "say hello & wave",
+        "(in quotes) ^ <fine>",
+        "two words | more",
+        "a (b)",
+        "wow !",
         "a|b",
         "a>b",
         "a<b",
@@ -95,6 +100,22 @@ def test_words_the_interpreter_would_read_as_more_than_text_are_refused(tmp_path
     with pytest.raises(OSError) as refused:
         agent_lookup.start_argv([_plain(tmp_path), word], ENV, "win32")
     assert "command interpreter" in str(refused.value)
+    assert "standard input or a file" in str(refused.value)
+
+
+@pytest.mark.parametrize("word", ["a&b", "a (b)", "50% of it", 'say "hi"', "line\nbreak"])
+def test_the_program_path_is_held_to_the_same_rule(tmp_path, word):
+    batch = tmp_path / "agent.bat"
+    batch.write_text("@echo off\n", encoding="utf-8")
+    with pytest.raises(OSError):
+        agent_lookup.cmd_words([str(batch) + word, "--version"])
+
+
+def test_a_followed_shim_passes_every_character_through_unchanged(tmp_path):
+    shim, script = _npm(tmp_path)
+    words = ["a & b", "(x) ^ <y>", "100% !", 'say "hi"', "one\ttwo"]
+    assert agent_lookup.start_argv([shim, *words], ENV, "win32") == [str(tmp_path / "node.exe"), str(script), *words]
+    assert ENV["COMSPEC"] not in agent_lookup.start_argv([shim, *words], ENV, "win32")
 
 
 def test_a_shim_without_node_falls_back_to_the_checked_interpreter_line(tmp_path):
