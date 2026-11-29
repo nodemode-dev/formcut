@@ -172,6 +172,7 @@ jobs:
         shell: bash
         env:
           FORMCUT_NO_WARM: "1"
+          FORMCUT_DATA_DIR: ${{ runner.temp }}/formcut-bench-data
         run: |
           cd backend
           python -c "from app.bench import _demo_project" 2>/dev/null || true
@@ -188,6 +189,8 @@ jobs:
       # cannot read the heredoc.
       - name: the engine imports and its routes mount once
         shell: bash
+        env:
+          FORMCUT_DATA_DIR: ${{ runner.temp }}/formcut-routes-data
         run: |
           python - <<'PY'
           import sys, collections

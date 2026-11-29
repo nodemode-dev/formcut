@@ -23,6 +23,8 @@ import sys
 import time
 from pathlib import Path
 
+import scratch_home
+
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "backend"))
 
@@ -199,6 +201,7 @@ def rpc_checks() -> None:
 
 
 def main() -> int:
+    scratch_home.use("formcut-output-checks-")
     export_checks()
     rpc_checks()
     print()
