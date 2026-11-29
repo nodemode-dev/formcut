@@ -227,3 +227,19 @@ def test_cover_paths_stay_in_the_covers_folder(client):
     projects._ensure_cover({"id": "../outside", "document": {"timelines": [{}]}})
     assert not (projects.COVERS.parent / "outside.jpg").exists()
 
+
+def test_collecting_where_a_link_or_a_file_has_the_title_goes_to_a_new_folder(tmp_path):
+    clip = linking.link_path(_clip(tmp_path / "Card", "C0001.mp4"))
+    store.save_project(_project(clip["id"], "C0001.mp4", "p-linked"))
+    desk = tmp_path / "Desktop"
+    desk.mkdir()
+    elsewhere = tmp_path / "elsewhere"
+    elsewhere.mkdir()
+    (desk / "Launch").symlink_to(elsewhere)
+    (desk / "Launch 2").write_text("kept", encoding="utf-8")
+    (desk / "Launch 3").symlink_to(tmp_path / "not-there")
+    collected = project_files.collect("p-linked", desk)
+    assert collected["folder"] == str(desk / "Launch 4")
+    assert list(elsewhere.iterdir()) == []
+    assert (desk / "Launch 2").read_text(encoding="utf-8") == "kept"
+    assert not (tmp_path / "not-there").exists()

@@ -194,11 +194,16 @@ def collect(project_id: str, folder: Path, report=lambda *_: None, cancelled=lam
         raise HTTPException(404, "project not found")
     title = "".join(ch for ch in str(project.get("title") or "Untitled") if ch not in '/\\:*?"<>|').strip() or "Untitled"
     parent = Path(folder).expanduser()
+    parent.mkdir(parents=True, exist_ok=True)
     root, number = parent / title, 2
-    while root.exists():
-        root, number = parent / f"{title} {number}", number + 1
+    while True:
+        try:
+            root.mkdir()
+            break
+        except FileExistsError:
+            root, number = parent / f"{title} {number}", number + 1
     footage = root / "Footage"
-    footage.mkdir(parents=True)
+    footage.mkdir()
     where = root / f"{title}{SUFFIX}"
     table = media_table(project, where)
     used: set[str] = set()
