@@ -6,6 +6,7 @@
 import { t } from "../i18n";
 import { localizeElement, text } from "../i18n/text";
 import { icon } from "./icons";
+import { escapeHtml } from "./safe-text";
 import type { ProjectEngine } from "../engine/project";
 import type { MediaBin } from "../engine/media";
 import { ACCENTS, PROFILES, apply, read, setAccent, setTheme } from "./appearance";
@@ -446,7 +447,7 @@ export function installSettingsPopout(engine: ProjectEngine, bin: MediaBin, open
         const row = document.createElement("div");
         row.className = "panel-row";
         const last = session.operations.at(-1)?.method ?? "";
-        row.innerHTML = `<span>${session.name}${session.agent ? ` · ${session.agent}` : ""}</span><span>${session.operations.length} ${t("conn.calls")}${last ? ` · ${last}` : ""}</span>`;
+        row.innerHTML = `<span>${escapeHtml(String(session.name))}${session.agent ? ` · ${escapeHtml(String(session.agent))}` : ""}</span><span>${session.operations.length} ${t("conn.calls")}${last ? ` · ${escapeHtml(String(last))}` : ""}</span>`;
         sessionList.append(row);
       }
     } catch {
@@ -467,7 +468,7 @@ export function installSettingsPopout(engine: ProjectEngine, bin: MediaBin, open
       const row = document.createElement("div");
       row.className = "panel-row";
       const percent = Math.round(job.progress * 100);
-      row.innerHTML = `<span>${job.kind} · ${t("conn.status." + job.status) || job.status}${job.status === "running" ? ` ${percent}%` : ""}</span>`;
+      row.innerHTML = `<span>${escapeHtml(String(job.kind))} · ${escapeHtml(String(t("conn.status." + job.status) || job.status))}${job.status === "running" ? ` ${percent}%` : ""}</span>`;
       if (job.status === "running") {
         const stop = document.createElement("button");
         stop.className = "tool-chip";
