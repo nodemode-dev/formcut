@@ -1,4 +1,3 @@
-import functools
 import hmac
 import ipaddress
 import os
@@ -65,25 +64,34 @@ KEYED_READS = (
 )
 
 
-def _without_key(scope, headers: dict, through_network: bool, reach=None) -> bool:
-    """Whether a request that carries no window key may still go on. reach answers what its pass covers
-    (_pass_reach), asked only when a pass is what decides."""
+def _without_key(scope, headers: dict, through_network: bool) -> tuple[bool, frozenset | None]:
+    """Whether a request that carries no window key may still go on, and the jobs it is then limited to.
+
+    The pass it carries is read once (_pass_reach), only when a pass is what decides, and that one answer both lets
+    the request in and limits it. The second value is None unless the request came in on a pass that only its
+    running jobs keep; then it is those job ids, and an empty set (no job at all) when none came with the answer.
+    """
     path = scope.get("path", "")
     if scope["type"] == "websocket":
         ticket = parse_qs(scope.get("query_string", b"").decode("latin-1")).get("ticket", [""])[0]
-        return window_key.spend(ticket)
+        return window_key.spend(ticket), None
     if path in KEYED_READS:
-        return False
+        return False, None
     if scope.get("method") in READS or path in OPEN:
-        return True
+        return True, None
     if through_network and path == "/api/remote/pair":
-        return True
+        return True, None
     if path.startswith(WINDOW_ONLY):
-        return False
+        return False, None
     if through_network or _token_sent(headers):
-        return True
-    covered = reach() if reach else _pass_reach(headers, through_network)
-    return covered == agent_access.ALL or _job_call(scope, covered if isinstance(covered, frozenset) else None)
+        return True, None
+    covered = _pass_reach(headers, through_network)
+    if covered == agent_access.ALL:
+        return True, None
+    jobs = covered if isinstance(covered, frozenset) else None
+    if not _job_call(scope, jobs):
+        return False, None
+    return True, jobs or frozenset()
 
 
 def _token_sent(headers: dict) -> bool:
@@ -91,8 +99,7 @@ def _token_sent(headers: dict) -> bool:
 
 
 def _pass_reach(headers: dict, through_network: bool):
-    """What the pass a request carries covers, read once per request so the request is let in and limited by the
-    same answer: agent_access.ALL, the ids of the running jobs that keep it, or None."""
+    """What the pass a request carries covers: agent_access.ALL, the ids of the running jobs that keep it, or None."""
     if through_network or _token_sent(headers):
         return None
     value = headers.get(agent_access.PASS_HEADER)
@@ -159,12 +166,10 @@ class LocalOnly:
             and scope.get("path", "").startswith("/api/")
         ):
             allowed = allowed and headers.get("x-formcut-local") == "1"
-        keyless = False
-        keyed = window_key.valid(headers.get(window_key.HEADER))
-        # Read once, so the answer that lets a request in is the one that limits it below.
-        reach = functools.cache(lambda: _pass_reach(headers, through_network))
-        if allowed and not keyed and not _without_key(scope, headers, through_network, reach):
-            allowed, keyless = False, True
+        keyless, jobs_only = False, None
+        if allowed and not window_key.valid(headers.get(window_key.HEADER)):
+            allowed, jobs_only = _without_key(scope, headers, through_network)
+            keyless = not allowed
         if not allowed:
             if scope["type"] == "websocket":
                 return await send({"type": "websocket.close", "code": 1008})
@@ -180,9 +185,8 @@ class LocalOnly:
 
         # The pass this request came in with, so a job it starts can keep that pass alive until the job ends.
         admitted = agent_access.ADMITTED.set(headers.get(agent_access.PASS_HEADER, ""))
-        # A pass only its jobs keep lets JSON-RPC in for those jobs alone (_job_call); nothing else is limited by it.
-        limited = scope["type"] == "http" and scope.get("path") == "/api/rpc" and not keyed and isinstance(reach(), frozenset)
-        only = agent_access.JOBS_ONLY.set(reach() if limited else None)
+        # A request let in for a pass's jobs (_job_call) reaches those jobs alone over JSON-RPC; any other is not limited.
+        only = agent_access.JOBS_ONLY.set(jobs_only)
         try:
             await self.app(scope, receive, safe_send)
         finally:

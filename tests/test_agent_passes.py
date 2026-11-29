@@ -233,6 +233,37 @@ def test_a_request_let_in_for_its_jobs_stays_limited_to_them_when_they_end_meanw
     assert sent["error"]["code"] == -32601
 
 
+def test_a_pass_is_read_once_per_request(bare, keychain, monkeypatch):
+    """One read of the pass both lets the request in and sets what it may reach."""
+    read = []
+    monkeypatch.setattr(agent_access, "reach", lambda value: read.append(value) or frozenset({"kept"}))
+    assert call(bare, "a pass kept by a job", "job.status", id="other").json()["error"]["code"] == -32601
+    assert read == ["a pass kept by a job"]
+
+
+def test_the_key_check_answers_the_jobs_a_request_is_let_in_for(monkeypatch):
+    from app import security
+
+    monkeypatch.setattr(agent_access, "reach", lambda value: frozenset({"kept"}))
+    scope = {"type": "http", "method": "POST", "path": "/api/rpc"}
+    headers = {agent_access.PASS_HEADER: "a pass kept by a job"}
+    assert security._without_key(scope, headers, False) == (True, frozenset({"kept"}))
+    monkeypatch.setattr(agent_access, "reach", lambda value: agent_access.ALL)
+    assert security._without_key(scope, headers, False) == (True, None)
+    monkeypatch.setattr(agent_access, "reach", lambda value: None)
+    assert security._without_key(scope, headers, False) == (False, None)
+
+
+def test_a_request_let_in_for_jobs_with_no_job_list_reaches_nothing(bare, keychain, monkeypatch):
+    """Let in on the job route, a request is limited even when no job list came with it: to no job at all."""
+    from app import security
+
+    monkeypatch.setattr(agent_access, "reach", lambda value: None)
+    monkeypatch.setattr(security, "_job_call", lambda scope, jobs: True)
+    sent = call(bare, "a pass kept by a job", "project.list").json()
+    assert sent["error"]["code"] == -32601
+
+
 def test_a_pass_ends_by_the_wall_clock_when_the_computer_slept(keychain, clock, monkeypatch):
     """The steady clock stands still while the computer sleeps; the time on the wall still ends a pass."""
     once, kept = agent_access._grant(), agent_access._grant()
