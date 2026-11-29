@@ -15,6 +15,7 @@ variables, its base environment and how long to wait."""
 
 from __future__ import annotations
 
+import errno
 import os
 import re
 import shutil
@@ -26,7 +27,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
-VERSION = "1.0.1"
+VERSION = "1.0.2"
 PROGRAMS: dict = {
     "claude": {"title": "Claude Code", "names": ("claude",), "setting": "claudeBin",
                "install": "curl -fsSL https://claude.ai/install.sh | bash", "install_windows": "irm https://claude.ai/install.ps1 | iex",
@@ -359,13 +360,56 @@ def _quote(word: str, fish: bool) -> str:
     return "'" + word.replace("'", "'\"'\"'") + "'"
 
 
+_SHIM_TARGET = re.compile(r'"%~?dp0%?\\?([^"%]+)"\s+%\*')
+_CMD_NEVER = re.compile(r'[\x00-\x1f\x7f%!"]')
+_CMD_UNQUOTED = re.compile(r"[&|<>^()]")
+
+
+def shim_target(shim: str | os.PathLike, env: dict | None = None) -> list[str] | None:
+    """What a package manager's .cmd shim runs (the program, or node and its script), read from the shim, so it can be
+    started directly instead of through the command interpreter; None when the shim says nothing this can follow."""
+    shim = Path(shim)
+    try:
+        text = shim.read_text(encoding="utf-8", errors="replace")
+    except OSError:
+        return None
+    found = _SHIM_TARGET.findall(text)
+    if not found:
+        return None
+    target = shim.parent / found[-1].strip().replace("\\", os.sep).lstrip(os.sep)
+    kind = target.suffix.lower()
+    if not target.is_file() or kind not in (".exe", ".js", ".cjs", ".mjs"):
+        return None
+    if kind == ".exe":
+        return [str(target)]
+    beside = shim.parent / "node.exe"
+    node = str(beside) if beside.is_file() else shutil.which("node", path=(env or os.environ).get("PATH"))
+    return [node, str(target)] if node else None
+
+
+def cmd_words(words: list[str]) -> list[str]:
+    """Words for the command interpreter's /c line, refused when the interpreter would read one as more than text: a
+    control character, %, ! or a quote in any word, or &, |, <, >, ^ or a bracket in a word that is not quoted."""
+    for word in words:
+        quoted = word == "" or " " in word or "\t" in word
+        if _CMD_NEVER.search(word) or (not quoted and _CMD_UNQUOTED.search(word)):
+            raise OSError(errno.EINVAL, "an argument holds characters the Windows command interpreter would not pass on as text")
+    return words
+
+
 def start_argv(cmd: list, env: dict | None = None, platform: str | None = None) -> list[str]:
     """How a program is started, the same for a tab, Chat and a check: through the person's login shell on macOS and Linux
-    (exec, so the process is the program), directly on Windows with the command interpreter in front of a .cmd or .bat."""
+    (exec, so the process is the program), directly on Windows; a .cmd or .bat runs what it points at directly when it is
+    a package manager's shim, else through the command interpreter with only words it passes on as text."""
     words = [str(c) for c in cmd]
     env = os.environ if env is None else env
     if windows(platform):
-        return [env.get("COMSPEC") or "cmd.exe", "/c", *words] if words[0].lower().endswith((".cmd", ".bat")) else words
+        if not words[0].lower().rstrip(". ").endswith((".cmd", ".bat")):
+            return words
+        direct = shim_target(words[0], env)
+        if direct:
+            return [*direct, *words[1:]]
+        return [env.get("COMSPEC") or "cmd.exe", "/c", *cmd_words(words)]
     shell = login_shell(env, platform)
     fish = Path(shell).name == "fish"
     return [shell, "-l", "-c", "exec " + " ".join(_quote(w, fish) for w in words)]
