@@ -134,6 +134,9 @@ def submit(kind: str, operation, recipe: dict | None = None, job_id: str | None 
             "created": time.time(),
             **({"recipe": recipe} if recipe else {}),
         }
+    from . import agent_access
+
+    agent_access.hold(job_id)
     _write_ledger()
 
     def run():
@@ -184,6 +187,7 @@ def submit(kind: str, operation, recipe: dict | None = None, job_id: str | None 
                 _jobs[job_id].update(status="error", error=str(exc))
             publish("job", job=job_id, job_kind=kind, status="error", error=str(exc))
         finally:
+            agent_access.job_ended(job_id)
             _write_ledger()
 
     _pool.submit(run)

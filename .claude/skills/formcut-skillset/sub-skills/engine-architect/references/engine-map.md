@@ -22,7 +22,7 @@ The rest is written by hand.
 | Module | Prefix | Routes |
 | --- | --- | --- |
 | addons.py | /api/addons | 3 |
-| agent_access.py | /api/agent-access | 6 |
+| agent_access.py | /api/agent-access | 7 |
 | agent_connect.py | /api/agents | 2 |
 | assets.py | /api/assets | 3 |
 | automation.py | /api/rpc | 3 |

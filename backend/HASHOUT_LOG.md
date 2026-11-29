@@ -2,6 +2,16 @@
 
 Reasoning behind engine changes, newest first.
 
+## Unreleased · a job keeps its pass, and a pass for the agent's session (`app/agent_access.py`, `app/jobs.py`, `app/security.py`, `app/agent_mcp.py`)
+
+- **The owner's choice.** Keep the fifteen-minute pass, but a tool call started under a pass that runs longer (a render) keeps it until the job ends. And the person can allow an agent for its session: until the agent disconnects or formcut quits.
+- **Jobs.** `LocalOnly` puts the pass a request came in with in `agent_access.ADMITTED` for the length of that request; `jobs.submit` hands the new job id to `agent_access.hold`, which ties it to that pass when the pass is live, and the job's last step calls `job_ended`. A pass is good while it is under fifteen minutes old or a job is tied to it. A job started by the window holds nothing. Ending the pass ends the tie.
+- **Session.** `POST /api/agent-access/request` takes `session` (the agent keeps one pass for its connection) and `pid`. Only then does the question offer `session`, between `once` and `always`; a `session` answer to an agent that did not ask for one is a refusal. A session pass has no age limit and is good while the process with that id is alive (`startup.alive`, no program started) or, with no id, until it is ended or the engine stops. `GET /api/agent-access/pass` says whether a pass is good and whether it is a session's.
+- **Blocked.** Storing Blocked now ends every pass, a session's included, rather than letting them run out.
+- **MCP server.** Every ask carries `session: true` and the server's process id. A session pass is kept, checked with `GET /api/agent-access/pass` before each tool call that writes (dropped and asked again when the engine no longer takes it, after formcut was reopened), and not ended at the end of each tool call; `main` ends it when the client disconnects.
+- **Not done.** The window cannot give the answer yet: the shared dock's dialog (module 2.2.1, never edited here) knows `deny`, `once` and `always` only, and the adapter keeps to those. The button needs a dock module change in FormVis, copied to the family.
+- **Tests.** `tests/test_agent_passes.py`.
+
 ## 2.20.2 · the MCP tools give the clip ids that per-clip edits need (`app/agent_mcp.py`)
 
 - **What was there.** `formcut_edit` takes a clip id for its per-clip operations (crossfade, trim, move, remove), but no tool gave one: `formcut_add_clip` answered with the clip's name and place, and `formcut_get_project` listed clips by label. An agent could place clips and then not change them.

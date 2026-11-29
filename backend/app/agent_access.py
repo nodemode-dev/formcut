@@ -11,6 +11,13 @@ window key. The Agent terminal's shell carries its own tab token in its
 environment; a request with a live tab token gets a pass without a question,
 except under blocked, which refuses every agent, formcut's own tabs included.
 
+A pass lasts fifteen minutes, and longer while a job started with it (a
+render, a transcription) is still queued or running: it ends with the last
+such job. An agent that says it keeps one pass for its whole connection
+(session: true, with its process id) is also offered Allow for this session;
+that pass lasts until the agent ends it, its process is gone or formcut quits,
+with no fifteen-minute limit. Choosing Blocked ends every pass at once.
+
 The choice lives in agent-access.json in formcut's data folder, sealed with a
 key in the system keychain (seal.py). A choice edited outside the app reads as
 ask, and the window says so; without a keychain the engine starts, reports the
@@ -19,15 +26,16 @@ seal as unavailable, and a stored allowed is not honoured.
 
 from __future__ import annotations
 
+import contextvars
 import hmac
 import secrets
 import threading
 import time
 
 from fastapi import APIRouter, HTTPException, Request
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 
-from . import seal, window_key
+from . import seal, startup, window_key
 from .durable import read_json, write_json
 from .paths import DATA_DIR
 
@@ -45,7 +53,9 @@ NO_WINDOW = (
     "formcut asks before an outside agent changes anything, and no formcut window is open: open formcut, or choose Allowed in Settings"
 )
 _lock = threading.Lock()
-_passes: dict[str, float] = {}
+_passes: dict[str, dict] = {}
+_jobs: dict[str, str] = {}
+ADMITTED: contextvars.ContextVar[str] = contextvars.ContextVar("agent_pass_admitted", default="")
 _tabs: set[str] = set()
 EVENTS_KEPT = 200
 _news = threading.Condition()
@@ -62,7 +72,7 @@ def _withdraw(rid: str, reason: str) -> None:
         _news.notify_all()
 
 
-def _consent(tool: str, agent: str, client: str, notice: str) -> dict:
+def _consent(tool: str, agent: str, client: str, notice: str, session: bool = False) -> dict:
     """The question as the window gets it; tool, agent and notice are what the page has always read."""
     return {
         "tool": tool,
@@ -70,7 +80,7 @@ def _consent(tool: str, agent: str, client: str, notice: str) -> dict:
         "notice": notice,
         "client": client,
         "what": f"run {tool}",
-        "offers": ["deny", "once", "always"] if seal.available() else ["deny", "once"],
+        "offers": ["deny", "once", *(["session"] if session else []), *(["always"] if seal.available() else [])],
         "always": "all",
         "expires": int((time.time() + ASK_SECONDS) * 1000),
         "escape": "deny",
@@ -105,30 +115,70 @@ def state() -> dict:
 def _store(choice: str) -> dict:
     signed = seal.sign({"outsideAgents": choice})
     write_json(STORE, signed, private=True)
+    if choice == "blocked":
+        with _lock:
+            _passes.clear()
+            _jobs.clear()
     return state()
 
 
-def _grant() -> str:
+def _live(value: str, entry: dict, now: float) -> bool:
+    """A session pass lives while its agent's process does; any other for PASS_LIFE, or longer while a job holds it."""
+    if entry["session"]:
+        return entry["pid"] is None or startup.alive(entry["pid"])
+    return now - entry["at"] <= PASS_LIFE or value in _jobs.values()
+
+
+def _grant(session: bool = False, pid: int | None = None) -> str:
     value = secrets.token_urlsafe(24)
     now = time.monotonic()
     with _lock:
-        for old in [p for p, at in _passes.items() if now - at > PASS_LIFE]:
+        for old in [p for p, entry in _passes.items() if not _live(p, entry, now)]:
             _passes.pop(old, None)
-        _passes[value] = now
+        _passes[value] = {"at": now, "session": session, "pid": pid if session else None}
     return value
 
 
-def pass_valid(value) -> bool:
+def _find(value) -> tuple[str, dict] | None:
     if not isinstance(value, str) or not value:
+        return None
+    with _lock:
+        return next(((k, e) for k, e in _passes.items() if hmac.compare_digest(k.encode(), value.encode())), None)
+
+
+def pass_valid(value) -> bool:
+    found = _find(value)
+    if found is None:
         return False
     with _lock:
-        at = next((v for k, v in _passes.items() if hmac.compare_digest(k.encode(), value.encode())), None)
-    return at is not None and time.monotonic() - at <= PASS_LIFE
+        return _live(found[0], found[1], time.monotonic())
+
+
+def session_pass(value) -> bool:
+    """Whether value is a live pass given for the asking agent's whole session."""
+    found = _find(value)
+    return found is not None and found[1]["session"] and pass_valid(value)
+
+
+def hold(job_id: str) -> None:
+    """A job submitted on a request that came in with a live pass keeps that pass alive until the job ends."""
+    found = _find(ADMITTED.get())
+    if found is None or not pass_valid(found[0]):
+        return
+    with _lock:
+        _jobs[job_id] = found[0]
+
+
+def job_ended(job_id: str) -> None:
+    with _lock:
+        _jobs.pop(job_id, None)
 
 
 def release(value: str) -> None:
     with _lock:
         _passes.pop(value, None)
+        for job_id in [j for j, held in _jobs.items() if held == value]:
+            _jobs.pop(job_id, None)
 
 
 def open_tab() -> str:
@@ -151,19 +201,20 @@ def tab_live(value) -> bool:
         return any(hmac.compare_digest(t.encode(), value.encode()) for t in _tabs)
 
 
-def decide(tool: str, agent: str, tab: str | None = None, client: str = "") -> str:
-    """A pass for one tool call, or ValueError with the sentence to show the agent."""
+def decide(tool: str, agent: str, tab: str | None = None, client: str = "", session: bool = False, pid: int | None = None) -> dict:
+    """A pass for one tool call, or for the agent's session when the person says so, or ValueError with the sentence
+    to show the agent. session says the agent keeps one pass for its connection and ends it when it disconnects."""
     current = state()
     if current["choice"] == "blocked":
         raise ValueError("Outside agents are blocked in formcut's Settings, so nothing was changed")
     if tab_live(tab) or current["choice"] == "allowed":
-        return _grant()
+        return {"pass": _grant(), "session": False}
     from .extensions import ENDED, WindowAbsentError, ask_window
 
     ENDED["consent"] = _withdraw
 
     try:
-        answer = ask_window("consent", _consent(tool, agent, client, current["notice"]), ASK_SECONDS)
+        answer = ask_window("consent", _consent(tool, agent, client, current["notice"], session), ASK_SECONDS)
     except WindowAbsentError as exc:
         if "did not answer" in str(exc):
             raise ValueError(f"Nobody answered in the formcut window within {ASK_SECONDS:.0f} s, so nothing was changed") from exc
@@ -171,8 +222,10 @@ def decide(tool: str, agent: str, tab: str | None = None, client: str = "") -> s
     result = answer.get("result")
     if result == "always" and seal.available():
         _store("allowed")
+    if result == "session" and session:
+        return {"pass": _grant(session=True, pid=pid), "session": True}
     if result in ("always", "once"):
-        return _grant()
+        return {"pass": _grant(), "session": False}
     raise ValueError("The person said no in the formcut window, so nothing was changed")
 
 
@@ -184,6 +237,8 @@ class AgentRequest(BaseModel):
     tool: str = ""
     agent: str = ""
     client: str = ""
+    session: bool = False
+    pid: int | None = Field(default=None, gt=0)
 
 
 @router.get("")
@@ -206,12 +261,26 @@ def request_pass(body: AgentRequest, request: Request) -> dict:
     if request.scope.get("formcut.remote"):
         raise HTTPException(403, "Outside agents are served on this computer only")
     try:
-        value = decide(
-            body.tool[:120] or "a tool", body.agent[:120] or "an outside agent", request.headers.get(TAB_HEADER), body.client[:120]
+        given = decide(
+            body.tool[:120] or "a tool",
+            body.agent[:120] or "an outside agent",
+            request.headers.get(TAB_HEADER),
+            body.client[:120],
+            body.session,
+            body.pid,
         )
     except ValueError as exc:
         raise HTTPException(403, str(exc)) from exc
-    return {"pass": value, "header": PASS_HEADER, "seconds": PASS_LIFE}
+    return {"pass": given["pass"], "header": PASS_HEADER, "seconds": None if given["session"] else PASS_LIFE, "session": given["session"]}
+
+
+@router.get("/pass")
+def read_pass(request: Request) -> dict:
+    """Whether the pass this request carries is still good, and whether it is a session's, so an agent can ask again."""
+    if request.scope.get("formcut.remote"):
+        raise HTTPException(403, "Outside agents are served on this computer only")
+    value = request.headers.get(PASS_HEADER, "")
+    return {"valid": pass_valid(value), "session": session_pass(value)}
 
 
 @router.get("/waiting")

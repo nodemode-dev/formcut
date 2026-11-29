@@ -148,4 +148,9 @@ class LocalOnly:
                 message.setdefault("headers", []).append((b"x-content-type-options", b"nosniff"))
             await send(message)
 
-        await self.app(scope, receive, safe_send)
+        # The pass this request came in with, so a job it starts can keep that pass alive until the job ends.
+        admitted = agent_access.ADMITTED.set(headers.get(agent_access.PASS_HEADER, ""))
+        try:
+            await self.app(scope, receive, safe_send)
+        finally:
+            agent_access.ADMITTED.reset(admitted)
