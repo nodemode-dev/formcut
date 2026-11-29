@@ -28,7 +28,7 @@ def test_with_the_interface_mounted_the_apps_own_routes_answer(tmp_path):
     script = """
 from fastapi.testclient import TestClient
 from app.main import app
-client = TestClient(app)
+client = TestClient(app, base_url="http://127.0.0.1:8123", client=("127.0.0.1", 50000))
 print(client.get("/api/packages").status_code, client.get("/api/locales").status_code,
       client.get("/api/diagnostics").status_code, client.get("/").status_code)
 """
