@@ -2,6 +2,21 @@
 
 Reasoning behind interface changes, newest first.
 
+## 2.21.0 · Blend mode and Timeline height menus take the same cap and hint
+
+- **Why.** The two other menus that open at a point, under a button inside the window (Blend mode in the inspector, the timeline's height chip), had the same uncapped `.dropdown` card; Blend mode, opened low in the inspector of a short window, ran off the bottom. Both now `fitMenu` once and open through `openUnder(menu, box.left, box.bottom + 4)`, so they keep their place under the button, take `menuCap` from that top while hidden, and show the hint. They do not flip above the button. `aria-expanded` follows open and close as before.
+- **Removed.**
+
+```ts
+    const box = blendBtn.getBoundingClientRect(); blendMenu.style.left = `${box.left}px`; blendMenu.style.top = `${box.bottom + 4}px`; blendMenu.style.minWidth = `${box.width}px`;
+    blendMenu.hidden = !blendMenu.hidden; blendBtn.setAttribute("aria-expanded", String(!blendMenu.hidden));
+```
+
+```ts
+      const box = size.getBoundingClientRect(); heights.style.left = `${box.left}px`; heights.style.top = `${box.bottom + 4}px`;
+      heights.hidden = !heights.hidden; size.setAttribute("aria-expanded", String(!heights.hidden));
+```
+
 ## 2.21.0 · the title bar's menus keep under the bar, take a cap and show a more-below hint (FORM-MENU-OVERLAP-FIX 1.2.0)
 
 - **The fault.** File (titlebar.ts), Edit and View (editor-actions.ts), Extensions (extensions.ts), Help (help-menu.ts) and Panels (workspace-layout.ts) each set `top` to their button's bottom and showed the `.dropdown` card, which had no `max-height` and no overflow. The button's bottom is 8 px above the title bar's bottom edge (32 against 40), so every one opened over the bar's lower edge, and a menu taller than the room below ran off the bottom of the window with its last rows out of reach.
