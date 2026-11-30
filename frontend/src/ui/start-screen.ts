@@ -14,7 +14,7 @@ import type { MediaBin } from "../engine/media";
 import { loadDemoProject } from "../engine/demo";
 import { REPO_DEMOS, openRepoDemo } from "../demos";
 import { listProjects, newProject, openProject, listJournals, restoreJournal, clearJournal } from "../engine/persistence";
-import { api } from "../engine/api";
+import { api, waitJob } from "../engine/api";
 import { NTSC_RATES, rateLabel } from "../engine/rates";
 import { icon } from "./icons";
 import { reconcile } from "./keyed-list";
@@ -657,14 +657,30 @@ export function buildStartScreen(engine: ProjectEngine, bin: MediaBin): HTMLElem
     emptyNote(host, entries.length ? null : t(emptyKey));
   };
 
+  type ModelsFolder = { folder: string; source: string; default: string; next: string; restart: boolean; free: number; copyable: boolean };
+  const modelChips: { choose?: HTMLButtonElement; reset?: HTMLButtonElement; copy?: HTMLButtonElement } = {};
+  let copyingModels = false;
+  const modelsLine = (host: HTMLElement, models: ModelsFolder) => {
+    const fixed = models.source === "environment";
+    const state = fixed ? t("home.modelsEnv") : models.source === "unreachable" ? t("home.modelsUnreachable") : models.restart ? t("home.modelsRestart") : "";
+    const line = `${t("home.modelsFolder")}: ${models.next} · ${size(models.free)} ${t("home.free")}${state ? ` · ${state}` : ""}`;
+    const node = child(host, "models-line panel-note", "p");
+    if (node.textContent !== line) node.textContent = line;
+    if (modelChips.choose) modelChips.choose.disabled = fixed || copyingModels;
+    if (modelChips.reset) modelChips.reset.disabled = fixed || copyingModels || models.next === models.default;
+    if (modelChips.copy) modelChips.copy.disabled = copyingModels || !models.copyable;
+  };
+
   const renderStorage = async () => {
     const host = panel("storage");
     try {
       const usage = await api("/api/storage", undefined, "GET") as {
         root: string; total: number; reclaimable: number; free: number;
         areas: Array<{ label: string; bytes: number; files: number; derived: boolean }>;
+        models: ModelsFolder;
       };
       emptyNote(host, `${usage.root} · ${size(usage.total)} ${t("home.used")} · ${size(usage.reclaimable)} ${t("home.reclaimable")} · ${size(usage.free)} ${t("home.free")}`);
+      modelsLine(host, usage.models);
       rowsOf(host, usage.areas.map((area) => `<span>${text(area.label)}${area.derived ? ` · ${t("home.derived")}` : ""}</span><span>${size(area.bytes)} · ${area.files}</span>`));
     } catch {
       say(t("home.offline"));
@@ -738,6 +754,45 @@ export function buildStartScreen(engine: ProjectEngine, bin: MediaBin): HTMLElem
       void renderList("/api/models", (entry) => `${text(String(entry.name ?? entry.id))} · ${entry.ready ? t("home.ready") : t("home.missing")}`, "home.nomodels");
       return;
     }
+    const failed = (error: unknown) => say(error instanceof Error ? error.message : t("home.failed"));
+    const setModelsFolder = async (folder: string | null) => {
+      try {
+        await api("/api/storage/models-folder", { folder }, "PUT");
+        say(t("home.modelsSaved"));
+      } catch (error) {
+        failed(error);
+      }
+      void renderStorage();
+    };
+    modelChips.choose = chip(t("home.modelsChoose"), () => void (async () => {
+      try {
+        const chosen = await api<{ paths: string[] }>("/api/system/choose", { kind: "folder", title: t("home.modelsChoose") });
+        if (chosen.paths.length) await setModelsFolder(chosen.paths[0]);
+      } catch (error) {
+        failed(error);
+      }
+    })(), "folder");
+    modelChips.reset = chip(t("home.modelsDefault"), () => void setModelsFolder(null), "reset");
+    modelChips.copy = chip(t("home.modelsCopy"), () => void (async () => {
+      copyingModels = true;
+      for (const button of Object.values(modelChips)) button.disabled = true;
+      try {
+        const job = await api<{ job_id: string }>("/api/storage/models-folder/copy", {});
+        const done = await waitJob(job.job_id, (line) => {
+          if (view === "storage") say(`${t("home.modelsCopying")} ${line.split(": ")[1] ?? ""}`);
+        }) as { folder: string };
+        if (view === "storage") say(`${t("home.modelsCopied")} ${done.folder}`);
+      } catch (error) {
+        if (view === "storage") failed(error);
+      }
+      copyingModels = false;
+      if (view === "storage") void renderStorage();
+    })(), "export");
+    for (const button of Object.values(modelChips)) button.disabled = true;
+    modelChips.choose.dataset.act = "models-choose";
+    modelChips.reset.dataset.act = "models-default";
+    modelChips.copy.dataset.act = "models-copy";
+    actions.append(modelChips.choose, modelChips.reset, modelChips.copy);
     void renderStorage();
   };
 

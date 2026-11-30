@@ -2,6 +2,14 @@
 
 Reasoning behind interface changes, newest first.
 
+## Unreleased · Storage chooses the models folder (`ui/start-screen.ts` renderStorage, modelsLine, the storage branch of show; `i18n/en.json`, `de.json`, `es.json`)
+
+- **What it adds.** The home screen's Storage view gains a line under the usage summary, `Models folder: <folder> · <free> free on disk`, with `used after formcut restarts`, `set by FORMCUT_MODELS_DIR` or `cannot be reached, so the default folder is in use` after it when that holds. Three chips in the view's actions row: **Choose models folder** (the engine's own folder dialog through `/api/system/choose` with `kind: "folder"`, then `PUT /api/storage/models-folder`), **Use the default folder** (`{"folder": null}`), and **Copy downloaded models** (`POST /api/storage/models-folder/copy`, followed with `waitJob`, progress in the status line).
+- **No re-render.** `modelsLine` writes one `p.models-line` made once by `child()` and changes its text only when it differs, as `emptyNote` does; the chips are made once per visit to the view and only their `disabled` changes. The chips start disabled until the first answer, so nothing can be pressed against a folder not yet read. Seen in Chromium at 4x CPU and a slow network: no layout shift from opening Storage through Choose, Copy and Default.
+- **While copying** all three chips are off, and a copy finishing after the person left the view does not write into another view's status line.
+- **Strings.** Eleven `home.models*` keys in English, German and Spanish. `home.modelsArea` matches the engine's area label `models folder` for `text()`.
+- **Seen.** `tsc --noEmit`, `npm run build`, and the view in headless Chromium against a scratch engine: the line, the three chips' states before and after a folder is set, a copy that lands the file, and the default again. The system folder dialog cannot open headless, so the folder was sent with the same request the chip sends. Not seen: the Tauri window, Windows' folder dialog, the German and Spanish lines on screen.
+
 ## 2.21.0 · Blend mode and Timeline height menus take the same cap and hint
 
 - **Why.** The two other menus that open at a point, under a button inside the window (Blend mode in the inspector, the timeline's height chip), had the same uncapped `.dropdown` card; Blend mode, opened low in the inspector of a short window, ran off the bottom. Both now `fitMenu` once and open through `openUnder(menu, box.left, box.bottom + 4)`, so they keep their place under the button, take `menuCap` from that top while hidden, and show the hint. They do not flip above the button. `aria-expanded` follows open and close as before.
