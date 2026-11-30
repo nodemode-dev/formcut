@@ -91,6 +91,7 @@ The module list and the engine commands are generated from `frontend/src` by
 - `ui/keymap.ts`
 - `ui/library-view.ts`
 - `ui/media-pane.ts`
+- `ui/menu-fit.ts`
 - `ui/missing-media.ts`
 - `ui/mode-popout.ts`
 - `ui/planar-workspace.ts`
