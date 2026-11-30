@@ -2,6 +2,20 @@
 
 Reasoning behind engine changes, newest first.
 
+## Unreleased · THIRD-PARTY-NOTICES.txt holds the full licence text of everything that ships (`setup/notices.py`, `app/notices_api.py`)
+
+- **What was missing.** NOTICE and `.docs/wiki/Licences.md` named the components and their licences, but only some of the licence texts travelled with the app (the FFmpeg sidecar's, OpenCV's, a few in copied package metadata). MIT, BSD and Apache terms ask for the text with the binaries.
+- **How it is written.** `setup/notices.py`, after FormDAM's and formcraft's, walks `backend/requirements.txt` with every requested extra and every marker that holds on macOS (Apple silicon and Intel), Linux or Windows, leaving out pytest, maturin and PyYAML, which never reach the frozen engine. Packages that ship on another platform only (colorama, pyreadline3, pywin32, pywin32-ctypes on Windows; jeepney and secretstorage on Linux) are read from their published wheels with `--wheels`, then kept from the previous file. npm packages are walked from the window's dependencies through the lock file, skipping `onnxruntime-node` and `sharp`, which `@huggingface/transformers`' web build never imports; onnxruntime-web and onnxruntime-common carry no licence file, so the same project's text from the onnxruntime Python distribution is used. Crates come from both `src-tauri` and `backend/native` (the kernels inside the frozen engine). The binaries are the FFmpeg sidecar release named in `ffmpeg-licence.json` (its own THIRD-PARTY-NOTICES.txt and LGPL-2.1 text in full), FFmpeg's libraries beside PyAV (version from `setup/build_lgpl_av`) and Cisco's OpenH264 (its licence from `app/openh264.py`, by reference as a download).
+- **The check.** `--check` fails when a pinned or transitive Python package, an npm package, a crate or a binary that ships has no section, when a section no longer ships, or when a section has no licence text because its source was not available. It reads only the lock files and installed metadata, so it runs on all three CI runners after the tests.
+- **Served.** `GET /api/notices` reads the file beside the frozen engine or at the root of a clone, at most 16 MB, `no-store`; a build without it answers 404.
+
+## Unreleased · the shared finder is 1.1.0, one Windows starter for npm, pnpm and bun shims (`app/agent_lookup.py`)
+
+- **The copy.** `app/agent_lookup.py` is FormVis's 1.1.0 byte for byte (SHA-256 `313fcd40541199c920314516026a0b225aeb4915e9a5dc26bf51d1ba05f1da8e`, recorded in `setup/agents.py` `LOOKUP_HASHES`). The 1.0.2 here was formcut's own step on the way and is replaced, not merged: its `cmd_words` is now the family's `cmd_safe`, raising `CommandLineRefused` (an `OSError`, so `check` still reports such a program as not starting and the dock tab still refuses to open it).
+- **What changes.** npm, pnpm and bun `.cmd` shims, in any letter case and with trailing dots, spaces or a `::$DATA` name, start their node or bun script or their `.exe` directly as an argument list. A shim that sets anything of its own other than `NODE_PATH`, or whose lines disagree on the runner, is not followed. Any other batch file goes through `cmd.exe /c` only when no word holds `& | < > ^ ( ) ! % "` or a control character, and a program path with a space is not followed by a word that needs quotes.
+- **No wrapper to remove.** `dock_tabs.py` and `agent_connect.py` already called `start_argv` and `run` without hardening of their own, so nothing else changes.
+- **Checked.** `tests/test_windows_start.py` runs the new rules with `platform="win32"` on any system, and checks the copy against its recorded hash.
+
 ## Unreleased · a job keeps its pass, and a pass for the agent's session (`app/agent_access.py`, `app/jobs.py`, `app/security.py`, `app/agent_mcp.py`)
 
 - **The owner's choice.** Keep the fifteen-minute pass, but a tool call started under a pass that runs longer (a render) keeps it until the job ends. And the person can allow an agent for its session: until the agent disconnects or formcut quits.
@@ -15,6 +29,7 @@ Reasoning behind engine changes, newest first.
 - **Not done.** The window cannot give the answer yet: the shared dock's dialog (module 2.2.1, never edited here) knows `deny`, `once` and `always` only, and the adapter keeps to those. The button needs a dock module change in FormVis, copied to the family.
 - **Not run.** The Linux and Windows lookups have run here only on recorded tables and a stand-in `/proc`; the live connection test ran on macOS.
 - **Tests.** `tests/test_agent_passes.py`, `tests/test_peer_process.py`.
+
 ## Unreleased · the suite's data folder on Windows is checked against the person's data folder (`tests/test_stand_in_home.py`)
 
 - **What was there.** `test_the_data_folder_read_at_import_is_the_suites_own_and_not_under_the_persons_home` asserted that the suite's data folder is not anywhere under the person's home. On Windows the system temporary folder is `%LOCALAPPDATA%\Temp`, inside the home, so the folder `tempfile.mkdtemp` makes there always failed it (CI: `C:\Users\runneradmin\AppData\Local\Temp\formcut-tests-...`).

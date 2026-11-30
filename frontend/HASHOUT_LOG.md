@@ -2,6 +2,10 @@
 
 Reasoning behind interface changes, newest first.
 
+## Unreleased · Settings, About, Third-party notices
+
+- **The button.** About gains Third-party notices, which reads `GET /api/notices` once and shows it in the scrolling snippet style the OpenH264 licence already uses (`.notices-text`, 240 px high). A build without the file says so in place of the text. The About line now says NOTICE holds the media and model credits and the licences are below, in English, Spanish and German and in the Arabic, Persian, Hebrew and Croatian locale files.
+
 ## 2.20.0 · every FormVis token name resolves here, from formcut's own tokens
 
 - **Names only (styles/tokens.css, one `:root` block after the others).** formcut keeps its own palette, its own names (`--ground`, `--pane`, `--cue` and the rest) and its 30 generated profiles. The 154 names of FormVis's `tokens.css` all resolve now: 6 were already declared here and keep formcut's values (`--font-ui`, `--font-mono`, `--z-base`, `--z-raised`, `--z-overlay`, `--z-toast`); the other 148 are new. No value of an existing name changed and no rule was touched.

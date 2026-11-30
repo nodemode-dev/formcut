@@ -36,7 +36,7 @@
     "licenseFile": "../LICENSE",
     "icon": ["icons/icon.icns", "icons/icon.ico", "icons/icon.png"],
     "externalBin": ["binaries/formcut-engine"],
-    "resources": { "ffmpeg/": "ffmpeg/", "../LICENSE": "LICENSE", "../NOTICE": "NOTICE", "../.docs/wiki/Licences.md": "Licences.md" },
+    "resources": { "ffmpeg/": "ffmpeg/", "../LICENSE": "LICENSE", "../NOTICE": "NOTICE", "../THIRD-PARTY-NOTICES.txt": "THIRD-PARTY-NOTICES.txt", "../.docs/wiki/Licences.md": "Licences.md" },
     "linux": {
       "deb": {
         "recommends": ["gstreamer1.0-plugins-base", "gstreamer1.0-plugins-good", "gstreamer1.0-libav"]

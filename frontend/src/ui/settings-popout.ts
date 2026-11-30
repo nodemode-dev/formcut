@@ -606,6 +606,23 @@ export function installSettingsPopout(engine: ProjectEngine, bin: MediaBin, open
   licenceLink.textContent = "LICENSE";
   licence.append(licenceLink);
   about.append(licence);
+  // THIRD-PARTY-NOTICES.txt: the licence text of every third-party component that ships (setup/notices.py).
+  const noticesText = document.createElement("pre");
+  noticesText.className = "agent-snippet notices-text";
+  noticesText.translate = false;
+  noticesText.hidden = true;
+  const showNotices = document.createElement("button");
+  showNotices.type = "button";
+  showNotices.className = "tool-chip";
+  showNotices.textContent = t("set.about.notices");
+  showNotices.addEventListener("click", async () => {
+    if (!noticesText.textContent) {
+      const res = await fetch("/api/notices");
+      noticesText.textContent = res.ok ? await res.text() : t("set.about.noticesMissing");
+    }
+    noticesText.hidden = !noticesText.hidden;
+  });
+  about.append(showNotices, noticesText);
 
   // --- chrome ----------------------------------------------------------------
   for (const [id, labelKey, glyph] of PAGES) {

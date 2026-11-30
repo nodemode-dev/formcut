@@ -1,0 +1,9 @@
+Upstream licence files for this package, fetched from its source repository.
+Repository: https://github.com/open-i18n/rust-unic
+Ref: 8a6ce83063d90b91ae2ce59eddb803edd393fca9
+Package folder in the repository: (root)
+Ref source: .cargo_vcs_info.json in the published crate
+Files:
+  COPYRIGHT.md: https://github.com/open-i18n/rust-unic/blob/8a6ce83063d90b91ae2ce59eddb803edd393fca9/COPYRIGHT.md
+  LICENSE-APACHE: https://github.com/open-i18n/rust-unic/blob/8a6ce83063d90b91ae2ce59eddb803edd393fca9/LICENSE-APACHE
+  LICENSE-MIT: https://github.com/open-i18n/rust-unic/blob/8a6ce83063d90b91ae2ce59eddb803edd393fca9/LICENSE-MIT

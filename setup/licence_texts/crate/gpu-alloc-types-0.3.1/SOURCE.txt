@@ -1,0 +1,13 @@
+Upstream licence files for this package, fetched from its source repository.
+Repository: https://github.com/zakarumych/gpu-alloc
+Ref: 7ddd1fe576fcfc503347eb97e476a47581479f22
+Package folder in the repository: types
+Ref source: .cargo_vcs_info.json in the published crate
+Files:
+  COPYING: https://github.com/zakarumych/gpu-alloc/blob/7ddd1fe576fcfc503347eb97e476a47581479f22/COPYING
+
+COPYING points to the texts in the repository's license/ folder, fetched from the same commit.
+Ref: 7ddd1fe576fcfc503347eb97e476a47581479f22
+Files:
+  APACHE: https://github.com/zakarumych/gpu-alloc/blob/7ddd1fe576fcfc503347eb97e476a47581479f22/license/APACHE
+  MIT: https://github.com/zakarumych/gpu-alloc/blob/7ddd1fe576fcfc503347eb97e476a47581479f22/license/MIT

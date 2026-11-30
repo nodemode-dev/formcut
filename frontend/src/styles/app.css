@@ -1548,7 +1548,7 @@ input[type="range"], input[type="checkbox"], input[type="radio"], input[type="co
 .h264-notice { margin: 0; font-weight: 600; }
 .h264-panel small { color: var(--ink-soft); }
 .h264-actions { display: flex; gap: var(--sp-2); }
-.h264-licence { max-height: 240px; overflow: auto; }
+.h264-licence, .notices-text { max-height: 240px; overflow: auto; }
 
 /* Krea 2's card: the licence, the filter choice and the statement of responsibility, in the Local models view */
 .krea-card .krea-terms ul { margin: var(--sp-1) 0; padding-left: var(--sp-4); color: var(--ink-soft); }

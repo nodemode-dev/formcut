@@ -1,0 +1,8 @@
+Upstream licence files for this package, fetched from its source repository.
+Repository: https://github.com/gfx-rs/wgpu
+Ref: 278d278b28ff7b424dc7dde0c0d7519e8d839ec1
+Package folder in the repository: d3d12
+Ref source: .cargo_vcs_info.json in the published crate
+Files:
+  LICENSE.APACHE: https://github.com/gfx-rs/wgpu/blob/278d278b28ff7b424dc7dde0c0d7519e8d839ec1/LICENSE.APACHE
+  LICENSE.MIT: https://github.com/gfx-rs/wgpu/blob/278d278b28ff7b424dc7dde0c0d7519e8d839ec1/LICENSE.MIT
