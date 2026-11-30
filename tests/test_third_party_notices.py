@@ -100,6 +100,15 @@ def test_a_missing_file_is_a_problem(notices, tmp_path):
     assert notices.check(str(tmp_path / "absent.txt"))
 
 
+def test_a_missing_file_on_another_drive_is_named_in_full(notices, tmp_path, monkeypatch):
+    def other_drive(path, start=None):
+        raise ValueError("path is on another mount")
+
+    monkeypatch.setattr(notices.os.path, "relpath", other_drive)
+    absent = tmp_path / "absent.txt"
+    assert notices.check(str(absent)) == [f"{absent} is missing"]
+
+
 def test_the_installers_and_the_frozen_engine_carry_it():
     resources = json.loads((ROOT / "src-tauri" / "tauri.conf.json").read_text(encoding="utf-8"))["bundle"]["resources"]
     assert resources.get("../THIRD-PARTY-NOTICES.txt") == "THIRD-PARTY-NOTICES.txt"

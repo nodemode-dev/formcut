@@ -542,10 +542,18 @@ def generate(offline: bool, wheels: list[str] | None = None) -> list[Section]:
     return [notices_vendored.fill(Section, section) for section in sections]
 
 
+def _shown(path: str) -> str:
+    """The path as named from the repository, or in full when it sits on another drive."""
+    try:
+        return os.path.relpath(path, REPO)
+    except ValueError:
+        return os.path.abspath(path)
+
+
 def check(path: str = OUT) -> list[str]:
     """What the notices file at path leaves out, lists that no longer ships, or lists without its licence text."""
     if not os.path.isfile(path):
-        return [f"{os.path.relpath(path, REPO)} is missing"]
+        return [f"{_shown(path)} is missing"]
     previous = _previous(path)
     listed = {(s.kind, s.name, s.version) for s in previous}
     python = {name: version for kind, name, version in listed if kind == "python"}
@@ -593,7 +601,7 @@ def main() -> int:
     text = render(generate(args.offline, args.wheels))
     with open(OUT, "w", encoding="utf-8", newline="\n") as handle:
         handle.write(text)
-    sys.stdout.write(f"wrote {os.path.relpath(OUT, REPO)} ({len(text) // 1024} KiB)\n")
+    sys.stdout.write(f"wrote {_shown(OUT)} ({len(text) // 1024} KiB)\n")
     return 0
 
 
