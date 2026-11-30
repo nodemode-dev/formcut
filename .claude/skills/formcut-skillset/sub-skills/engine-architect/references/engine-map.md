@@ -70,7 +70,7 @@ The rest is written by hand.
 | render_api.py | /api/render | 13 |
 | render_stream.py | /api/render | 1 |
 | stock.py | /api/stock | 7 |
-| storage.py | /api/storage | 1 |
+| storage.py | /api/storage | 3 |
 | subtitles.py | /api/subtitles | 2 |
 | templates.py | /api/templates | 7 |
 | terminal.py | /api/terminal | 2 |
