@@ -39,6 +39,7 @@ import contextvars
 import functools
 import json
 import os
+import threading
 import types
 import uuid
 from collections.abc import Mapping
@@ -95,11 +96,15 @@ def _headers() -> dict[str, str]:
 
 
 def _ask(tool: str) -> tuple[bool, str]:
-    """Ask the engine for a pass for one call of a tool that changes something; the engine asks the person."""
+    """Ask the engine for a pass for one call of a tool that changes something; the engine asks the person.
+
+    The request says this server keeps one pass for its connection, so the person may allow it for this session;
+    such a pass is kept in _kept and used by every later tool call until it stops being good or this server ends."""
     tab = os.environ.get("FORMCUT_AGENT_TAB", "").strip()
+    asked = {"tool": tool, "agent": SESSION_NAME, "session": True, "pid": os.getpid()}
     try:
         with httpx.Client(timeout=ASK_TIMEOUT, headers={**HEADERS, **({"x-formcut-agent-tab": tab} if tab else {})}) as client:
-            response = client.post(f"{_engine()}/api/agent-access/request", json={"tool": tool, "agent": SESSION_NAME})
+            response = client.post(f"{_engine()}/api/agent-access/request", json=asked)
     except httpx.HTTPError as error:
         return False, _explain(error)
     try:
@@ -108,7 +113,41 @@ def _ask(tool: str) -> tuple[bool, str]:
         body = {}
     if response.status_code >= 400 or not isinstance(body.get("pass"), str):
         return False, str(body.get("detail") or f"formcut did not allow {tool} ({response.status_code}); nothing was changed")
+    if body.get("session") is True:
+        with _kept_lock:
+            _kept["pass"] = body["pass"]
     return True, body["pass"]
+
+
+_kept: dict[str, str] = {}
+_kept_lock = threading.Lock()
+
+
+def _session_pass() -> str:
+    """The pass the person gave for this session, when the engine still takes it; dropped when it does not."""
+    with _kept_lock:
+        value = _kept.get("pass", "")
+    if not value:
+        return ""
+    try:
+        with httpx.Client(timeout=5, headers={**HEADERS, "x-formcut-agent-pass": value}) as client:
+            told = client.get(f"{_engine()}/api/agent-access/pass").json()
+    except (httpx.HTTPError, ValueError):
+        told = {}
+    if isinstance(told, dict) and told.get("valid") is True and told.get("session") is True:
+        return value
+    with _kept_lock:
+        if _kept.get("pass") == value:
+            _kept.pop("pass", None)
+    return ""
+
+
+def end_session() -> None:
+    """End the session pass, if there is one, when this server's connection ends."""
+    with _kept_lock:
+        value = _kept.pop("pass", "")
+    if value:
+        _end(value)
 
 
 def _need_pass() -> tuple[bool, str]:
@@ -118,6 +157,10 @@ def _need_pass() -> tuple[bool, str]:
     tool = _tool.get()
     if not tool:
         return False, "a read-only tool cannot change anything in formcut"
+    kept = _session_pass()
+    if kept:
+        _pass.set({"x-formcut-agent-pass": kept})
+        return True, ""
     ok, value = _ask(tool)
     if ok:
         _pass.set({"x-formcut-agent-pass": value})
@@ -152,7 +195,9 @@ def _gated_tool(*args: Any, **kwargs: Any):
                 given = _pass.get().get("x-formcut-agent-pass")
                 _pass.reset(held)
                 _tool.reset(tool)
-                if given:
+                with _kept_lock:
+                    kept = _kept.get("pass")
+                if given and given != kept:
                     _end(given)
 
         return register(gated)
@@ -1285,7 +1330,10 @@ def formcut_extension_command(
 
 
 def main() -> None:
-    mcp.run(transport="stdio")
+    try:
+        mcp.run(transport="stdio")
+    finally:
+        end_session()
 
 
 if __name__ == "__main__":
