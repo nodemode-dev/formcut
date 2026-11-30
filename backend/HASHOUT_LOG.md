@@ -15,6 +15,11 @@ Reasoning behind engine changes, newest first.
 - **Not done.** The window cannot give the answer yet: the shared dock's dialog (module 2.2.1, never edited here) knows `deny`, `once` and `always` only, and the adapter keeps to those. The button needs a dock module change in FormVis, copied to the family.
 - **Not run.** The Linux and Windows lookups have run here only on recorded tables and a stand-in `/proc`; the live connection test ran on macOS.
 - **Tests.** `tests/test_agent_passes.py`, `tests/test_peer_process.py`.
+## Unreleased · the suite's data folder on Windows is checked against the person's data folder (`tests/test_stand_in_home.py`)
+
+- **What was there.** `test_the_data_folder_read_at_import_is_the_suites_own_and_not_under_the_persons_home` asserted that the suite's data folder is not anywhere under the person's home. On Windows the system temporary folder is `%LOCALAPPDATA%\Temp`, inside the home, so the folder `tempfile.mkdtemp` makes there always failed it (CI: `C:\Users\runneradmin\AppData\Local\Temp\formcut-tests-...`).
+- **The change.** The whole-home check stays where the temporary folder is outside the home (macOS, Linux). Everywhere the data folder must not be the person's own formcut data folder, worked out as `paths.data_root` would from the variables as they were before the stand-in home (`conftest._HOME_BEFORE`): `~/Library/Application Support/formcut`, `%LOCALAPPDATA%\formcut`, or `$XDG_DATA_HOME/formcut`.
+- **Seen.** The file passes on Linux; the Windows paths from the failed run checked by hand: the home check is skipped, the data-folder check passes, and a folder inside `%LOCALAPPDATA%\formcut` would fail it. Not run on Windows.
 
 ## 2.20.2 · the MCP tools give the clip ids that per-clip edits need (`app/agent_mcp.py`)
 

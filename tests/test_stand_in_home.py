@@ -1,9 +1,11 @@
 """The tests run with a home folder of their own (conftest.py), so nothing they write lands in the person's folders."""
 
+import sys
+import tempfile
 from pathlib import Path
 
 import pytest
-from conftest import _OWN_DATA_DIR, _REAL_HOME, STAND_IN_HOME
+from conftest import _HOME_BEFORE, _OWN_DATA_DIR, _REAL_HOME, STAND_IN_HOME
 
 
 def _inside(path: Path) -> bool:
@@ -30,4 +32,12 @@ def test_the_data_folder_read_at_import_is_the_suites_own_and_not_under_the_pers
     from app import paths
 
     assert Path(_OWN_DATA_DIR).resolve() == paths.DATA_DIR
-    assert _REAL_HOME.resolve() not in paths.DATA_DIR.parents
+    if _REAL_HOME.resolve() not in Path(tempfile.gettempdir()).resolve().parents:
+        assert _REAL_HOME.resolve() not in paths.DATA_DIR.parents
+    if sys.platform == "darwin":
+        persons = _REAL_HOME / "Library" / "Application Support" / "formcut"
+    elif sys.platform == "win32":
+        persons = Path(_HOME_BEFORE.get("LOCALAPPDATA") or _REAL_HOME) / "formcut"
+    else:
+        persons = Path(_HOME_BEFORE.get("XDG_DATA_HOME") or _REAL_HOME / ".local" / "share") / "formcut"
+    assert persons.resolve() != paths.DATA_DIR and persons.resolve() not in paths.DATA_DIR.parents
