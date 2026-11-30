@@ -13,6 +13,7 @@ import { activeProfile, onInterfaceMode } from "./interface-mode";
 import { text } from "../i18n/text";
 import { sampledTransform } from "../engine/keyframes";
 import { mountDeviceSection } from "./device-inspector";
+import { fitMenu, openUnder } from "./menu-fit";
 
 const BLEND_MODES = ["Normal", "Multiply", "Screen", "Overlay", "Darken", "Lighten", "Difference", "Add", "Subtract", "Soft Light"];
 
@@ -725,10 +726,12 @@ export function buildInspectorPane(engine: ProjectEngine, bin: MediaBin): HTMLEl
     blendMenu.append(item);
   }
   document.body.append(blendMenu);
+  fitMenu(blendMenu);
   blendBtn.addEventListener("click", () => {
-    const box = blendBtn.getBoundingClientRect(); blendMenu.style.left = `${box.left}px`; blendMenu.style.top = `${box.bottom + 4}px`; blendMenu.style.minWidth = `${box.width}px`;
+    if (!blendMenu.hidden) { blendMenu.hidden = true; blendBtn.setAttribute("aria-expanded", "false"); return; }
+    const box = blendBtn.getBoundingClientRect(); blendMenu.style.minWidth = `${box.width}px`;
     for (const item of blendMenu.querySelectorAll<HTMLElement>("[data-mode]")) item.setAttribute("aria-pressed", String(item.dataset.mode === (blendLabel.dataset.mode ?? "Normal")));
-    blendMenu.hidden = !blendMenu.hidden; blendBtn.setAttribute("aria-expanded", String(!blendMenu.hidden));
+    openUnder(blendMenu, box.left, box.bottom + 4); blendBtn.setAttribute("aria-expanded", "true");
   });
   document.addEventListener("pointerdown", (event) => { if (!blendMenu.hidden && !blendMenu.contains(event.target as Node) && !blendBtn.contains(event.target as Node)) { blendMenu.hidden = true; blendBtn.setAttribute("aria-expanded", "false"); } }, true);
   document.addEventListener("keydown", (event) => { if (event.key === "Escape" && !blendMenu.hidden) { blendMenu.hidden = true; blendBtn.setAttribute("aria-expanded", "false"); } });

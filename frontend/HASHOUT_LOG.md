@@ -2,6 +2,51 @@
 
 Reasoning behind interface changes, newest first.
 
+## 2.21.0 · Blend mode and Timeline height menus take the same cap and hint
+
+- **Why.** The two other menus that open at a point, under a button inside the window (Blend mode in the inspector, the timeline's height chip), had the same uncapped `.dropdown` card; Blend mode, opened low in the inspector of a short window, ran off the bottom. Both now `fitMenu` once and open through `openUnder(menu, box.left, box.bottom + 4)`, so they keep their place under the button, take `menuCap` from that top while hidden, and show the hint. They do not flip above the button. `aria-expanded` follows open and close as before.
+- **Removed.**
+
+```ts
+    const box = blendBtn.getBoundingClientRect(); blendMenu.style.left = `${box.left}px`; blendMenu.style.top = `${box.bottom + 4}px`; blendMenu.style.minWidth = `${box.width}px`;
+    blendMenu.hidden = !blendMenu.hidden; blendBtn.setAttribute("aria-expanded", String(!blendMenu.hidden));
+```
+
+```ts
+      const box = size.getBoundingClientRect(); heights.style.left = `${box.left}px`; heights.style.top = `${box.bottom + 4}px`;
+      heights.hidden = !heights.hidden; size.setAttribute("aria-expanded", String(!heights.hidden));
+```
+
+## 2.21.0 · the title bar's menus keep under the bar, take a cap and show a more-below hint (FORM-MENU-OVERLAP-FIX 1.2.0)
+
+- **The fault.** File (titlebar.ts), Edit and View (editor-actions.ts), Extensions (extensions.ts), Help (help-menu.ts) and Panels (workspace-layout.ts) each set `top` to their button's bottom and showed the `.dropdown` card, which had no `max-height` and no overflow. The button's bottom is 8 px above the title bar's bottom edge (32 against 40), so every one opened over the bar's lower edge, and a menu taller than the room below ran off the bottom of the window with its last rows out of reach.
+- **One helper (ui/menu-fit.ts).** `openUnder(menu, x, y, fromRight)` takes the larger of `y` and the `.titlebar` bottom as the top, sets `max-height: menuCap(top)` (three quarters of the window, never past `innerHeight - top - 4`) while the card is `visibility: hidden`, resets the list's scroll, measures the width, clamps `left` into the window, sets the hint with `showMore(menu, true)`, then shows it. Panels passes `fromRight` with `innerWidth - 12`, the same place its old `right: 12px` gave. On `resize` an open menu's `max-height` is worked out again from the top it opened at; no row is rebuilt.
+- **The hint.** `fitMenu(menu)` moves the rows once, where each menu is built, into `.dropdown-list` (the scroller, which carries the mask) and adds `.dropdown-more` (the pill) to the card, so the rows fade into the card's own `--float` and the card's border and shadow stay whole. The list's `scroll` runs `showMore`; the Extensions menu runs it again after `paintMenu` adds command rows. The File menu's recent projects are written into the list (`fileMenu(rows, ...)`). The CSS is FormVis 2.8.4's with this app's names: `.dropdown-list`, `.dropdown-more`, `has-more`, `no-fade`, the registered `--menu-more`, and the card's own `--float`, `--edge-strong` and `--ink-soft` for the pill. The `#000` in the mask is an alpha stop, not a colour on screen.
+- **Nothing else reads these cards' children or `scrollTop`**: every lookup is a `closest` or a `querySelector`, which still finds the rows inside the list. formcut has no right-click menu: the one `contextmenu` listener (inspector-pane.ts, the keyframe button) sets an interpolation and opens nothing.
+- **Removed.** The placement each menu had:
+
+```ts
+    menu.style.left = `${rect.left}px`;
+    menu.style.top = `${rect.bottom + 4}px`;
+    menu.hidden = false;
+```
+
+```ts
+    button.addEventListener("click", () => { const rect = button.getBoundingClientRect(); menu.style.left = `${rect.left}px`; menu.style.top = `${rect.bottom}px`; if (menu.hidden) for (const probe of probes) probe(); menu.hidden = !menu.hidden; });
+```
+
+```ts
+    menu.style.left = `${rect.left}px`;
+    menu.style.top = `${rect.bottom}px`;
+    menu.hidden = !menu.hidden;
+```
+
+```ts
+  panels.title = "Panels"; panels.addEventListener("click", () => { const box = panels.getBoundingClientRect(); menu.style.right = "12px"; menu.style.top = `${box.bottom}px`; menu.hidden = !menu.hidden; });
+```
+
+The third block was in both extensions.ts and help-menu.ts; titlebar.ts also passed `menu` to `fileMenu(menu, projects)`.
+
 ## Unreleased · Settings, About, Third-party notices
 
 - **The button.** About gains Third-party notices, which reads `GET /api/notices` once and shows it in the scrolling snippet style the OpenH264 licence already uses (`.notices-text`, 240 px high). A build without the file says so in place of the text. The About line now says NOTICE holds the media and model credits and the licences are below, in English, Spanish and German and in the Arabic, Persian, Hebrew and Croatian locale files.

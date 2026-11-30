@@ -707,6 +707,15 @@ input[type="range"], input[type="checkbox"], input[type="radio"], input[type="co
   box-shadow: 0 8px 28px var(--veil);
   z-index: var(--z-dropdown);
 }
+@property --menu-more { syntax: '<number>'; inherits: false; initial-value: 0; }
+.dropdown:not([hidden]) { display: flex; flex-direction: column; overflow: hidden; }
+.dropdown-list { flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; --menu-more: 0; -webkit-mask-image: linear-gradient(to bottom, #000 calc(100% - min(88px, 40%)), rgb(0 0 0 / calc(1 - var(--menu-more))) calc(100% - min(22px, 10%))); mask-image: linear-gradient(to bottom, #000 calc(100% - min(88px, 40%)), rgb(0 0 0 / calc(1 - var(--menu-more))) calc(100% - min(22px, 10%))); transition: --menu-more 160ms ease-out; }
+.dropdown-more { position: absolute; left: 50%; bottom: 6px; width: 56px; height: 12px; margin-left: -28px; display: flex; align-items: center; justify-content: center; border: 1px solid var(--edge-strong); border-radius: 999px; background: var(--float); color: var(--ink-soft); pointer-events: none; opacity: 0; transition: opacity 160ms ease-out; }
+.dropdown-more svg { width: 12px; height: 8px; }
+.dropdown.has-more > .dropdown-list { --menu-more: 1; scroll-padding-block-end: min(88px, 40%); transition-duration: 490ms; }
+.dropdown.has-more > .dropdown-more { opacity: 1; transition-duration: 490ms; }
+.dropdown.no-fade > .dropdown-list, .dropdown.no-fade > .dropdown-more { transition: none; }
+@media (prefers-reduced-motion: reduce) { .dropdown-list, .dropdown-more { transition: none; } }
 .dropdown-item {
   display: block;
   width: 100%;
