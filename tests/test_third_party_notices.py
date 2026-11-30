@@ -123,3 +123,56 @@ def test_the_frozen_engine_reads_it_from_beside_itself(monkeypatch, tmp_path):
     monkeypatch.setattr(sys, "frozen", True, raising=False)
     monkeypatch.setattr(sys, "_MEIPASS", str(tmp_path), raising=False)
     assert notices_api.notices_path() == tmp_path / "THIRD-PARTY-NOTICES.txt"
+
+
+def test_packages_without_a_licence_file_carry_the_kept_text_and_its_source(notices):
+    sections = {(s.kind, s.name, s.version): s for s in notices.parse(FILE.read_text(encoding="utf-8"))}
+    kept = notices.notices_vendored.kept(set(sections))
+    assert kept
+    for kind, name, version in kept:
+        folder = notices.notices_vendored.folder(kind, name, version)
+        assert (Path(folder) / "SOURCE.txt").is_file()
+        section = sections[(kind, name, version)]
+        assert section.files and "SOURCE.txt" not in {file for file, _body in section.files}
+        assert "setup/licence_texts/" in section.note and ("https://" in section.note)
+    assert not [s for s in sections.values() if s.kind in ("crate", "npm", "python") and not s.files]
+
+
+def test_the_check_fails_when_a_kept_text_is_dropped(notices, tmp_path):
+    text = FILE.read_text(encoding="utf-8")
+    kind, name, version = notices.notices_vendored.kept()[0]
+    stripped = notices.render(
+        [
+            notices.Section(
+                s.kind,
+                s.name,
+                s.version,
+                s.licence,
+                s.source,
+                [] if (s.kind, s.name, s.version) == (kind, name, version) else s.files,
+                s.note,
+            )
+            for s in notices.parse(text)
+        ]
+    )
+    edited = tmp_path / "notices.txt"
+    edited.write_text(stripped, encoding="utf-8")
+    assert any(f"{kind} {name} {version} does not carry the licence texts" in p for p in notices.check(str(edited)))
+
+
+def test_the_check_fails_on_a_kept_folder_whose_package_no_longer_ships(notices, monkeypatch, tmp_path):
+    stale = tmp_path / "crate" / "gone-crate-1.2.3"
+    stale.mkdir(parents=True)
+    (stale / "LICENSE").write_text("text\n", encoding="utf-8")
+    (stale / "SOURCE.txt").write_text("reconstructed from SPDX MIT\n", encoding="utf-8")
+    monkeypatch.setattr(notices.notices_vendored, "ROOT", str(tmp_path))
+    found = notices.notices_vendored.problems(notices.parse(FILE.read_text(encoding="utf-8")))
+    assert any("gone-crate-1.2.3 is kept but crate gone-crate 1.2.3 no longer ships" in p for p in found)
+
+
+def test_a_kept_text_fills_a_section_without_a_licence_file(notices):
+    kind, name, version = notices.notices_vendored.kept()[0]
+    bare = notices.Section(kind, name, version, "MIT", "https://example.invalid", [], notices.CRATE_NOTES["no-files"])
+    filled = notices.notices_vendored.fill(notices.Section, bare)
+    assert filled.files and filled.note.startswith(notices.notices_vendored.NO_FILE[kind])
+    assert notices.notices_vendored.fill(notices.Section, filled) is filled

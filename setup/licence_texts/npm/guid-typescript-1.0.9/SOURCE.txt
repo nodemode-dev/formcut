@@ -1,0 +1,8 @@
+reconstructed from SPDX ISC, holders from author in the npm registry metadata
+
+No licence file exists upstream for this package. NicolasDeveloper/guid-typescript has no licence file on its default branch, and the gitHead the registry records for 1.0.9 is not in the repository.
+Declared licence: ISC
+Copyright holders named in the metadata: nicolas
+Standard text: spdx/license-list-data v3.29.0
+  LICENSE: https://github.com/spdx/license-list-data/blob/v3.29.0/text/ISC.txt
+The holders are filled into the copyright line; no year is given because the metadata names none.

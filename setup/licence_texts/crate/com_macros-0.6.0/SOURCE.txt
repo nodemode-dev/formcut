@@ -1,0 +1,7 @@
+Upstream licence files for this package, fetched from its source repository.
+Repository: https://github.com/microsoft/com-rs
+Ref: 5f6b2d444be909e45c1fc9fa1862777ce0bde0b5
+Package folder in the repository: (root)
+Ref source: .cargo_vcs_info.json in the published crate
+Files:
+  LICENSE: https://github.com/microsoft/com-rs/blob/5f6b2d444be909e45c1fc9fa1862777ce0bde0b5/LICENSE

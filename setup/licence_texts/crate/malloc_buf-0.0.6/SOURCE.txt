@@ -1,0 +1,6 @@
+Upstream licence files for this package, fetched from its source repository.
+Repository: https://github.com/SSheldon/malloc_buf
+Ref: d9a3e539642bd90e07df458d226b19cdfa606863
+The repository had no licence file at the 0.0.6 tag; the file was added to the default branch later by the project, and is taken from that branch at the commit above.
+Files:
+  LICENSE: https://github.com/SSheldon/malloc_buf/blob/d9a3e539642bd90e07df458d226b19cdfa606863/LICENSE
