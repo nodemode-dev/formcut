@@ -12,9 +12,9 @@ def main():
             key, sep, value = line.strip().partition("=")
             if sep and key.strip() == "FORMCUT_DATA_DIR":
                 os.environ["FORMCUT_DATA_DIR"] = value.strip().strip("\"'")
-    from app.paths import DATA_DIR
+    from app.paths import SPEECH_RUNTIME_DIR
 
-    root = DATA_DIR / "ai-runtime"
+    root = SPEECH_RUNTIME_DIR
     python = root / ("Scripts/python.exe" if sys.platform == "win32" else "bin/python")
     if python.is_file():
         probe = subprocess.run([str(python), "-c", "import kokoro_onnx"], capture_output=True, text=True)

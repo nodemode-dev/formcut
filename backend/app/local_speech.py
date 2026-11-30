@@ -10,7 +10,7 @@ from pydantic import BaseModel, Field
 from . import jobs
 from .media import ingest_path
 from .model_manager import ROOT, ready
-from .paths import DATA_DIR
+from .paths import DATA_DIR, SPEECH_RUNTIME_DIR, VOICE_CACHE_DIR
 from .processes import communicate
 
 router = APIRouter(prefix="/api/speech", tags=["speech"])
@@ -146,6 +146,12 @@ def synthesise_in_engine(args: dict) -> None:
 _kokoro_models: dict = {}
 
 
+def _venv_python() -> Path:
+    name = "Scripts/python.exe" if sys.platform == "win32" else "bin/python"
+    chosen, earlier = SPEECH_RUNTIME_DIR / name, DATA_DIR / "ai-runtime" / name
+    return earlier if earlier.is_file() and not chosen.is_file() else chosen
+
+
 def interpreter():
     # The shipped voice runs in the engine itself when it can; the override
     # and the data/ai-runtime venv are for the two PyTorch voices, which are
@@ -153,7 +159,7 @@ def interpreter():
     if kokoro_in_engine() and not os.environ.get("FORMCUT_AI_PYTHON"):
         return ENGINE_RUNTIME
     override = os.environ.get("FORMCUT_AI_PYTHON")
-    venv = DATA_DIR / "ai-runtime" / ("Scripts/python.exe" if sys.platform == "win32" else "bin/python")
+    venv = _venv_python()
     candidate = override or (str(venv) if venv.is_file() else (sys.executable if not getattr(sys, "frozen", False) else None))
     if not candidate:
         return None
@@ -169,7 +175,7 @@ def interpreter():
 def runtime() -> str | None:
     """The speech runtime's Python, whatever it has installed: the override, or data/ai-runtime."""
     override = os.environ.get("FORMCUT_AI_PYTHON")
-    venv = DATA_DIR / "ai-runtime" / ("Scripts/python.exe" if sys.platform == "win32" else "bin/python")
+    venv = _venv_python()
     return override or (str(venv) if venv.is_file() else None)
 
 
@@ -202,9 +208,9 @@ def _worker_env() -> dict:
             env[name] = os.pathsep.join(kept)
         else:
             env.pop(name, None)
-    cache = DATA_DIR / "models" / "huggingface"
+    cache = VOICE_CACHE_DIR / "huggingface"
     cache.mkdir(parents=True, exist_ok=True)
-    return {**env, "HF_HOME": str(cache), "TORCH_HOME": str(DATA_DIR / "models" / "torch")}
+    return {**env, "HF_HOME": str(cache), "TORCH_HOME": str(VOICE_CACHE_DIR / "torch")}
 
 
 def pocket_voices() -> list[str]:
