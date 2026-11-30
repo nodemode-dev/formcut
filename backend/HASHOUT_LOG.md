@@ -2,7 +2,7 @@
 
 Reasoning behind engine changes, newest first.
 
-## Unreleased · a person can choose the folder models are kept in (`app/paths.py`, `app/storage.py`, `app/local_speech.py`, `setup_local_ai.py`)
+## 2.21.1 · a person can choose the folder models are kept in (`app/paths.py`, `app/storage.py`, `app/local_speech.py`, `setup_local_ai.py`)
 
 - **Why.** Issue 43: on Windows the installed app keeps every model in `%LOCALAPPDATA%\formcut\models`, on the system drive, and the largest catalogue entry alone is 22.19 GB. `FORMCUT_MODELS_DIR` could move them, but only from the environment, which an installed app gives a person no way to set.
 - **`paths.py`.** `models_place()` returns the folder and where it came from: `environment` (`FORMCUT_MODELS_DIR`, as before, and it wins), `chosen` (the absolute path in `models-folder.json` in the data folder, read by `chosen_models_folder()`), `default` (`default_models_root()`, the earlier body of `models_root()`), or `unreachable` when the chosen folder cannot be made at start, in which case the default folder is used for that run so the engine still starts. `MODELS_DIR` and `MODELS_SOURCE` come from it. `models_root()` stays and returns the folder. Replaced, quoted exactly: `MODELS_DIR = models_root()`.

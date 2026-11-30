@@ -2,7 +2,7 @@
 
 Reasoning behind interface changes, newest first.
 
-## Unreleased · Storage chooses the models folder (`ui/start-screen.ts` renderStorage, modelsLine, the storage branch of show; `i18n/en.json`, `de.json`, `es.json`)
+## 2.21.1 · Storage chooses the models folder (`ui/start-screen.ts` renderStorage, modelsLine, the storage branch of show; `i18n/en.json`, `de.json`, `es.json`)
 
 - **What it adds.** The home screen's Storage view gains a line under the usage summary, `Models folder: <folder> · <free> free on disk`, with `used after formcut restarts`, `set by FORMCUT_MODELS_DIR` or `cannot be reached, so the default folder is in use` after it when that holds. Three chips in the view's actions row: **Choose models folder** (the engine's own folder dialog through `/api/system/choose` with `kind: "folder"`, then `PUT /api/storage/models-folder`), **Use the default folder** (`{"folder": null}`), and **Copy downloaded models** (`POST /api/storage/models-folder/copy`, followed with `waitJob`, progress in the status line).
 - **No re-render.** `modelsLine` writes one `p.models-line` made once by `child()` and changes its text only when it differs, as `emptyNote` does; the chips are made once per visit to the view and only their `disabled` changes. The chips start disabled until the first answer, so nothing can be pressed against a folder not yet read. Seen in Chromium at 4x CPU and a slow network: no layout shift from opening Storage through Choose, Copy and Default.
