@@ -232,6 +232,38 @@ Three things are true of all of them:
   reach GitHub or Hugging Face; the pin still applies, so a mirror cannot
   substitute a different file.
 
+## Where models are kept
+
+The installed app keeps models in the `models` folder of its data folder, which
+on Windows is on the system drive. To keep them on another drive, open the home
+screen's **Storage** view and press **Choose models folder**. The line above the
+list shows the folder and the free space on its drive.
+
+- **It applies after a restart.** The engine settles the folder once, when it
+  starts. Until then the line says the folder is used after formcut restarts.
+- **What goes there.** Every model the app downloads, the downloads of the
+  Pocket TTS and Chatterbox voices, and the speech runtime when it is next set
+  up. A speech runtime already made in the data folder keeps working from there;
+  remove the `ai-runtime` folder and run `setup_local_ai` again to move it.
+- **A folder that already holds other files** gets a `formcut-models` folder
+  inside it, so models never mix with your own files.
+- **Copy downloaded models** copies what is already downloaded into the new
+  folder, with progress. Nothing is removed from the folder in use; delete the
+  old `models` folder yourself once formcut has restarted and the models show as
+  installed.
+- **Use the default folder** goes back, also after a restart.
+- **If the folder cannot be reached** at start (a drive that is not plugged
+  in), formcut uses the default folder for that run and says so on the line.
+
+`FORMCUT_MODELS_DIR` still wins when it is set, and the buttons are then off.
+The choice is one small file, `models-folder.json`, in the data folder.
+
+```
+GET  /api/storage                      includes "models": the folder, where it comes from, what applies after a restart
+PUT  /api/storage/models-folder        {"folder": "D:\\AI"} to choose, {"folder": null} for the default
+POST /api/storage/models-folder/copy   copy the downloaded models there, as a job with progress
+```
+
 ## Local image models on Apple silicon: Krea 2, FLUX.2 [klein] 4B, LoRA stacks
 
 Krea 2 Turbo and FLUX.2 [klein] 4B are optional, installed from their cards in Studio > Local models and run by
