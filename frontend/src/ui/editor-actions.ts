@@ -9,6 +9,7 @@ import { installFocusMoves } from "./focus-moves";
 import { addDeviceClip } from "./device-inspector";
 import { installDeviceStage } from "./device-stage";
 import { installKeymap } from "./keymap";
+import { fitMenu, openUnder } from "./menu-fit";
 
 export const editorVerbs: Record<string, () => void> = {};
 
@@ -104,7 +105,8 @@ export function installEditorActions(engine: ProjectEngine, bin: MediaBin): void
       menu.append(item);
     }
     document.body.append(menu);
-    button.addEventListener("click", () => { const rect = button.getBoundingClientRect(); menu.style.left = `${rect.left}px`; menu.style.top = `${rect.bottom}px`; if (menu.hidden) for (const probe of probes) probe(); menu.hidden = !menu.hidden; });
+    fitMenu(menu);
+    button.addEventListener("click", () => { if (!menu.hidden) { menu.hidden = true; return; } for (const probe of probes) probe(); const rect = button.getBoundingClientRect(); openUnder(menu, rect.left, rect.bottom); });
     document.addEventListener("pointerdown", event => { if (!menu.contains(event.target as Node) && !button.contains(event.target as Node) && !menu.hidden) menu.hidden = true; });
     document.addEventListener("keydown", event => { if (event.key === "Escape") menu.hidden = true; });
   };

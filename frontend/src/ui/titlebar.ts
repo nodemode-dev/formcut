@@ -1,4 +1,5 @@
 import { fileMenu } from "./file-menu";
+import { fitMenu, openUnder } from "./menu-fit";
 import { text } from "../i18n/text";
 import { escapeHtml } from "./safe-text";
 import type { ProjectEngine } from "../engine/project";
@@ -146,6 +147,7 @@ export function buildTitlebar(engine: ProjectEngine, actions?: AppActions): HTML
   menu.className = "dropdown";
   menu.hidden = true;
   document.body.append(menu);
+  const rows = fitMenu(menu);
   // The logo is the way back to the start screen.
   el.querySelector('[data-ref="home"]')!.addEventListener("click", () => {
     document.dispatchEvent(new CustomEvent("formcut:home"));
@@ -200,7 +202,7 @@ export function buildTitlebar(engine: ProjectEngine, actions?: AppActions): HTML
 
   const fillMenu = async () => {
     const projects = await listProjects();
-    fileMenu(menu, projects);
+    fileMenu(rows, projects);
   };
 
   fileBtn.addEventListener("click", async (ev) => {
@@ -211,9 +213,7 @@ export function buildTitlebar(engine: ProjectEngine, actions?: AppActions): HTML
     }
     await fillMenu();
     const rect = fileBtn.getBoundingClientRect();
-    menu.style.left = `${rect.left}px`;
-    menu.style.top = `${rect.bottom + 4}px`;
-    menu.hidden = false;
+    openUnder(menu, rect.left, rect.bottom + 4);
   });
   window.addEventListener("pointerdown", (ev) => {
     if (!menu.hidden && !menu.contains(ev.target as Node) && ev.target !== fileBtn) {

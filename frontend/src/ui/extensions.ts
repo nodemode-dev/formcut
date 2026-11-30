@@ -3,6 +3,7 @@ import type { MediaBin } from "../engine/media";
 import { api } from "../engine/api";
 import { t } from "../i18n";
 import { icon } from "./icons";
+import { fitMenu, openUnder, showMore } from "./menu-fit";
 import { agentQuestion } from "../dock-adapter";
 import { ERR, ExtensionHost, HostError, PERMISSION_WORDS, type ExtensionRecord, type Frame, type Permission, type Theme } from "../extensions/host-bridge";
 import { applyOps, commandList, readDocument, runCommand } from "../extensions/catalogue";
@@ -341,6 +342,7 @@ function paintMenu() {
   for (const node of existing.values()) node.remove();
   holder.hidden = !items.length;
   menu.querySelector<HTMLElement>('[data-ref="commands-divider"]')!.hidden = !items.length;
+  showMore(menu);
 }
 
 function signature(ext: Row) {
@@ -636,13 +638,13 @@ export function installExtensionsMenu(): void {
     <button class="dropdown-item" data-act="reload">${t("ext.reload")}</button>
     <button class="dropdown-item" data-act="manage">${t("ext.manage")}</button>`;
   document.body.append(menu);
+  fitMenu(menu);
   const shut = () => { if (menu && !menu.hidden) menu.hidden = true; };
   button.addEventListener("click", () => {
     if (!menu) return;
+    if (!menu.hidden) { menu.hidden = true; return; }
     const rect = button.getBoundingClientRect();
-    menu.style.left = `${rect.left}px`;
-    menu.style.top = `${rect.bottom}px`;
-    menu.hidden = !menu.hidden;
+    openUnder(menu, rect.left, rect.bottom);
   });
   document.addEventListener("pointerdown", (event) => { if (menu && !menu.contains(event.target as Node) && !button.contains(event.target as Node)) shut(); });
   document.addEventListener("keydown", (event) => { if (event.key === "Escape") shut(); });
