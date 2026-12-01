@@ -79,6 +79,7 @@ The rest is written by hand.
 | transcribe.py | /api/transcribe | 2 |
 | tts.py | /api/tts | 3 |
 | upscale.py | /api/media | 2 |
+| voice_app.py | /api/speech/app | 4 |
 | webhooks.py | /api/webhooks | 5 |
 | window_key.py | /api/window | 3 |
 

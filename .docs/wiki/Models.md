@@ -103,6 +103,32 @@ Pocket TTS (Kyutai, CC-BY-4.0 weights) and Chatterbox (Resemble AI, MIT, with
 an inaudible watermark on its audio) are installable engines beside it, set up
 once with `backend/setup_local_ai.py` and chosen from the same panel.
 
+**A voice app on this computer.** The same panel's Engine list ends with
+**Voice app on this computer**: any separate program that answers the
+OpenAI-compatible speech API on this computer, which is how a voice cloned in
+another app (qwentts.cpp, AudioCpp Desktop, VoiceStudio and the like) is used.
+Start the app, give its address (default `http://127.0.0.1:8080`), and a key if
+the app asks for one, press **Check**, then pick its model and voice. Generate
+puts the sound on the timeline at the playhead, as the other engines do.
+
+- Only an address on this computer is taken: `127.0.0.1`, `localhost` or
+  `[::1]`, no proxy and no redirect, so the text never leaves the computer
+  through this engine.
+- The address, model and voice are kept in `voice-app.json` in the data folder.
+  A key is kept in the same file, readable by its owner only, and is never sent
+  back to the window.
+- FormCut asks the app for `POST /v1/audio/speech` with
+  `response_format: "wav"`, and takes WAV, MP3, Ogg or FLAC back. Check reads
+  `GET /v1/models` and `GET /v1/audio/voices`; an app that lists neither still
+  works, with its own default model and voice.
+
+```
+GET  /api/speech/app          the address, model and voice, and whether a key is kept
+PUT  /api/speech/app          {"base", "model", "voice", "key"}; key null keeps it, "" removes it
+POST /api/speech/app/check    {"base"}: what the app at that address offers
+POST /api/speech/app/speak    {"text", "speed"}: a job whose result is {"media": ...}
+```
+
 | File | Licence | Size |
 | --- | --- | --- |
 | `kokoro-v1.0.onnx` | Apache-2.0 | ~310 MB |

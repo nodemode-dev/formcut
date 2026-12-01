@@ -2,6 +2,16 @@
 
 Reasoning behind interface changes, newest first.
 
+## 2.22.0 · Studio, Local speech: Voice app on this computer (`ui/studio-tools.ts` the speech page's markup, ENGINE_NOTES, appChoices, saveVoiceApp, loadVoiceApp, loadSpeechEngine, speech-create; `i18n/language-pack.ts`, `text.ts`; `public/locales/ar.json`, `fa.json`, `he.json`, `hr.json`)
+
+- **Where it is.** The Engine list gains **Voice app on this computer**. Choosing it shows four rows that are otherwise hidden: Address (default `http://127.0.0.1:8080`), Key if the app asks for one (a password field, never filled back; its placeholder shows dots while a key is kept), Check, and Model. Voice is the panel's own Voice select. Language, Clone, consent and Expression are hidden; Speed stays.
+- **No wrapper.** Each new row carries `data-speech-app` and is shown or hidden on its own, so the rows sit on the panel's existing gap without a nested `.panel-rows` adding padding. The Language label gained `data-speech-language-row` so it can be hidden.
+- **Check** saves the address, the model and voice selected, and the key when one was typed (`PUT /api/speech/app`, which clears the field), then asks `POST /api/speech/app/check`. Its models and voices fill the two selects through `reconcileOptions`, with "The app's default" first and the saved choice kept selected even when the app does not list it. Its error, if any, goes to the status line as the engine wrote it.
+- **Generate** saves the same way, then runs `/api/speech/app/speak` with the text and speed through the page's `job`, and the result goes down the existing path: `bin.load()`, then `clip.add` on the first audio track at the playhead.
+- **Opening the engine does not call the app**: it reads the stored settings only, so a closed app costs nothing until Check or Generate.
+- **Strings.** Seven phrases, each in the language pack (nine languages), in `text.ts`'s German and Spanish, and as `phrase:` entries in the four shipped locale files.
+- **Seen.** `tsc --noEmit`, `npm run build`, and the page in headless Chromium at 4x CPU and a slow network against a scratch engine and a stand-in app: the rows for each engine, Check filling Model and Voice, Generate sending the chosen model, voice and speed and adding the clip at 0 on the Audio track, a LAN address refused in words, and back to Kokoro. With keyboard and click input, no layout shift through Pocket TTS, Chatterbox, the voice app and Check. Not seen: a real voice app, the Tauri window, the translated rows on screen.
+
 ## 2.21.1 · Storage chooses the models folder (`ui/start-screen.ts` renderStorage, modelsLine, the storage branch of show; `i18n/en.json`, `de.json`, `es.json`)
 
 - **What it adds.** The home screen's Storage view gains a line under the usage summary, `Models folder: <folder> · <free> free on disk`, with `used after formcut restarts`, `set by FORMCUT_MODELS_DIR` or `cannot be reached, so the default folder is in use` after it when that holds. Three chips in the view's actions row: **Choose models folder** (the engine's own folder dialog through `/api/system/choose` with `kind: "folder"`, then `PUT /api/storage/models-folder`), **Use the default folder** (`{"folder": null}`), and **Copy downloaded models** (`POST /api/storage/models-folder/copy`, followed with `waitJob`, progress in the status line).

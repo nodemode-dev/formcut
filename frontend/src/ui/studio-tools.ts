@@ -173,7 +173,7 @@ export function installStudioTools(engine: ProjectEngine, bin: MediaBin): void {
       <div class="panel-section" data-template-fill hidden><div class="panel-section-head"><span>Fill media slots</span></div><div class="panel-rows"><div data-template-slots></div><label>New project title <input data-template-title value="Untitled from template"></label><label><input type="checkbox" data-template-fit checked> Fit replacement duration to each slot</label><div class="studio-actions"><button class="tool-chip is-primary" data-template-create>Create project</button></div></div></div>
     </section>
     <section data-view="speech" class="set-view" hidden>
-      <div class="panel-section"><div class="panel-section-head"><span>Local speech</span><small>Install the local speech runtime once with backend/setup_local_ai.py. Download Kokoro under Local models. Synthesis then runs offline.</small></div><div class="panel-rows"><textarea data-speech-text rows="6" placeholder="Text to speak"></textarea><label>Engine <select data-speech-engine><option value="kokoro">Kokoro</option><option value="pocket">Pocket TTS</option><option value="chatterbox">Chatterbox</option></select></label><small data-speech-engine-note></small><button class="tool-chip" type="button" data-speech-install hidden>Install</button><label>Voice <select data-speech-voice></select></label><label data-speech-clone hidden>Clone a voice from <select data-speech-reference><option value="">None</option></select></label><label data-speech-consent-row hidden><input type="checkbox" data-speech-consent> I have the speaker's permission</label><label data-speech-expression-row hidden>Expression <input data-speech-exaggeration type="range" min="0.25" max="1.5" step="0.05" value="0.5"></label><label>Language <select data-speech-language><option value="en-us">English (US)</option><option value="en-gb">English (UK)</option><option value="es">Español</option><option value="fr-fr">Français</option><option value="it">Italiano</option><option value="pt-br">Português</option><option value="ja">日本語</option><option value="cmn">中文</option></select></label><label data-speech-speed-row>Speed <input data-speech-speed type="number" min="0.5" max="2" step="0.1" value="1"></label><div class="studio-actions"><button class="tool-chip is-primary" data-speech-create>${icon("speak")}Generate and add to timeline</button></div></div></div>
+      <div class="panel-section"><div class="panel-section-head"><span>Local speech</span><small>Install the local speech runtime once with backend/setup_local_ai.py. Download Kokoro under Local models. Synthesis then runs offline.</small></div><div class="panel-rows"><textarea data-speech-text rows="6" placeholder="Text to speak"></textarea><label>Engine <select data-speech-engine><option value="kokoro">Kokoro</option><option value="pocket">Pocket TTS</option><option value="chatterbox">Chatterbox</option><option value="app">Voice app on this computer</option></select></label><small data-speech-engine-note></small><button class="tool-chip" type="button" data-speech-install hidden>Install</button><label data-speech-app hidden>Address <input data-speech-app-base type="url" spellcheck="false" autocomplete="off" value="http://127.0.0.1:8080"></label><label data-speech-app hidden>Key, if the app asks for one <input data-speech-app-key type="password" autocomplete="off"></label><div class="studio-actions" data-speech-app hidden><button class="tool-chip" type="button" data-speech-app-check>Check</button></div><label data-speech-app hidden>Model <select data-speech-app-model></select></label><label>Voice <select data-speech-voice></select></label><label data-speech-clone hidden>Clone a voice from <select data-speech-reference><option value="">None</option></select></label><label data-speech-consent-row hidden><input type="checkbox" data-speech-consent> I have the speaker's permission</label><label data-speech-expression-row hidden>Expression <input data-speech-exaggeration type="range" min="0.25" max="1.5" step="0.05" value="0.5"></label><label data-speech-language-row>Language <select data-speech-language><option value="en-us">English (US)</option><option value="en-gb">English (UK)</option><option value="es">Español</option><option value="fr-fr">Français</option><option value="it">Italiano</option><option value="pt-br">Português</option><option value="ja">日本語</option><option value="cmn">中文</option></select></label><label data-speech-speed-row>Speed <input data-speech-speed type="number" min="0.5" max="2" step="0.1" value="1"></label><div class="studio-actions"><button class="tool-chip is-primary" data-speech-create>${icon("speak")}Generate and add to timeline</button></div></div></div>
     </section>
     <section data-view="models" class="set-view" hidden>
       <div class="panel-section"><div class="panel-section-head"><span>Local models</span><small>Download once, then process media locally. You can also import model files acquired separately.</small></div><div class="panel-rows"><small data-model-runtime hidden></small><div data-model-list></div></div></div>
@@ -1341,9 +1341,58 @@ export function installStudioTools(engine: ProjectEngine, bin: MediaBin): void {
     kokoro: "Kokoro, Apache-2.0: many voices and languages, fast.",
     pocket: "Pocket TTS by Kyutai, CC-BY-4.0: small and quick on a CPU; built-in voices, or clone one with permission.",
     chatterbox: "Chatterbox by Resemble AI, MIT: expressive, multilingual, clones a voice from seconds of audio. Its audio carries an inaudible watermark.",
+    app: "A voice app on this computer that answers the OpenAI-compatible speech API, such as one with your cloned voice. Start it, press Check, then pick its model and voice.",
   };
+  type VoiceApp = { base: string; model: string; voice: string; hasKey: boolean };
+  type VoiceAppCheck = { ok: boolean; models: Array<{ id: string; name: string }>; voices: Array<{ id: string; name: string }>; error: string };
+  const appRows = () => modal.querySelectorAll<HTMLElement>("[data-speech-app]");
+  const appChoices = (select: HTMLSelectElement, listed: Array<{ id: string; name: string }>, chosen: string) => {
+    const entries = [{ id: "", name: text("The app's default") }, ...listed];
+    if (chosen && !entries.some((entry) => entry.id === chosen)) entries.push({ id: chosen, name: chosen });
+    reconcileOptions(select, entries);
+    if (select.value !== chosen) select.value = chosen;
+  };
+  const saveVoiceApp = async () => {
+    const key = q("speech-app-key").value.trim();
+    const saved = await api<VoiceApp>("/api/speech/app", {
+      base: q("speech-app-base").value.trim(),
+      model: q<HTMLSelectElement>("speech-app-model").value,
+      voice: q<HTMLSelectElement>("speech-voice").value,
+      key: key || null,
+    }, "PUT");
+    if (key) q("speech-app-key").value = "";
+    q("speech-app-key").placeholder = saved.hasKey ? "••••••" : "";
+    return saved;
+  };
+  const loadVoiceApp = async () => {
+    const stored = await api<VoiceApp>("/api/speech/app", undefined, "GET");
+    if (document.activeElement !== q("speech-app-base")) q("speech-app-base").value = stored.base;
+    q("speech-app-key").placeholder = stored.hasKey ? "••••••" : "";
+    const model = q<HTMLSelectElement>("speech-app-model"), voice = q<HTMLSelectElement>("speech-voice");
+    appChoices(model, [...model.options].filter((o) => o.value).map((o) => ({ id: o.value, name: o.textContent ?? o.value })), stored.model);
+    appChoices(voice, [], stored.voice);
+  };
+  q("speech-app-check").addEventListener("click", () => void run(async () => {
+    const saved = await saveVoiceApp();
+    const found = await api<VoiceAppCheck>("/api/speech/app/check", { base: saved.base });
+    if (!found.ok) { say(found.error); return; }
+    appChoices(q<HTMLSelectElement>("speech-app-model"), found.models, saved.model);
+    appChoices(q<HTMLSelectElement>("speech-voice"), found.voices, saved.voice);
+    say(text("Voice app found."));
+  }));
   const loadSpeechEngine = async () => {
     const engineId = q<HTMLSelectElement>("speech-engine").value;
+    const app = engineId === "app";
+    for (const row of appRows()) row.hidden = !app;
+    q<HTMLElement>("speech-language-row").hidden = app;
+    if (app) {
+      for (const name of ["speech-clone", "speech-consent-row", "speech-expression-row", "speech-install"]) q<HTMLElement>(name).hidden = true;
+      q<HTMLElement>("speech-speed-row").hidden = false;
+      q<HTMLElement>("speech-engine-note").textContent = text(ENGINE_NOTES.app);
+      await loadVoiceApp();
+      say("");
+      return;
+    }
     const voices = await api(`/api/speech/voices?engine=${engineId}`);
     reconcileOptions(q<HTMLSelectElement>("speech-voice"), voices.voices);
     const cloning = engineId !== "kokoro";
@@ -1370,7 +1419,12 @@ export function installStudioTools(engine: ProjectEngine, bin: MediaBin): void {
   q("speech-create").addEventListener("click", () => void run(async () => {
     const start = engine.snapshot.playhead;
     const timelineId = engine.snapshot.timelines[engine.snapshot.activeTimeline].id;
-    const result = await job("/api/speech", {
+    const viaApp = q<HTMLSelectElement>("speech-engine").value === "app";
+    if (viaApp) await saveVoiceApp();
+    const result = viaApp ? await job("/api/speech/app/speak", {
+      text: q<HTMLTextAreaElement>("speech-text").value,
+      speed: Number(q("speech-speed").value),
+    }) : await job("/api/speech", {
       text: q<HTMLTextAreaElement>("speech-text").value,
       voice: q<HTMLSelectElement>("speech-voice").value,
       language: q<HTMLSelectElement>("speech-language").value,
