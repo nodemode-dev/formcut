@@ -29,6 +29,7 @@ from .tools import prefer_bundled
 from .track import router as track_router
 from .tts import router as tts_router
 from .upscale import router as upscale_router
+from .voice_app import router as voice_app_router
 from .webhooks import router as webhooks_router
 
 mimetypes.add_type("text/javascript", ".js")
@@ -170,6 +171,7 @@ app.include_router(projects_router)
 app.include_router(media_router)
 app.include_router(stock_router)
 app.include_router(tts_router)
+app.include_router(voice_app_router)
 app.include_router(presets_router)
 from .generate import router as generate_router
 

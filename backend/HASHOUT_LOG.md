@@ -2,6 +2,16 @@
 
 Reasoning behind engine changes, newest first.
 
+## 2.22.0 · a voice app on this computer speaks for the Studio (`app/voice_app.py` new; `main.py` include)
+
+- **Why.** Issue 43, second part. FormMorpheus #31 asked for narration in a voice cloned in a separate free app (qwentts.cpp, AudioCpp Desktop, VoiceStudio), each of which answers the OpenAI-compatible speech API on this computer, by default at `http://127.0.0.1:8080`. FormCut clones a voice itself with Pocket TTS and Chatterbox, but had no way to use an outside app. The pattern is FormMorpheus's `services/voice_remote.py` (Apache-2.0, same owner), written again in this engine's idiom: `httpx` as `tts.py` uses it, `durable.write_json` for the settings, and a job that ingests the sound as `local_speech.py`'s jobs do.
+- **Loopback only.** `normalize_base` takes `http` or `https`, a host of `127.0.0.1`, `localhost` or `::1`, any port, no user or password, no query or fragment, and a path of nothing or `/v1`; anything else is a 422. The client has `trust_env=False` so no system proxy carries the request elsewhere, and `follow_redirects=False` so an app cannot bounce it off the computer.
+- **Settings.** `voice-app.json` in the data folder holds `base`, `model`, `voice` and an optional `key`, written with `private=True` because of the key. `settings()` says only whether a key is kept. `PUT` with `key: null` keeps the stored key, `""` removes it.
+- **Check.** `GET /v1/models` (`data`) and `GET /v1/audio/voices` (`voices`, as strings or objects with `id`, `voice_id` or `name`), each allowed to be missing. A 401 or 403 from both says the app wants a key; nothing answering at all says so; an app that answers but lists neither is still found, and speaks with its own default model and voice.
+- **Speak.** A `speech` job: `POST /v1/audio/speech` with `input`, `speed`, `response_format: "wav"`, and `model` and `voice` when chosen. The reply is streamed, capped at 200 MB, and cancellable between chunks. Its type comes from `Content-Type`, or from the bytes when the header is generic (RIFF/WAVE, ID3 or an MPEG frame, OggS, fLaC); anything else is refused as not a sound. The file is ingested with `source: "voice-app"` and its temporary copy removed. The job's result is `{"media": ...}`, the same as the other speech jobs, so the window adds it to the timeline the same way.
+- **Not done.** No MCP tool and no subtitles from the spoken text; an agent can call the routes.
+- **Seen.** Driven against a stand-in OpenAI-compatible app on loopback: six refused addresses and three normalised ones, Check with nothing listening, with a missing key, and with models and voices listed, the key kept at mode 600 and never returned, a spoken line ingested as a 0.6 second WAV with model, voice and speed sent as chosen, an HTML reply refused, and a 401 passed on in words. Not run: a real voice app, Windows.
+
 ## 2.21.1 · a person can choose the folder models are kept in (`app/paths.py`, `app/storage.py`, `app/local_speech.py`, `setup_local_ai.py`)
 
 - **Why.** Issue 43: on Windows the installed app keeps every model in `%LOCALAPPDATA%\formcut\models`, on the system drive, and the largest catalogue entry alone is 22.19 GB. `FORMCUT_MODELS_DIR` could move them, but only from the environment, which an installed app gives a person no way to set.
