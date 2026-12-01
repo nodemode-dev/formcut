@@ -38,7 +38,7 @@ mimetypes.add_type("text/css", ".css")
 
 prefer_bundled()
 
-APP_VERSION = "2.21.1"
+APP_VERSION = "2.22.0"
 
 app = FastAPI(title="formcut engine", version=APP_VERSION)
 
