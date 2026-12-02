@@ -11,6 +11,7 @@ from pydantic import BaseModel, ConfigDict, StrictBool, StrictInt
 from .brush import router as brush_router
 from .cloud import router as cloud_router
 from .features import router as features_router
+from .formbridge import router as formbridge_router
 from .instagram import router as instagram_router
 from .library import router as library_router
 from .media import router as media_router
@@ -172,6 +173,7 @@ app.include_router(media_router)
 app.include_router(stock_router)
 app.include_router(tts_router)
 app.include_router(voice_app_router)
+app.include_router(formbridge_router)
 app.include_router(presets_router)
 from .generate import router as generate_router
 
