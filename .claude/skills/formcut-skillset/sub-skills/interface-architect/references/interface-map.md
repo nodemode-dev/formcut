@@ -69,6 +69,7 @@ The module list and the engine commands are generated from `frontend/src` by
 - `ui/clip-visuals.ts`
 - `ui/cloud.ts`
 - `ui/color-section.ts`
+- `ui/comfyui-page.ts`
 - `ui/compact.ts`
 - `ui/creator-panel.ts`
 - `ui/device-inspector.ts`

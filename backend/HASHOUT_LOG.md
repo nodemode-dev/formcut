@@ -2,6 +2,18 @@
 
 Reasoning behind engine changes, newest first.
 
+## 2.23.0 · ComfyUI through the FormBridge pack (`app/formbridge.py` new; `main.py` import and include)
+
+- **Why.** The Comfy-FormBridge-Suite README named formcut as one of its apps, and formcut had no client. The pack runs in the person's own ComfyUI and answers contract 1 under `/formbridge/v1`; this module is written from that contract.
+- **Any address.** Unlike the voice app, a ComfyUI server is often another machine with the graphics card, so `normalize_base` takes any `http` or `https` host and port, a path prefix, and refuses a user, password, query or fragment. The client still has `trust_env=False` and `follow_redirects=False`, and calls only the pack's routes.
+- **Headers.** Every call carries `X-FormBridge-Contract: 1` and `X-FormBridge-Client: formcut/<APP_VERSION>`. `APP_VERSION` is read from `main` inside `_headers`, since `main` imports this module.
+- **Errors.** A 404 or 405 with no pack error body is "the pack is not installed" with what to do. A pack error passes its own message on, with its status when it is 400, 404, 409, 413 or 422, else 502. Nothing answering is a 502 that names the address.
+- **Workflows.** The list is the pack's, each entry with `ready` and `missing` (model files with the folder to put them in, then packs, then nodes), read through six readiness calls at once.
+- **Run.** The route checks each media slot against the workflow's slot types before a job starts: a picture for `image` and `mask`, a clip for `movie` and `video`, either for `media`, and `frames` refused for a clip. The `comfyui` job uploads each item (`still` or `movie`), queues the job with this engine's client id, polls every 1.5 s, reports 0.1 to 0.85 from the pack's progress, and on Cancel asks the pack to cancel too. The uploaded inputs are deleted when it ends, whatever the outcome.
+- **Landing.** `text` outputs become the caption. A single picture is ingested as it is. Frames, mattes and masks with more than one file are renamed in order and joined by ffmpeg into H.264 at the output's fps (else the item's, else 24), CRF 12, padded to even sizes. `layer` and `preview` outputs stay on the server, since formcut has no composite that rebuilds from a layer and the preview duplicates the frames.
+- **Not done.** No MCP tool; points, keyframes and size slots are not sent (the page says so for a workflow that requires one); no sign-in for a ComfyUI behind a proxy.
+- **Seen.** Against ComfyUI 0.46.0 on CPU with the pack: the handshake, 15 workflows with two ready, `still.erase`'s missing files with their folders, the self test on a picture (a 128 by 96 picture back), on a 9-frame clip (a 0.375 s, 24 fps clip back) and the matte self test on the clip (the frames and the matte as two clips). A slot name the workflow lacks and a clip in a picture slot answer 400 before any job.
+
 ## 2.22.0 · a voice app on this computer speaks for the Studio (`app/voice_app.py` new; `main.py` include)
 
 - **Why.** Issue 43, second part. FormMorpheus #31 asked for narration in a voice cloned in a separate free app (qwentts.cpp, AudioCpp Desktop, VoiceStudio), each of which answers the OpenAI-compatible speech API on this computer, by default at `http://127.0.0.1:8080`. FormCut clones a voice itself with Pocket TTS and Chatterbox, but had no way to use an outside app. The pattern is FormMorpheus's `services/voice_remote.py` (Apache-2.0, same owner), written again in this engine's idiom: `httpx` as `tts.py` uses it, `durable.write_json` for the settings, and a job that ingests the sound as `local_speech.py`'s jobs do.

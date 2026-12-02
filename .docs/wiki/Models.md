@@ -204,6 +204,41 @@ the official weights by a published, reproducible recipe and pinned to the
 converter's stated SHA-256. The upscaler tiles the frame and runs through the
 same provider ordering as everything else.
 
+## 4a. Your own ComfyUI, through the FormBridge pack
+
+Used by: **Studio, ComfyUI**. formcut downloads no model for this: it sends a
+clip or picture from the media bin to a ComfyUI server you run (on this
+computer or another one), where the Comfy-FormBridge-Suite pack runs one of its
+workflows (erase, add, relight, upscale and caption for pictures; clean, carry
+an edit, animate, matte and upscale for clips), and the result comes back into
+the media bin. Each model a workflow needs is fetched by you into ComfyUI's
+model folders; the page lists any that are missing and where each one goes.
+
+1. Install the pack in ComfyUI's `custom_nodes` folder and its requirements
+   with ComfyUI's own Python, then restart ComfyUI (0.46.0 or newer).
+2. In Studio, ComfyUI, give the address (default `http://127.0.0.1:8188`) and
+   press **Check**.
+3. Pick a workflow, the clip or picture for each of its media fields, and
+   **Run in ComfyUI**. The job shows in the footer with Cancel.
+
+- Frame results are joined into an H.264 movie at the result's frame rate. A
+  matte comes back as its own clip. The `layer` and `preview` outputs are left
+  on the server.
+- A caption comes back as text on the page, not as a media item.
+- The address is kept in `formbridge.json` in the data folder. formcut talks to
+  that address only, with no system proxy and no redirect, and deletes what it
+  uploaded once the job ends.
+- Workflows whose required fields are points, keyframes or a size are listed
+  but cannot be run from formcut yet.
+
+```
+GET  /api/formbridge             the address
+PUT  /api/formbridge             {"base"}
+GET  /api/formbridge/handshake   what the pack at that address answers
+GET  /api/formbridge/workflows   the pack's workflows, each with "ready" and "missing"
+POST /api/formbridge/run         {"workflow", "media": {slot: media id}, "slots", "reuse"}: a job whose result is {"media", "caption"}
+```
+
 ---
 
 ## 5. Not yet wired, but the obvious next additions

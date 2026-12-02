@@ -41,6 +41,7 @@ The rest is written by hand.
 | extensions.py | /api/extensions | 9 |
 | focus_motion.py | /api/focus-motion | 1 |
 | fonts.py | /api/assets | 1 |
+| formbridge.py | /api/formbridge | 5 |
 | generate.py | /api/generate | 6 |
 | generative.py | /api/generative | 5 |
 | instagram.py | /api/connect/instagram | 4 |

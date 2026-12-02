@@ -11,6 +11,7 @@ import { buildCreatorPanel } from "./creator-panel";
 import { buildRecording } from "./recorder";
 import { icon } from "./icons";
 import { reconcile } from "./keyed-list";
+import { mountComfyPage } from "./comfyui-page";
 
 export function installStudioTools(engine: ProjectEngine, bin: MediaBin): void {
   const inspector = buildCreatorPanel(engine);
@@ -27,7 +28,7 @@ export function installStudioTools(engine: ProjectEngine, bin: MediaBin): void {
   modal.innerHTML = `<div class="set-pair studio-pair">
     <nav class="set-rail studio-rail" aria-label="Studio" data-collapsed="false">
       <div class="set-rail-head"><strong>Studio</strong></div>
-      <div class="set-tabs">${tab("project", "clapperboard", "Project", true)}${tab("stock", "image", t("stock.title"))}${tab("urldl", "download", t("urldl.title"))}${tab("genimage", "image", t("gen.image"))}${tab("genvideo", "video", t("gen.video"))}${tab("genaudio", "tone", t("gen.audio"))}${tab("recording", "mic", text("Recording"))}${tab("templates", "template", "Timeline templates")}${tab("localmedia", "image", t("local.title"))}${tab("speech", "mic", "Local speech")}${tab("models", "box", "Local models")}${tab("terminal", "terminal", text("Agent terminal"))}</div>
+      <div class="set-tabs">${tab("project", "clapperboard", "Project", true)}${tab("stock", "image", t("stock.title"))}${tab("urldl", "download", t("urldl.title"))}${tab("genimage", "image", t("gen.image"))}${tab("genvideo", "video", t("gen.video"))}${tab("genaudio", "tone", t("gen.audio"))}${tab("recording", "mic", text("Recording"))}${tab("templates", "template", "Timeline templates")}${tab("localmedia", "image", t("local.title"))}${tab("speech", "mic", "Local speech")}${tab("models", "box", "Local models")}${tab("comfyui", "grid", text("ComfyUI"))}${tab("terminal", "terminal", text("Agent terminal"))}</div>
       <button class="set-collapse" data-rail-toggle title="${t("set.collapse")}">${icon("chevL")}</button>
     </nav>
     <section class="set-window studio-panel" role="dialog" aria-modal="true" aria-label="Studio tools">
@@ -214,6 +215,7 @@ export function installStudioTools(engine: ProjectEngine, bin: MediaBin): void {
         </div>
       </div>
     </section>
+    <section data-view="comfyui" class="set-view" hidden></section>
     <section data-view="terminal" class="set-view" hidden>
       <div class="panel-section"><div class="panel-section-head"><span>${text("Agent terminal")}</span><small data-term-status></small></div><div class="panel-rows">
         <p class="stock-note">${text("A real shell inside formcut, started with this engine's MCP server in its environment. Connect a client once, then run claude or codex here and it drives the editor through the formcut tools while you watch.")}</p>
@@ -246,6 +248,7 @@ export function installStudioTools(engine: ProjectEngine, bin: MediaBin): void {
       if (option.textContent !== entry.name) option.textContent = entry.name;
     }
   };
+  const comfy = mountComfyPage(modal.querySelector<HTMLElement>('[data-view="comfyui"]')!, { bin, job, say, run, reconcileOptions });
   const structure = () => {
     const s = engine.snapshot;
     for (const key of ["width", "height", "fps"] as const) if (document.activeElement !== q(key)) q(key).value = key === "fps" ? rateLabel(s.fps) : String(s[key]);
@@ -670,6 +673,7 @@ export function installStudioTools(engine: ProjectEngine, bin: MediaBin): void {
     if (activePage === "templates") await refreshTemplates();
     if (activePage === "models") { await refreshModels(); await refreshKrea(); await refreshKlein().catch(() => { /* offline engine */ }); await refreshCheckpoints().catch(() => { /* offline engine */ }); }
     if (activePage === "speech") await loadSpeechEngine();
+    if (activePage === "comfyui") await comfy.show();
   };
   opener.addEventListener("click", () => { modal.hidden = false; void run(showPage); q("close").focus(); });
   // The local video and local image sections are a view of the library itself,
