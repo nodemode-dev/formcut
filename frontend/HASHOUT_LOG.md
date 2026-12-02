@@ -2,6 +2,15 @@
 
 Reasoning behind interface changes, newest first.
 
+## 2.23.0 · Studio, ComfyUI (`ui/comfyui-page.ts` new; `ui/studio-tools.ts` the tab, the empty section, the mount after `reconcileOptions`, `showPage`; `i18n/language-pack.ts`, `text.ts`; `public/locales/ar`, `fa`, `he`, `hr`)
+
+- **Where it is.** A ComfyUI tab beside Local models, with the grid icon. Its section is empty in the Studio markup and filled once by `mountComfyPage`, which keeps studio-tools.ts from growing and owns its own `data-cf-*` names.
+- **Check** saves the address (`PUT /api/formbridge`) and asks the handshake. A failure shows the engine's sentence in the page's note; success shows the ComfyUI and pack versions and the device, then loads the workflows. Opening the page checks once per window; after that only Check asks again.
+- **Fields from the slots.** A workflow's slot rows are made the first time it is chosen and kept, keyed by workflow and slot, then shown or hidden with the workflow select: nothing is rebuilt when the choice changes, and a typed prompt survives switching away and back. Media slots are selects of the bin's items of the kinds the slot takes, kept current through `bin.subscribe` and `reconcileOptions`; an optional one starts at None. Numbers carry the slot's min, max and step, a seed starts at -1, text is a textarea, choice a select, bool a checkbox.
+- **Run in ComfyUI** is disabled for a workflow that is not ready (the note lists what is missing and where it goes) or that requires points, keyframes or a size, which this page does not send yet (the note names those slots). It goes through the page's `job`, so the footer shows progress and Cancel, then `bin.load()`; the note names what was added, and a caption appears in a read-only box.
+- **Strings.** Ten phrases, each in the language pack (nine languages), in `text.ts`'s German and Spanish, and as `phrase:` entries in the four shipped locale files. "ComfyUI" is a name and is not translated.
+- **Seen.** `tsc --noEmit` and `npm run build` pass; the locale key counts and the language pack's column check pass. The page was not opened in a window, so its layout and the throttled no-flicker check are still to do.
+
 ## 2.22.0 · Studio, Local speech: Voice app on this computer (`ui/studio-tools.ts` the speech page's markup, ENGINE_NOTES, appChoices, saveVoiceApp, loadVoiceApp, loadSpeechEngine, speech-create; `i18n/language-pack.ts`, `text.ts`; `public/locales/ar.json`, `fa.json`, `he.json`, `hr.json`)
 
 - **Where it is.** The Engine list gains **Voice app on this computer**. Choosing it shows four rows that are otherwise hidden: Address (default `http://127.0.0.1:8080`), Key if the app asks for one (a password field, never filled back; its placeholder shows dots while a key is kept), Check, and Model. Voice is the panel's own Voice select. Language, Clone, consent and Expression are hidden; Speed stays.
