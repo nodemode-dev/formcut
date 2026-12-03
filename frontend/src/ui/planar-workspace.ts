@@ -13,12 +13,19 @@ import { api } from "../engine/api";
 import { t } from "../i18n";
 import { icon } from "./icons";
 
-type Track = { frames: Map<number, number[]>; confidence: Map<number, number>; adjusted: Map<number, number[]> };
+// held: lost frames kept at the last good position (When the track is lost: Hold); promoted: frames the engine refitted
+// in perspective because the layer's own model held too few of the points
+type Track = { frames: Map<number, number[]>; confidence: Map<number, number>; adjusted: Map<number, number[]>; held: Set<number>; promoted: Set<number> };
 type AdjustPoint = { master: number; home: number[]; keys: Record<string, number[]> };
 type Media = { fps: number; width: number; height: number; frames: number };
 const COLORS = ["#4b82f0", "#e25085", "#50e2a5", "#ffae2b", "#9e50e2", "#50cae2", "#e2a050", "#c9e250"];
 const MOTIONS = ["translation", "scale", "rotation", "shear", "perspective"] as const;
-const DEFAULTS: Record<string, unknown> = { screen: null, translation: true, scale: true, rotation: true, shear: false, perspective: false, channel: "luminance", min_pixels: null, smoothing: 0, motion: "large", search_x: null, search_y: null, angle: 0, zoom: 0 };
+// perspective is left out: unset, the engine tracks a four-cornered layer in perspective and anything else without
+// (planar_api._settings); the box shows that default (fourCornered) until the person sets it
+const DEFAULTS: Record<string, unknown> = { screen: null, translation: true, scale: true, rotation: true, shear: false, channel: "luminance", min_pixels: null, smoothing: 0, motion: "large", search_x: null, search_y: null, angle: 0, zoom: 0 };
+const LOST_MODES = ["stop", "hold"] as const;  // When the track is lost: Stop (the default) or Hold last position
+const fourCornered = (l: PlanarLayer) => l.shapes.length === 1 && l.shapes[0].mode === "add" && (l.shapes[0].kind ?? "polygon") === "polygon" && !l.shapes[0].handles?.length && l.shapes[0].points.length === 4;
+const token = (name: string) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 const VIEW_WIDTH = 1600;  // frames are fetched no wider than this for the viewer
 
 // 3 x 3 homographies, row-major, as the engine writes them (pixels of the media to pixels of the media)
@@ -217,7 +224,7 @@ export function openPlanarWorkspace(engine: ProjectEngine, clipId: string): void
           <img data-ref="img" alt="" draggable="false"><svg data-ref="svg" xmlns="http://www.w3.org/2000/svg"></svg>
         </div></div></div>
         <div class="pw-transport">
-          <div class="pw-scrub"><input type="range" data-ref="scrub" min="0" max="0" value="0" aria-label="${t("planar.frame")}"><canvas data-ref="strip" height="6" aria-hidden="true"></canvas></div>
+          <div class="pw-scrub"><input type="range" data-ref="scrub" min="0" max="0" value="0" aria-label="${t("planar.frame")}"><canvas data-ref="strip" height="6" aria-hidden="true" title="${t("planar.stripLegend")}"></canvas></div>
           <div class="pw-timing">
             <div class="pw-timing-head">${t("planar.dopeSheet")}</div><svg data-ref="dope" class="pw-dope" preserveAspectRatio="none"></svg>
             <div class="pw-timing-head">${t("planar.curves")}</div><svg data-ref="curves" class="pw-curves" preserveAspectRatio="none"></svg>
@@ -260,6 +267,9 @@ export function openPlanarWorkspace(engine: ProjectEngine, clipId: string): void
   // ---- drawing the frame and its overlays ----
   function render(): void {
     if (!media) return;
+    // Perspective left unset follows the layer's shapes (four corners: on), so its box is kept in step as they change
+    const perspective = $("settings").querySelector<HTMLInputElement>('[data-key="perspective"]'), shown = layer();
+    if (perspective && shown && shown.settings.perspective == null && perspective.checked !== fourCornered(shown)) perspective.checked = fourCornered(shown);
     const { width: W, height: H } = media;
     svg.setAttribute("viewBox", `0 0 ${W} ${H}`);
     let out = "";
@@ -389,6 +399,13 @@ export function openPlanarWorkspace(engine: ProjectEngine, clipId: string): void
       g.fillStyle = c >= 0.6 ? "#3fb950" : c >= 0.3 ? "#ffae2b" : "#ff475a";
       g.fillRect(((i - first) / span) * canvas.width, 0, Math.max(1, canvas.width / span), canvas.height);
     }
+    // held frames (Hold, the plane lost) in the faint ink across the whole bar; frames refitted in perspective as a
+    // line in the accent along its top
+    const width = Math.max(1, canvas.width / span);
+    g.fillStyle = token("--ink-faint");
+    for (const i of tr.held) g.fillRect(((i - first) / span) * canvas.width, 0, width, canvas.height);
+    g.fillStyle = token("--cue");
+    for (const i of tr.promoted) g.fillRect(((i - first) / span) * canvas.width, 0, width, 2);
   }
 
   // ---- layers ----
@@ -507,7 +524,7 @@ export function openPlanarWorkspace(engine: ProjectEngine, clipId: string): void
   function paintSettings(): void {
     const l = layer(), box = $("settings");
     if (!l) { box.innerHTML = ""; return; }
-    const s = { ...DEFAULTS, ...l.settings } as Record<string, unknown>;
+    const s = { ...DEFAULTS, ...l.settings, perspective: l.settings.perspective ?? fourCornered(l) } as Record<string, unknown>;
     const num = (key: string, step: number, min: number, max: number, autoable = false) => `<input type="number" data-key="${key}" step="${step}" min="${min}" max="${max}" value="${s[key] ?? ""}" placeholder="${autoable ? t("planar.auto") : ""}">`;
     box.innerHTML = `<div class="pw-head"><span>${t("planar.trackSettings")}</span></div>
       <div class="pw-row"><span>${t("planar.link")}</span><select data-ref="link">${[`<option value="">${t("planar.ownTrack")}</option>`, ...layers.filter((o) => o.id !== l.id).map((o) => `<option value="${o.id}" ${l.link === o.id ? "selected" : ""}>${esc(o.name)}</option>`)].join("")}</select></div>
@@ -518,6 +535,7 @@ export function openPlanarWorkspace(engine: ProjectEngine, clipId: string): void
       <div class="pw-row"><span>${t("planar.minPixels")}</span>${num("min_pixels", 1, 1, 100, true)}</div>
       <div class="pw-row"><span>${t("planar.smoothing")}</span>${num("smoothing", 0.5, 0, 10)}</div>
       <div class="pw-row"><span>${t("planar.motionMode")}</span><select data-key="motion">${(["large", "small", "manual"] as const).map((m) => `<option value="${m}" ${s.motion === m ? "selected" : ""}>${t(`planar.mode.${m}`)}</option>`).join("")}</select></div>
+      <div class="pw-row"><span>${t("planar.lostMode")}</span><select data-key="lost">${LOST_MODES.map((m) => `<option value="${m}" ${(s.lost ?? "stop") === m ? "selected" : ""}>${t(`planar.lostMode.${m}`)}</option>`).join("")}</select></div>
       <div class="pw-row"><span>${t("planar.search")}</span><span class="pw-pair">${num("search_x", 1, 0, 2000, true)}${num("search_y", 1, 0, 2000, true)}</span></div>
       <div class="pw-row"><span>${t("planar.angle")}</span>${num("angle", 1, 0, 90)}</div>
       <div class="pw-row"><span>${t("planar.zoom")}</span>${num("zoom", 1, 0, 100)}</div>`;
@@ -541,6 +559,14 @@ export function openPlanarWorkspace(engine: ProjectEngine, clipId: string): void
       return;
     }
     if (!l || !key) return;
+    if (key === "lost") {
+      // what the track does when the plane is lost changes no frame already tracked, so the track is kept
+      const rest = { ...l.settings };
+      delete rest.lost;
+      l.settings = input.value === "hold" ? { ...rest, lost: "hold" } : rest;
+      changed = true;
+      return;
+    }
     if (!(await invalidate(l))) { paintSettings(); return; }
     const value = input.type === "checkbox" ? input.checked : input.type === "number" ? (input.value === "" ? null : Number(input.value)) : key === "screen" ? input.value || null : input.value;
     l.settings = { ...DEFAULTS, ...l.settings, [key]: value };
@@ -808,11 +834,13 @@ export function openPlanarWorkspace(engine: ProjectEngine, clipId: string): void
   async function loadTrack(l: PlanarLayer): Promise<void> {
     const reply = await fetch(`/api/planar/track/${l.id}`);
     if (!reply.ok) { tracks.delete(l.id); return; }
-    const data = await reply.json() as { frames: number[]; matrices: number[][]; confidence: number[]; adjusted?: number[][] };
+    const data = await reply.json() as { frames: number[]; matrices: number[][]; confidence: number[]; adjusted?: number[][]; held?: number[]; promoted?: number[] };
     tracks.set(l.id, {
       frames: new Map(data.frames.map((f, i) => [f, data.matrices[i]])),
       confidence: new Map(data.frames.map((f, i) => [f, data.confidence[i]])),
       adjusted: new Map((data.adjusted ?? []).map((m, i) => [data.frames[i], m])),
+      held: new Set(data.held ?? []),
+      promoted: new Set(data.promoted ?? []),
     });
   }
   const loadTracks = () => Promise.all(layers.map((l) => loadTrack(l)));
@@ -849,6 +877,7 @@ export function openPlanarWorkspace(engine: ProjectEngine, clipId: string): void
         if (status.status === "error") say(status.error ?? t("planar.failed"));
         else if (status.status === "cancelled") say(`${t("planar.stopped")} ${frame}`);  // its frames are kept
         else if (typeof status.result?.lost === "number") say(`${t("planar.lost")} ${status.result.lost}`);
+        else if (status.result?.held) say(`${t("planar.tracked")} ${status.result?.tracked ?? 0}. ${t("planar.heldFrames")} ${status.result.held}`);
         else say(`${t("planar.tracked")} ${status.result?.tracked ?? 0}`);
         if (typeof status.result?.to === "number") showFrame(status.result.to);
         break;

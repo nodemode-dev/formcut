@@ -23,6 +23,11 @@ export interface MediaItem {
   chroma?: string;
   /** The camera Log the file names in its metadata, offered in the Color section, never applied unasked. */
   inputColourSuggestion?: InputColour;
+  /** A FormVFX live comp (vfx_link.py): its frames come from FormVFX while it runs; source is "formvfx-link". */
+  link?: { project?: string | null; comp?: { id?: unknown; name?: string | null } };
+  source?: string;
+  /** A movie rendered from a live comp names the item it was rendered from. */
+  renderedFrom?: string;
 }
 
 type BinListener = (items: MediaItem[], added?: MediaItem) => void;

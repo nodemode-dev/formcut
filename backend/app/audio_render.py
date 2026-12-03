@@ -100,6 +100,27 @@ def filter_audio(samples: np.ndarray, chain: str, cancelled=lambda: False) -> np
     return np.frombuffer(output, "<f4").reshape(-1, 2).copy()
 
 
+def _live_sound(clip: dict, duration: float, cancelled) -> np.ndarray | None:
+    """A FormVFX live comp's sound for a clip, from its source in for the clip's length (at its own speed: a retimed
+    live clip is rendered and replaced first); silence while FormVFX is closed, as its picture then says. None for
+    any other media."""
+    from fastapi import HTTPException
+
+    from .media import _find
+    from .vfx_link import LinkUnavailable, audio_span, link_of
+
+    try:
+        link = link_of(_find(str(clip["mediaId"])))
+    except HTTPException:
+        return None
+    if link is None:
+        return None
+    try:
+        return audio_span(link, float(clip.get("sourceIn") or 0), duration, cancelled)
+    except LinkUnavailable:
+        return np.zeros((max(0, round(duration * RATE)), 2), np.float32)
+
+
 def mix_audio(project: dict, cancelled=lambda: False) -> np.ndarray:
     """The project's stereo mix at RATE; a timeline clip contributes its own timeline's mix."""
     total = math.ceil(project["duration"] * RATE)
@@ -122,18 +143,20 @@ def mix_audio(project: dict, cancelled=lambda: False) -> np.ndarray:
         else:
             if clip["kind"] not in ("video", "audio") or not clip.get("mediaId"):
                 continue
-            if clip.get("reversed"):
-                candidate = reversed_path(clip["mediaId"])
-                if not candidate.is_file():
-                    raise ValueError("Reversed copy is not prepared yet")
-                paths = [candidate]
-            else:
-                paths = list(MEDIA_DIR.glob(f"{clip['mediaId']}.*"))
-            if not paths:
-                raise ValueError("Audio media is missing")
-            if not any(s.get("codec_type") == "audio" for s in _ffprobe(paths[0]).get("streams", [])):
-                continue
-            samples = processed_clip_audio(clip, paths[0], cancelled)
+            samples = _live_sound(clip, duration, cancelled)  # a FormVFX live comp's sound, from FormVFX
+            if samples is None:
+                if clip.get("reversed"):
+                    candidate = reversed_path(clip["mediaId"])
+                    if not candidate.is_file():
+                        raise ValueError("Reversed copy is not prepared yet")
+                    paths = [candidate]
+                else:
+                    paths = list(MEDIA_DIR.glob(f"{clip['mediaId']}.*"))
+                if not paths:
+                    raise ValueError("Audio media is missing")
+                if not any(s.get("codec_type") == "audio" for s in _ffprobe(paths[0]).get("streams", [])):
+                    continue
+                samples = processed_clip_audio(clip, paths[0], cancelled)
         count = min(len(samples), int(duration * RATE))
         samples = samples[:count] * clip_envelope(clip, count)[:, None]
         pan = max(-1, min(1, float(clip.get("pan", 0))))

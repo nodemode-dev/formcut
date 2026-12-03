@@ -103,6 +103,8 @@ def _refuse(clip: dict) -> str | None:
         return f"a {clip.get('kind')} clip"
     if not clip.get("mediaId"):
         return "a clip without media"
+    if fast_export.is_live(str(clip["mediaId"])):
+        return "a FormVFX live comp"  # its frames come from FormVFX, not a file ffmpeg can open
     for key in fast_export.ABSENT:
         if key not in ALLOWED and clip.get(key):
             return key

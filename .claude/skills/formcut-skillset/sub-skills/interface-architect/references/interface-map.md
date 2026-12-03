@@ -49,6 +49,7 @@ The module list and the engine commands are generated from `frontend/src` by
 - `engine/media.ts`
 - `engine/motion.ts`
 - `engine/persistence.ts`
+- `engine/pin-edit.ts`
 - `engine/project.ts`
 - `engine/rates.ts`
 - `engine/seed.ts`
@@ -95,6 +96,7 @@ The module list and the engine commands are generated from `frontend/src` by
 - `ui/menu-fit.ts`
 - `ui/missing-media.ts`
 - `ui/mode-popout.ts`
+- `ui/pin-corners.ts`
 - `ui/planar-workspace.ts`
 - `ui/preset-grid.ts`
 - `ui/preview-manipulation.ts`
@@ -120,6 +122,7 @@ The module list and the engine commands are generated from `frontend/src` by
 - `ui/track-keyframes.ts`
 - `ui/tracking.ts`
 - `ui/upscale-dialog.ts`
+- `ui/vfx-link.ts`
 - `ui/viewer.ts`
 - `ui/webhooks-settings.ts`
 - `ui/work-area.ts`
@@ -151,6 +154,7 @@ and a UI module that mutates state directly is a defect.
 - `clip.mask-track`
 - `clip.move`
 - `clip.mute`
+- `clip.pinCorner`
 - `clip.planar`
 - `clip.planarMatte`
 - `clip.planarModule`
@@ -184,6 +188,7 @@ and a UI module that mutates state directly is a defect.
 - `history.redo`
 - `history.undo`
 - `media.relink`
+- `media.replace`
 - `project.background`
 - `project.load`
 - `project.rename`

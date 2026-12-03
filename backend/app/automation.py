@@ -410,6 +410,17 @@ def apply_edit(project: dict, command: dict):
             if not isinstance(points, list) or not points:
                 raise ValueError("A speed curve needs points")
             clip["speedCurve"] = [{"t": float(p["t"]), "speed": float(p["speed"])} for p in points]
+    elif operation == "clip.pin-corner":
+        # a hand edit of an applied corner pin: one corner on the frame at t (the clip's own seconds), or reset
+        from .pin_edit import edit_corner, reset_corner
+
+        pin = located[1].get("cornerPin") if located else None
+        fps = float(timeline.get("fps") or project.get("fps") or 30)
+        corner, t = command.get("corner"), float(command.get("t") or 0)
+        if command.get("reset"):
+            located[1]["cornerPin"] = reset_corner(pin, t, corner, fps)
+        else:
+            located[1]["cornerPin"] = edit_corner(pin, t, corner, command.get("x"), command.get("y"), fps)
     elif operation == "clip.animations":
         if not located:
             raise ValueError("Clip not found")
@@ -928,6 +939,7 @@ def dispatch(method: str, params: dict):
                 "timeline.sync-angles",
                 "clip.speed-curve",
                 "clip.animations",
+                "clip.pin-corner",
                 "clip.scenes",
                 "track.add",
                 "track.remove",

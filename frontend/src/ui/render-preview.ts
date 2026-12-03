@@ -1,5 +1,6 @@
 import { text } from "../i18n/text";
 import { previewManipulation } from "./preview-manipulation";
+import { pinCorners } from "./pin-corners";
 import type { ProjectEngine } from "../engine/project";
 import { rateLabel } from "../engine/rates";
 import { formatTimecode } from "../engine/project";
@@ -240,6 +241,7 @@ export function buildPreviewPane(engine: ProjectEngine, bin: MediaBin): HTMLElem
   if (wrap) new ResizeObserver(() => sizeStage()).observe(wrap);
   sizeStage();
   previewManipulation(stage, engine, bin);
+  pinCorners(stage, engine);
   invalidate();
   return element;
 }

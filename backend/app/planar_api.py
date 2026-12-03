@@ -68,8 +68,26 @@ class TrackBody(BaseModel):
     above: list[Layer] = Field(default_factory=list, max_length=32)  # layers in front, excluding what they cover
 
 
-def _settings(raw: dict) -> Settings:
-    raw = {k: v for k, v in raw.items() if k not in ("screen", "matte")}  # read by the job itself (track_layer)
+def four_cornered(layer: Layer) -> bool:
+    """A layer drawn as one four-cornered polygon: a screen, a sign, a corner-pin target."""
+    shapes = [s for s in layer.shapes if s.mode == "add"]
+    return (
+        len(shapes) == 1 and len(layer.shapes) == 1 and shapes[0].kind == "polygon" and not shapes[0].handles and len(shapes[0].points) == 4
+    )
+
+
+def _settings(raw: dict, layer: Layer | None = None) -> Settings:
+    """A layer's track settings. Perspective is on by default for a four-cornered layer (four_cornered): a plane seen
+    at an angle, which a similarity cannot follow as it tilts (on synthetic screen clips with exact corners, 25 to 35
+    px of mean error against under one with Perspective on). What the person chose is kept."""
+    if layer is not None and raw.get("perspective") is None and four_cornered(layer):
+        raw = {**raw, "perspective": True}
+    elif raw.get("perspective") is None and "perspective" in raw:
+        raw = {k: v for k, v in raw.items() if k != "perspective"}
+    lost = raw.get("lost", "stop")
+    if lost not in (None, "stop", "hold"):
+        raise HTTPException(400, "lost is stop or hold: what the track does when the plane is lost")
+    raw = {k: v for k, v in raw.items() if k not in ("screen", "matte", "lost")}  # read by the job itself (track_layer)
     allowed = set(Settings.__dataclass_fields__)
     unknown = set(raw) - allowed
     if unknown:
@@ -84,7 +102,9 @@ def _signature(layer: Layer, media_id: str) -> str:
     """What a track depends on: the media, the shapes, the reference frame and the settings."""
     # (a point's feather is the matte's, not the tracker's: softening an edge does not start a track afresh)
     shapes = [{k: v for k, v in s.model_dump().items() if k != "feather"} for s in layer.shapes]
-    raw = json.dumps([media_id, shapes, round(layer.reference, 6), layer.settings], sort_keys=True)
+    # (nor is what to do when the plane is lost: the frames tracked before it hold either way)
+    settings = {k: v for k, v in layer.settings.items() if k != "lost"}
+    raw = json.dumps([media_id, shapes, round(layer.reference, 6), settings], sort_keys=True)
     return hashlib.sha256(raw.encode()).hexdigest()[:16]
 
 
@@ -97,6 +117,12 @@ def _path(layer_id: str) -> Path:
 def _load(layer_id: str) -> dict:
     data = read_json(_path(layer_id), None)
     return data if isinstance(data, dict) else {}
+
+
+def _tidy(data: dict) -> dict:
+    """A track as written: its held and promoted marks only when it has any, so a track with neither is stored as
+    it was before they existed."""
+    return {k: v for k, v in data.items() if v or k not in ("held", "promoted")}
 
 
 def _video(media_id: str) -> tuple[Path, float, int, int, int]:
@@ -274,7 +300,7 @@ def track_layer(body: TrackBody) -> dict:
     from .planar import PlanarTracker
 
     path_of = _path(body.layer.id)
-    settings = _settings(body.layer.settings)
+    settings = _settings(body.layer.settings, body.layer)
     for layer in body.above:
         _path(layer.id)
     source, fps, width, height, count = _video(body.media_id)
@@ -352,6 +378,10 @@ def track_layer(body: TrackBody) -> dict:
             else:
                 tracker = PlanarTracker(frame, matte, settings)
             done, faint, lost = 0, 0, None
+            hold = body.layer.settings.get("lost") == "hold"
+            held = data.setdefault("held", {})  # frame -> 1: a lost frame given the last good position (Hold)
+            promoted = data.setdefault("promoted", {})  # frame -> 1: fitted in perspective above the layer's model
+            good_h, run = np.eye(3), []  # the last confident step's homography; the faint frames since it
             report(0.0, f"Tracking from frame {first}")
             for index, frame in frames:
                 if cancelled():
@@ -368,21 +398,42 @@ def track_layer(body: TrackBody) -> dict:
                 # a plane lost: twelve frames running with almost no confidence end the track there, what came
                 # before it kept (Mocha drifts on; stopping says where it went wrong)
                 faint = faint + 1 if confidence < 0.05 and settings.motion != "manual" else 0
-                if faint >= 12:
+                run = [*run, index] if faint else []
+                if not faint:
+                    good_h = h
+                if hold and faint >= 12:
+                    # When the track is lost: Hold. The twelve faint frames and every one after them until the plane
+                    # is found again keep the last good position, marked held; the tracker looks for it there
+                    h = good_h
+                    held_full = (good_h @ start_h) / (good_h @ start_h)[2, 2]
+                    for again in run[:-1] if faint == 12 else []:
+                        data["frames"][str(again)] = held_full.ravel().round(9).tolist()
+                        held[str(again)] = 1
+                    held[str(index)] = 1
+                    if hasattr(tracker, "hold"):
+                        tracker.hold(good_h)
+                elif faint >= 12:
                     way = 1 if last >= first else -1
                     lost = index - 11 * way  # the first of the twelve, in the order tracked
                     for drop in range(min(lost, index), max(lost, index) + 1):
                         data["frames"].pop(str(drop), None)
                         data["confidence"].pop(str(drop), None)
+                        promoted.pop(str(drop), None)
                     done -= 11
                     break
                 full = h @ start_h  # reference to frame: the frame tracked from, then on from it
                 full = full / full[2, 2]
                 data["frames"][str(index)] = full.ravel().round(9).tolist()
                 data["confidence"][str(index)] = round(confidence, 3)
+                if not (hold and faint >= 12):
+                    held.pop(str(index), None)  # tracked afresh: no longer held
+                if getattr(tracker, "promoted", False) and not (hold and faint >= 12):
+                    promoted[str(index)] = 1
+                else:
+                    promoted.pop(str(index), None)
                 done += 1
                 if done % 12 == 0:
-                    write_json(path_of, data)
+                    write_json(path_of, _tidy(data))
                 report(
                     done / max(1, total),
                     f"Frame {index} of {count}, confidence {confidence:.2f}",
@@ -423,9 +474,12 @@ def track_layer(body: TrackBody) -> dict:
                     full = rel @ start_h
                     data["frames"][str(gap)] = (full / full[2, 2]).ravel().round(9).tolist()
                     data["confidence"][str(gap)] = 0.5
+                    held.pop(str(gap), None)  # filled from the frames either side, not held
             _readjust(data)  # the reference points' corrections carried onto the frames just tracked
-            write_json(path_of, data)
+            write_json(path_of, _tidy(data))
             out = {"layer": body.layer.id, "tracked": done, "from": first, "to": first + (done if last >= first else -done)}
+            if hold:
+                out["held"] = sum(1 for k in held if int(k) in range(min(first, last), max(first, last) + 1))
             return {**out, "lost": lost} if lost is not None else out
         finally:
             lock.release()
@@ -659,6 +713,8 @@ def read_track(layer_id: str, surface: str = "") -> dict:
         "frames": [int(i) for i in order],
         "matrices": [data["frames"][i] for i in order],
         "confidence": [data["confidence"].get(i, 0.0) for i in order],
+        "held": [int(i) for i in order if i in (data.get("held") or {})],  # lost frames kept at the last good position
+        "promoted": [int(i) for i in order if i in (data.get("promoted") or {})],  # frames refitted in perspective
     }
     adjusted = data.get("adjusted") or {}
     if adjusted:
@@ -692,6 +748,8 @@ def clear_track(layer_id: str, start: int | None = None, stop: int | None = None
     for i in gone:
         data["frames"].pop(i, None)
         data["confidence"].pop(i, None)
+        (data.get("held") or {}).pop(i, None)
+        (data.get("promoted") or {}).pop(i, None)
     write_json(path, data)
     return {"cleared": len(gone)}
 

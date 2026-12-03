@@ -427,6 +427,13 @@ def _find(media_id: str) -> dict:
     return found
 
 
+def refuse_live(record: dict) -> dict:
+    """A FormVFX live comp (vfx_link.py) has no file of its own to decode: what reads the file refuses it by name."""
+    if isinstance(record.get("link"), dict):
+        raise HTTPException(status_code=409, detail="this is a FormVFX live comp: Render and replace it first to use it here")
+    return record
+
+
 @router.get("/{media_id}/thumb")
 def get_thumb(media_id: str) -> FileResponse:
     _find(media_id)
@@ -453,7 +460,7 @@ def get_frame(media_id: str, t: float = 0.0, width: int = 640):
     import cv2
     from fastapi.responses import Response
 
-    item = _find(media_id)
+    item = refuse_live(_find(media_id))
     matches = list(MEDIA_DIR.glob(f"{media_id}.*"))
     if not matches:
         raise HTTPException(status_code=404, detail="file missing")
@@ -833,7 +840,7 @@ def cutout_preview(media_id: str, body: dict) -> dict:
 @router.get("/{media_id}/scenes")
 def media_scenes(media_id: str, sensitivity: float = 0.5, minimum: float = 1.0) -> dict:
     """B5: where the shots change, so a long clip can become short ones."""
-    record = _find(media_id)
+    record = refuse_live(_find(media_id))
     if record["kind"] != "video":
         raise HTTPException(status_code=400, detail="only video media has scenes")
     matches = list(MEDIA_DIR.glob(f"{media_id}.*"))
@@ -852,7 +859,7 @@ def motion_status(media_id: str) -> dict:
 
 @router.post("/{media_id}/motion", status_code=202)
 def analyse_motion(media_id: str) -> dict:
-    record = _find(media_id)
+    record = refuse_live(_find(media_id))
     if record["kind"] != "video":
         raise HTTPException(status_code=400, detail="only video media can be stabilised")
     matches = list(MEDIA_DIR.glob(f"{media_id}.*"))
@@ -874,7 +881,7 @@ def proxy_status(media_id: str) -> dict:
 
 @router.post("/{media_id}/proxy", status_code=202)
 def build_media_proxy(media_id: str, size: int | None = None) -> dict:
-    record = _find(media_id)
+    record = refuse_live(_find(media_id))
     if record["kind"] != "video":
         raise HTTPException(status_code=400, detail="only video media can have a proxy")
     size = proxies.chosen_size() if size is None else size
@@ -894,7 +901,7 @@ def delete_media_proxy(media_id: str) -> None:
 
 @router.post("/{media_id}/reverse", status_code=202)
 def reverse_media(media_id: str) -> dict:
-    record = _find(media_id)
+    record = refuse_live(_find(media_id))
     if record["kind"] != "video":
         raise HTTPException(status_code=400, detail="only video media can be reversed")
     matches = list(MEDIA_DIR.glob(f"{media_id}.*"))
@@ -916,7 +923,7 @@ def reverse_media(media_id: str) -> dict:
 
 @router.post("/{media_id}/freeze", status_code=201)
 def freeze_frame(media_id: str, body: FreezeBody) -> dict:
-    record = _find(media_id)
+    record = refuse_live(_find(media_id))
     if record["kind"] != "video":
         raise HTTPException(status_code=400, detail="only video media has frames to freeze")
     matches = list(MEDIA_DIR.glob(f"{media_id}.*"))
@@ -945,7 +952,7 @@ def freeze_frame(media_id: str, body: FreezeBody) -> dict:
 
 @router.post("/{media_id}/detach", status_code=201)
 def detach_audio(media_id: str) -> dict:
-    record = _find(media_id)
+    record = refuse_live(_find(media_id))
     if record["kind"] != "video":
         raise HTTPException(status_code=400, detail="only video media has audio to detach")
     matches = list(MEDIA_DIR.glob(f"{media_id}.*"))

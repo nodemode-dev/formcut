@@ -116,6 +116,31 @@ def fit(model: str, a: np.ndarray, b: np.ndarray, threshold: float = 1.0) -> tup
     return _scale_shift(a[best_in], b[best_in], model), best_in
 
 
+PROMOTE_BELOW = 0.6  # a lower model holding less than this share of the points is refitted in perspective
+PROMOTE_GAIN = 0.2  # and the perspective fit is kept when it holds at least this much more of them
+
+
+def promote(
+    model: str, a: np.ndarray, b: np.ndarray, share: float | None = None, total: int | None = None, threshold: float = 1.0
+) -> tuple[np.ndarray, np.ndarray] | None:
+    """The same point pairs fitted in perspective, when the chosen model is below it and holds under PROMOTE_BELOW of
+    the points (share, of total; fitted here when not given) and the perspective fit holds at least PROMOTE_GAIN more:
+    (its matrix, its inliers). None otherwise. A plane seen at an angle that a similarity cannot follow (a screen
+    tilting) is fitted for that frame by what it is, rather than left drifting until the track is lost."""
+    if model == "perspective":
+        return None
+    count = max(1, total if total is not None else len(np.asarray(a).reshape(-1, 2)))
+    if share is None:
+        low, low_in = fit(model, a, b, threshold)
+        share = float(low_in.sum()) / count if low is not None else 0.0
+    if share >= PROMOTE_BELOW:
+        return None
+    high, high_in = fit("perspective", a, b, threshold)
+    if high is None or float(high_in.sum()) / count < share + PROMOTE_GAIN:
+        return None
+    return high, high_in
+
+
 def _scale_shift(a: np.ndarray, b: np.ndarray, model: str) -> np.ndarray | None:
     if model == "translation":
         d = np.median(b - a, axis=0)
@@ -265,6 +290,8 @@ class PlanarTracker:
         self.ref_to_origin = np.eye(3)  # the current reference's place in the first reference's frame
         self.history: list[np.ndarray] = [np.eye(3)]  # the last homographies, origin to frame, for the prediction
         self.refreshes = 0
+        self.promoted = False  # the last step's fit was taken up to perspective (promote), for the track to mark
+        self._promoted_now = False
 
     # the picture the tracker reads: one channel, blurred as asked
     def _pick_channel(self, frame: np.ndarray, matte: np.ndarray) -> int | None:
@@ -341,6 +368,7 @@ class PlanarTracker:
         fitted and composed. Returns reference to frame, and the share of points that held."""
         ref = self.ref
         pts = ref.points
+        self._promoted_now = False  # set when this frame's fit was taken up to perspective (promote)
         if len(pts) < 8:
             return start, 0.0
         if exclude is not None:
@@ -416,7 +444,12 @@ class PlanarTracker:
             ok = (ok1.ravel() == 1) & (ok2.ravel() == 1) & (np.linalg.norm((returned - local).reshape(-1, 2), axis=1) < 0.5)
             if ok.sum() < 8:
                 break
-            residual, inliers = fit(self.model, local[ok].reshape(-1, 2), moved[ok].reshape(-1, 2), threshold=1.0)
+            pairs = local[ok].reshape(-1, 2), moved[ok].reshape(-1, 2)
+            residual, inliers = fit(self.model, *pairs, threshold=1.0)
+            share = float(inliers.sum()) / max(1, len(local)) if residual is not None else 0.0
+            better = promote(self.model, *pairs, share=share, total=len(local))
+            if better is not None:
+                residual, inliers = better
             if residual is None:
                 break
             # residual maps reference-box points to the back-warped picture's points; back(x) = frame(h shift x)
@@ -426,12 +459,19 @@ class PlanarTracker:
                 break
             h = composed
             held = float(inliers.sum()) / max(1, len(local))
+            self._promoted_now = self._promoted_now or better is not None  # either pass taken up marks the frame
         return h, held
+
+    def hold(self, h: np.ndarray) -> None:
+        """The plane held where it was last seen (When the track is lost: Hold): the next prediction starts there,
+        with no motion carried on, so the plane can be found again where it went out of sight."""
+        self.history = [np.asarray(h, float)]
 
     def step(self, frame: np.ndarray, exclude: np.ndarray | None = None) -> tuple[np.ndarray, float]:
         """A step that cannot be made (the numbers of a lost plane failing somewhere) gives the prediction with no
         confidence rather than an error: in the owner's first run of the workspace a lost plane stopped the whole job
         with "Singular matrix"."""
+        self.promoted = False
         try:
             return self._step(frame, exclude)
         except (np.linalg.LinAlgError, cv2.error, ValueError, FloatingPointError, ZeroDivisionError):
@@ -452,6 +492,7 @@ class PlanarTracker:
         local_guess = guess @ self.ref_to_origin
         rough = self._rough(gray, local_guess) if self.settings.motion == "large" else local_guess
         local, held = self._refine(gray, rough, exclude)
+        self.promoted = self._promoted_now
         if self.settings.motion == "large" and rough is not local_guess:
             # the rough match and the prediction disagree by more than a pixel at the plane's corners: refine from both
             # and keep the one more of the points agree with (a faint surface's rough match can mislead the refinement)
@@ -461,6 +502,7 @@ class PlanarTracker:
                 again, again_held = self._refine(gray, local_guess, exclude)
                 if again_held > held + 0.02:
                     local, held = again, again_held
+                    self.promoted = self._promoted_now
         result = local @ to_ref
         result = result / result[2, 2]
         self.history = [*self.history, result][-3:]

@@ -25,6 +25,7 @@ from .proxies import usable as proxy_for
 from .render_document import flatten, nested_project, validate_document
 from .stabilise import apply as stabilise_frame
 from .timing import animation_at, effect_params_at, fade_at, property_at, source_time
+from .vfx_link import link_of
 from .video_source import acquire, recycle
 
 
@@ -1141,6 +1142,9 @@ class FrameRenderer:
             if not hasattr(self, "_media_known"):
                 self._media_known = {}
             self._media_known[media_id] = known
+        live = link_of(known[0])
+        if live is not None:
+            return self._linked_frame(clip, known[0], live, time)
         if clip.get("reversed"):
             candidate = reversed_path(media_id)
             if not candidate.is_file():
@@ -1248,6 +1252,33 @@ class FrameRenderer:
         if native:
             self.decode_scale[media_id] = max(result.shape[0], result.shape[1]) / native
         return self._noted(result if result is frame else apply_crop(result, clip))
+
+    def _linked_frame(self, clip: dict, record: dict, link: dict, time: float) -> np.ndarray:
+        """A FormVFX live comp's frame (vfx_link): asked of FormVFX on the comp's own frame grid, the last few kept for
+        this renderer. With FormVFX closed the clip is unreadable and says what to do, as a missing file does."""
+        from .vfx_link import LinkUnavailable, frame_rgba, rate_of
+
+        fps = rate_of(record, link)
+        index = max(0, int(time * fps + 1e-7))
+        if float(record.get("duration") or 0) > 0:
+            # past the comp's end (a clip held or stretched beyond it) its last frame holds, as a file's does
+            index = min(index, max(0, round(float(record["duration"]) * fps) - 1))
+        native = max(int(record.get("width") or 0), int(record.get("height") or 0)) or 1920
+        side = min(native, self.decode_limit) if self.decode_limit else native
+        if not hasattr(self, "_linked"):
+            self._linked: dict[tuple, np.ndarray] = {}
+        key = (record.get("id"), index, side)
+        if key not in self._linked:
+            try:
+                picture = frame_rgba(link, index / fps, side)
+            except LinkUnavailable as exc:
+                raise MediaUnreadable(record.get("name") or clip.get("label") or str(record.get("id")), str(exc)) from exc
+            while len(self._linked) >= 4:
+                self._linked.pop(next(iter(self._linked)))
+            self._linked[key] = picture
+        picture = self._linked[key]
+        self.decode_scale[record.get("id")] = max(picture.shape[0], picture.shape[1]) / native
+        return apply_crop(picture.copy(), clip)
 
     def scaled_effects(self, effects: list[dict], clip: dict) -> list[dict]:
         """Pixel-measured parameters follow the resolution actually decoded.

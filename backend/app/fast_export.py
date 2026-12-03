@@ -30,6 +30,7 @@ from .media import MEDIA_DIR, needs_colour_work
 from .render_document import flatten
 from .renderer import DEFAULTS
 from .timing import source_time
+from .vfx_link import is_live
 from .video_source import VideoSource
 
 MOTION = ("scale", "posX", "posY", "rotation", "opacity")
@@ -107,6 +108,8 @@ def _plain(clip: dict) -> str | None:
         return f"a {clip.get('kind')} clip"
     if not clip.get("mediaId"):
         return "a clip without media"
+    if is_live(str(clip["mediaId"])):
+        return "a FormVFX live comp"  # its frames come from FormVFX, not a file ffmpeg can open
     # X7: the graph feeds the file to ffmpeg untouched, which would skip the
     # tone map; PQ and HLG go to the frame path, whose decode pipe maps them,
     # and so does a wide-gamut or SD-tagged source the pipe converts.

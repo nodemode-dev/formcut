@@ -21,6 +21,7 @@ import { openUpscale } from "./upscale-dialog";
 import { openTikTok } from "./tiktok-dialog";
 import { openInstagram } from "./instagram";
 import { openCloudBrowser } from "./cloud";
+import { importLinkFile, importLinkPaths, isLinkFile, renderAndReplace } from "./vfx-link";
 import { compact } from "./compact";
 import { buildDevicesView } from "./devices-view";
 import { buildBrowserView } from "./browser-view";
@@ -228,7 +229,7 @@ export function buildMediaPane(bin: MediaBin, engine: ProjectEngine): HTMLElemen
           <button class="tool-chip" data-ref="import">${icon("plus")}${t("chip.import")}</button>
           <button class="tool-chip" data-ref="cloud">${icon("grid")}${t("cloud.import")}</button>
           <input type="file" data-ref="file" multiple hidden
-            accept="video/*,audio/*,image/*" />
+            accept="video/*,audio/*,image/*,.fvxlink" />
         </div>
         <div class="relink-banner" data-ref="relink" hidden>
           <span data-ref="relink-text"></span>
@@ -1194,7 +1195,7 @@ export function buildMediaPane(bin: MediaBin, engine: ProjectEngine): HTMLElemen
           start: Math.round(state.playhead * 10) / 10,
           duration: Math.max(item.duration, 0.5),
           mediaId: item.id,
-          filmstrip: item.kind === "video",
+          filmstrip: item.kind === "video" && !item.link,  // a live comp has no file to strip until rendered
         },
       });
     });
@@ -1202,22 +1203,38 @@ export function buildMediaPane(bin: MediaBin, engine: ProjectEngine): HTMLElemen
     card.dataset.media = item.id;
     const mm = Math.floor(item.duration / 60);
     const ss = String(Math.floor(item.duration % 60)).padStart(2, "0");
-    const upscalable = item.kind === "video" || item.kind === "image";
+    const live = !!item.link;  // a FormVFX live comp: no file of its own to proxy, upscale or post until rendered
+    const upscalable = (item.kind === "video" || item.kind === "image") && !live;
     card.innerHTML = `
       <div class="effect-thumb bin-thumb">
         ${item.thumb ? `<img src="${thumbUrl(item)}" alt="" loading="lazy" draggable="false" />` : `<span class="bin-glyph">${icon(item.kind === "audio" ? "speaker" : "pip")}</span>`}
         <span class="dur-chip">${mm}:${ss}</span>
         ${upscalable ? `<button type="button" class="bin-view" title="${escapeHtml(t("view.open"))}" aria-label="${escapeHtml(t("view.open"))}">${icon("eye")}</button>` : ""}
-        ${item.kind === "video" ? `<button type="button" class="bin-proxy" data-proxy-action="${escapeHtml(item.id)}" title="${escapeHtml(t("proxy.make"))}" aria-label="${escapeHtml(t("proxy.make"))}">${icon("layers")}</button>` : ""}
+        ${live ? `<button type="button" class="bin-vfx-render" data-vfx-render="${escapeHtml(item.id)}" title="${escapeHtml(t("vfxlink.render"))}" aria-label="${escapeHtml(t("vfxlink.render"))}">${icon("export")}</button>` : ""}
+        ${item.kind === "video" && !live ? `<button type="button" class="bin-proxy" data-proxy-action="${escapeHtml(item.id)}" title="${escapeHtml(t("proxy.make"))}" aria-label="${escapeHtml(t("proxy.make"))}">${icon("layers")}</button>` : ""}
         ${upscalable ? `<button type="button" class="bin-upscale" title="${escapeHtml(t("upscale.action"))}" aria-label="${escapeHtml(t("upscale.action"))}">${icon("fullscreen")}</button>` : ""}
-        ${item.kind === "video" ? `<button type="button" class="bin-post" title="${escapeHtml(t("tiktok.action"))}" aria-label="${escapeHtml(t("tiktok.action"))}">${icon("export")}</button>` : ""}
-        ${item.kind === "video" ? `<button type="button" class="bin-ig" title="${escapeHtml(t("instagram.action"))}" aria-label="${escapeHtml(t("instagram.action"))}">${icon("pip")}</button>` : ""}
+        ${item.kind === "video" && !live ? `<button type="button" class="bin-post" title="${escapeHtml(t("tiktok.action"))}" aria-label="${escapeHtml(t("tiktok.action"))}">${icon("export")}</button>` : ""}
+        ${item.kind === "video" && !live ? `<button type="button" class="bin-ig" title="${escapeHtml(t("instagram.action"))}" aria-label="${escapeHtml(t("instagram.action"))}">${icon("pip")}</button>` : ""}
       </div>
       <div class="effect-name">${escapeHtml(item.name)}</div>${item.colourHandling && item.colourHandling !== "as decoded" ? `<div class="bin-colour" title="${escapeHtml(item.colourHandling)}">${escapeHtml(item.colour ?? "")} · ${escapeHtml(item.colourHandling)}</div>` : ""}`;
     // P9: video cards carry their proxy's state, so a person can see what is
     // queued, building or ready without opening anything. Added after the
     // markup above, which replaced a badge appended before it.
-    if (item.kind === "video") {
+    if (live) {
+      // a live comp says so, and the badge carries Render and replace's progress and outcome
+      const badge = document.createElement("span");
+      badge.className = "proxy-badge";
+      badge.dataset.vfxLink = item.id;
+      badge.textContent = t("vfxlink.live");
+      card.append(badge);
+      card.querySelector(".bin-vfx-render")?.addEventListener("click", (ev) => {
+        ev.stopPropagation();
+        const button = ev.currentTarget as HTMLButtonElement;
+        button.disabled = true;
+        void renderAndReplace(item, engine, bin, (text) => { if (badge.textContent !== text) badge.textContent = text; })
+          .catch((error) => { badge.textContent = t("vfxlink.failed"); badge.title = error instanceof Error ? error.message : String(error); button.disabled = false; });
+      });
+    } else if (item.kind === "video") {
       const badge = document.createElement("span");
       badge.className = "proxy-badge";
       badge.dataset.proxy = item.id;
@@ -1350,7 +1367,10 @@ export function buildMediaPane(bin: MediaBin, engine: ProjectEngine): HTMLElemen
     try {
       const chosen = await api<{ paths: string[] }>("/api/system/choose", { kind: "open", multiple: true, title: t("chip.import") });
       if (!chosen.paths.length) return;
-      await api("/api/media/link", { paths: chosen.paths });
+      // a FormVFX Live Link file becomes a live comp; everything else is linked where it is
+      const links = chosen.paths.filter(isLinkFile), files = chosen.paths.filter((path) => !isLinkFile(path));
+      if (files.length) await api("/api/media/link", { paths: files });
+      if (links.length) await importLinkPaths(links, bin);
       await bin.load();
     } catch (error) {
       window.alert(error instanceof Error ? error.message : String(error));
@@ -1360,7 +1380,14 @@ export function buildMediaPane(bin: MediaBin, engine: ProjectEngine): HTMLElemen
   fileInput.addEventListener("change", async () => {
     const files = Array.from(fileInput.files ?? []);
     fileInput.value = "";
-    for (const file of files) await bin.upload(file);
+    for (const file of files) {
+      if (!isLinkFile(file.name)) { await bin.upload(file); continue; }
+      try {
+        await importLinkFile(file, bin);
+      } catch (error) {
+        window.alert(error instanceof Error ? error.message : String(error));
+      }
+    }
   });
 
   const relinkBanner = el.querySelector<HTMLElement>('[data-ref="relink"]')!;
