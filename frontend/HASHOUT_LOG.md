@@ -2,6 +2,26 @@
 
 Reasoning behind interface changes, newest first.
 
+## 2.24.0 · Edit corners on an applied pin (`ui/pin-corners.ts` new, `engine/pin-edit.ts` new; `engine/project.ts` `clip.pinCorner`; `ui/render-preview.ts` the mount; `ui/inspector-pane.ts`, `ui/tracking.ts` the toggle; `styles/creator.css`, `styles/app.css`)
+
+- **Where it is.** The inspector's Track section has Edit corners, shown only while the selected clip has a corner pin that is not a mesh. The inspector is built once at boot, so the button is always mounted and `tracking.ts` shows or hides it on `clips` and `clip-selection`; the pin's other buttons there (Remove, motion blur, matching) are still written from the selection at boot and so do not appear for a clip chosen later, which is left for the owner.
+- **The grips.** `.preview-pin` sits over the stage at `--z-handles`, absolutely placed in percent of the stage (the canvas's own box), built once and patched: an outline polygon and four grips at the pin's corners on the current frame, read with the renderer's own interpolation. A drag moves the grip live and dispatches `clip.pinCorner` once on release (one undo step); a corner moved by hand on this frame is filled with the accent; a double-click puts it back. A move that would fold or cross the corners is checked before dispatch and said in a toast. The transform handles are hidden while the grips are on (`.stage[data-pin="on"]`), as they are for crop.
+- **Strings.** Eight phrases in every language: the button, its hint, the grip hint, the four corner names and the fold message.
+- **Seen.** `frontend/tests/window/test_pin_link_controls.py` in Chromium: the button hidden with nothing chosen and shown for the pinned clip; turning the grips on and off adds 0 to the layout shift; the bottom right grip on the pin's corner within 3 px; dragged 30 by 20 px it moves and is marked, and Ctrl or Cmd+Z puts it back within 2 px.
+
+## 2.24.0 · Track workspace: When the track is lost, and Perspective by default (`ui/planar-workspace.ts` `DEFAULTS`, `fourCornered`, `paintSettings`, the settings change handler, `loadTrack`, `paintStrip`, `render`)
+
+- **When the track is lost.** A select in the track settings: Stop (the default; nothing is written) or Hold last position (`settings.lost = "hold"`). Changing it does not ask to start the track afresh, since the engine leaves it out of the track's signature. A finished track with held frames says how many.
+- **Confidence strip.** Held frames are drawn over in `--ink-faint` across the bar, frames the engine refitted in perspective as a 2 px line in `--cue` along its top; its title explains the colours. The strip's own green, amber and red are the existing literals.
+- **Perspective.** `perspective` left out of `DEFAULTS`: a new layer leaves it unset, the engine decides (four corners: on), and the box shows that, kept in step in `render` as the shapes change; ticking or unticking it sets it for good.
+- **Seen.** In Chromium: a rectangle drawn shows Perspective ticked, the select offers Stop and Hold last position with Stop chosen, and Hold is taken without a prompt.
+
+## 2.24.0 · a FormVFX live comp in the bin (`ui/vfx-link.ts` new; `ui/media-pane.ts` import and the card; `ui/timeline-pane.ts`; `engine/project.ts` `media.replace`; `engine/media.ts`)
+
+- **Import.** The Import chip takes a `.fvxlink`: through the system dialog its path goes to the engine, through the browser's file input its contents do. Other files go the way they always have.
+- **The card.** A live comp's card says Live from FormVFX in its badge and has Render and replace where a video's proxy button is; proxy, upscale and posting are left off until it is rendered. Render and replace runs the job, shows its progress in the badge, then `media.replace` points every clip on the comp at the new movie, one undo step (unlike `media.relink`, which keeps no history). A failure says so in the badge, with the engine's reason as its title.
+- **Seen.** In Chromium with FormVFX's address on a closed port: the card's badge and button, no proxy or post button, and Render and replace ending in "Render and replace failed" with FormVFX named in the title, no console error from it.
+
 ## 2.23.0 · Studio, ComfyUI (`ui/comfyui-page.ts` new; `ui/studio-tools.ts` the tab, the empty section, the mount after `reconcileOptions`, `showPage`; `i18n/language-pack.ts`, `text.ts`; `public/locales/ar`, `fa`, `he`, `hr`)
 
 - **Where it is.** A ComfyUI tab beside Local models, with the grid icon. Its section is empty in the Studio markup and filled once by `mountComfyPage`, which keeps studio-tools.ts from growing and owns its own `data-cf-*` names.
