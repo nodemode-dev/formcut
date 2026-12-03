@@ -98,10 +98,20 @@
 .preview-crop { position: absolute; transform: translate(-50%, -50%); border: 1px dashed var(--ink-faint); z-index: var(--z-handles); }
 .preview-crop[hidden] { display: none; }
 .crop-window { position: absolute; border: 1.5px solid var(--cue); outline: 4000px solid var(--veil); pointer-events: none; }
+/* hand edits of an applied corner pin (pin-corners.ts): an outline and four grips over the stage, absolutely placed so
+   showing them moves nothing; a corner moved by hand on this frame is ringed in the accent's ink */
+.preview-pin { position: absolute; inset: 0; z-index: var(--z-handles); pointer-events: none; }
+.preview-pin[hidden] { display: none; }
+.pin-outline { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
+.pin-outline polygon { fill: none; stroke: var(--cue); stroke-width: 1.5px; vector-effect: non-scaling-stroke; }
+.pin-grip { position: absolute; width: 14px; height: 14px; padding: 0; background: var(--on-cue); border: 2px solid var(--cue); border-radius: 50%; transform: translate(-50%, -50%); pointer-events: auto; cursor: move; touch-action: none; }
+.pin-grip.is-edited { background: var(--cue); box-shadow: 0 0 0 2px var(--on-cue); }
+.pin-grip:disabled { cursor: not-allowed; opacity: 0.5; }
 .crop-grip { position: absolute; width: 12px; height: 12px; padding: 0; background: var(--cue); border: 1px solid var(--on-cue); border-radius: 50%; transform: translate(-50%, -50%); }
 .grip-left, .grip-right { cursor: ew-resize; }
 .grip-top, .grip-bottom { cursor: ns-resize; }
 .stage[data-crop="on"] .preview-selection { display: none; }
+.stage[data-pin="on"] .preview-selection { display: none; }
 .preview-guides { position: absolute; inset: 0; pointer-events: none; z-index: var(--z-handles); }
 .preview-guides[hidden] { display: none; }
 .guide-line { position: absolute; background: var(--guide); }

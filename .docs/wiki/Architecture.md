@@ -191,7 +191,15 @@ reference or settings change starts a fresh track. Frames are read at full size 
 forwards). Every estimate is checked as sound before use
 (finite, the plane's box still convex and the same way round, a twentieth to twenty times its area); a step that
 fails anywhere gives the prediction with no confidence, and twelve frames running near zero end the job there with
-`lost` in its result, the frames before kept. The job reports `frame` and `confidence` as it goes. GET
+`lost` in its result, the frames before kept. That is the default, When the track is lost: Stop; a layer's setting
+`lost: "hold"` (Hold last position, 2.24.0) instead keeps the last confident position for those twelve frames and every
+faint one after them until the plane is found again, marks them in the store's `held` (read back as `held`, the
+frame numbers) and reports `held` in the result; the tracker's prediction is held there too, so the plane can be
+found where it went out of sight. The choice is not part of what a track depends on, so changing it keeps the frames
+tracked. Perspective, left unset, is on for a layer drawn as one four-cornered polygon (a screen, a sign, a pin
+target) and off otherwise, so an API or MCP caller gets the same default as the workspace; a frame where a lower model
+holds under 0.6 of its points is refitted in perspective from the same point pairs and kept when that holds at least
+0.2 more of them (`planar.promote`), marked in `promoted`. The job reports `frame` and `confidence` as it goes. GET
 /api/planar/media/<id> gives a media file's frame rate, size and count; GET /api/planar/frame/<id>?index=&width= one
 frame as a JPEG.
 
@@ -206,6 +214,26 @@ transport tracks backwards, a frame back, stops, a frame forward and forwards, f
 a confidence strip under the scrubber. Shapes and the surface are kept in the reference frame's coordinates; changing
 a tracked layer's shapes or settings starts its track afresh, asked first. Done keeps the layers on the clip
 (`clip.planar`, a project command with undo); the per-frame tracks stay the engine's.
+
+Hand edits of an applied corner pin (2.24.0, `backend/app/pin_edit.py` and its twin `frontend/src/engine/pin-edit.ts`):
+with Edit corners on in the inspector's Track section, the selected clip's pin shows its four corners on the preview
+(`ui/pin-corners.ts`); one dragged is written into the pin's sample on that frame, or a new sample there when none is
+within half a frame, so the frames either side keep their tracked corners. The pin keeps the value each moved corner
+replaced (`cornerPin.edits`: t, corner, was); a double-click on a moved corner puts it back. A move that would fold
+or cross the four corners is refused, since a pin draws only a convex quadrilateral. In the window it is the
+`clip.pinCorner` command (one undo step); through `project.edit`, and so the MCP server's `formcut_edit`, it is
+`clip.pin-corner` {clipId, t, corner, x, y} or {clipId, t, corner, reset: true}. A mesh pin is shaped in the Track
+workspace instead.
+
+A FormVFX live comp as a clip (2.24.0, `backend/app/vfx_link.py`, `ui/vfx-link.ts`): a `.fvxlink` (FormVFX's
+`formvfx.link/1` descriptor) imported into the media bin is a video item whose file is the descriptor and whose record
+carries `link`. The renderer asks FormVFX for each frame (GET /api/link/frame.png with `x-formvfx-local: 1`, on the
+comp's own frame grid), so preview and export stay one renderer, and both export graphs leave such a clip to the
+frame path. FormVFX is found on loopback only (FORMVFX_URL, else FormVFX's own engine.json, else 127.0.0.1:8250), with
+no proxy from the environment and no redirect followed; the URL templates in a descriptor are never used. With FormVFX
+closed the clip is unreadable and says so, as a missing file does. Render and replace (POST /api/vfx-link/<id>/render,
+a job) reads every frame and the sound and writes ProRes 4444 with PCM sound through formcut's own ffmpeg, a separate
+program, ingests it, and the window points the project's clips at it (`media.replace`, one undo step).
 
 AdjustTrack (P4): a layer's reference points remove its track's drift, as Mocha's do. Each point has a master frame
 and its place there; the raw track carries it to every other frame. Where the person puts it back on its feature on a

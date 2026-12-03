@@ -28,6 +28,25 @@ export function installTracking(root: HTMLElement, engine: ProjectEngine): void 
     const id = engine.snapshot.selectedClipId;
     if (id) engine.dispatch("clip.cornerPin", { clipId: id, cornerPin: null });
   });
+  // Edit corners: the pin's four corners as grips on the preview, each movable on the current frame (pin-corners.ts).
+  // The inspector is built once, so the button is always mounted and shown only for a clip with a corner pin
+  const pinEdit = root.querySelector<HTMLElement>('[data-ref="pin-edit"]');
+  const showPinEdit = () => {
+    const id = engine.snapshot.selectedClipId, pin = id ? engine.findClip(id)?.clip.cornerPin : undefined;
+    const hidden = !pin || !!pin.mesh;
+    if (pinEdit && pinEdit.hidden !== hidden) pinEdit.hidden = hidden;
+  };
+  engine.subscribe((_state, event) => { if (event === "clips" || event === "clip-selection") showPinEdit(); });
+  showPinEdit();
+  pinEdit?.addEventListener("click", (event) => {
+    const stage = document.querySelector<HTMLElement>(".stage"), button = event.currentTarget as HTMLElement;
+    if (!stage) return;
+    const on = stage.dataset.pin !== "on";
+    if (on) stage.dataset.pin = "on"; else delete stage.dataset.pin;
+    button.classList.toggle("is-on", on);
+    button.setAttribute("aria-pressed", String(on));
+    stage.dispatchEvent(new CustomEvent("formcut:pin-mode"));
+  });
   for (const button of root.querySelectorAll<HTMLElement>('[data-ref="pin-match"]')) {
     button.addEventListener("click", () => {
       const id = engine.snapshot.selectedClipId, pin = id ? engine.findClip(id)?.clip.cornerPin : undefined;

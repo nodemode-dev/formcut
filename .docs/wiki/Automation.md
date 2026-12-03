@@ -56,6 +56,9 @@ WebSocket `/api/rpc/ws` sends the same JSON objects over a loopback connection. 
 ### v0.56.0
 `project.edit` adds `clips.split`, `clip.rejoin`, `clip.freeze-insert`, `clip.reattach`; magnetic tracks settle after each batch; `clip_properties` includes `reversed` and `audioStream` (which of the media's audio streams a clip plays); per-timeline formats apply to `project.export`.
 
+### v2.24.0
+`project.edit` adds `clip.pin-corner`: one corner of a clip's applied corner pin moved on one frame, `{"op": "clip.pin-corner", "clipId": "...", "t": 1.2, "corner": 2, "x": 0.71, "y": 0.83}` (t in the clip's own seconds, corner 0 to 3 from the top left clockwise, x and y as fractions of the canvas), or put back with `"reset": true` in place of x and y. It is one undo step like any edit, refuses a clip with no pin, a mesh pin, and a move that would fold or cross the four corners, and reaches agents through the MCP server's `formcut_edit`.
+
 
 ### v0.57.0
 Title styles ride `clip.text` patches like any other style field, so the full property set is scriptable; `/api/presets/titles` lists the built-ins.

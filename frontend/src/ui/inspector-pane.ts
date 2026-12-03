@@ -59,6 +59,7 @@ export function buildInspectorPane(engine: ProjectEngine, bin: MediaBin): HTMLEl
   const sel = selectedTransform(engine);
   const selected = engine.snapshot.selectedClipId ? engine.findClip(engine.snapshot.selectedClipId)?.clip : undefined;
   const pinned = !!selected?.cornerPin;
+  const pinEditing = document.querySelector<HTMLElement>(".stage")?.dataset.pin === "on";
   const matted = !!selected?.planarMatte;
   const heldOut = !!selected?.key?.holdout?.length;
   const el = document.createElement("section");
@@ -224,6 +225,7 @@ export function buildInspectorPane(engine: ProjectEngine, bin: MediaBin): HTMLEl
         ${matted ? `<button class="tool-chip" data-ref="matte-remove">${icon("close")}${t("matte.remove")}</button>` : ""}
         ${matted ? `<button class="tool-chip${selected?.planarMatte?.motionBlur ? " is-on" : ""}" data-ref="matte-blur" aria-pressed="${!!selected?.planarMatte?.motionBlur}">${t("track.motionBlurMatte")}</button>` : ""}
         ${pinned ? `<button class="tool-chip" data-ref="pin-remove">${icon("close")}${t("pin.remove")}</button>` : ""}
+        <button class="tool-chip${pinEditing ? " is-on" : ""}" data-ref="pin-edit" aria-pressed="${pinEditing}" title="${t("pin.editHint")}" ${pinned && !selected?.cornerPin?.mesh ? "" : "hidden"}>${t("pin.edit")}</button>
         ${selected?.planarStabilize || selected?.planarReorient || selected?.lens ? `<button class="tool-chip" data-ref="module-remove">${icon("close")}${t("track.moduleRemove")}</button>` : ""}
         ${selected?.lens ? `<button class="tool-chip${selected.lens.mode === "redistort" ? " is-on" : ""}" data-ref="lens-mode" aria-pressed="${selected.lens.mode === "redistort"}">${t("track.lensRedistort")}</button>` : ""}
         ${pinned ? `<button class="tool-chip${selected?.cornerPin?.motionBlur ? " is-on" : ""}" data-ref="pin-blur" aria-pressed="${!!selected?.cornerPin?.motionBlur}">${t("track.motionBlurPin")}</button>` : ""}

@@ -337,7 +337,7 @@ export function buildTimelinePane(engine: ProjectEngine, bin: MediaBin): HTMLEle
         start: Math.round(start * 10) / 10,
         duration: Math.max(item.duration, 0.5),
         mediaId: item.id,
-        filmstrip: item.kind === "video",
+        filmstrip: item.kind === "video" && !item.link,  // a live comp has no file to strip until rendered
       };
       engine.dispatch("clip.add", { trackIndex, clip });
     });

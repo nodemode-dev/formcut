@@ -80,6 +80,7 @@ The rest is written by hand.
 | transcribe.py | /api/transcribe | 2 |
 | tts.py | /api/tts | 3 |
 | upscale.py | /api/media | 2 |
+| vfx_link.py | /api/vfx-link | 3 |
 | voice_app.py | /api/speech/app | 4 |
 | webhooks.py | /api/webhooks | 5 |
 | window_key.py | /api/window | 3 |
@@ -134,6 +135,7 @@ the automation transports.
 - `package_registry.py`
 - `paths.py`
 - `peer_process.py`
+- `pin_edit.py`
 - `pixel_effects.py`
 - `planar.py`
 - `planar_bench.py`

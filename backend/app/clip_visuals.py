@@ -15,7 +15,7 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException, Query
 from fastapi.responses import FileResponse
 
-from .media import MEDIA_DIR, _find
+from .media import MEDIA_DIR, _find, refuse_live
 from .paths import DATA_DIR
 
 router = APIRouter(prefix="/api/media", tags=["clip visuals"])
@@ -44,7 +44,7 @@ STRIP_WIDTH = 96
 
 @router.get("/{media_id}/peaks")
 def get_peaks(media_id: str) -> FileResponse:
-    item = _find(media_id)
+    item = refuse_live(_find(media_id))
     if item["kind"] not in ("audio", "video"):
         raise HTTPException(status_code=422, detail="this media has no audio to measure")
     cache = PEAK_DIR / f"{media_id}-{BUCKETS}.json"
@@ -59,7 +59,7 @@ def get_peaks(media_id: str) -> FileResponse:
 
 @router.get("/{media_id}/filmstrip")
 def get_filmstrip(media_id: str, frames: int = Query(STRIP_FRAMES, ge=4, le=120)) -> FileResponse:
-    item = _find(media_id)
+    item = refuse_live(_find(media_id))
     if item["kind"] not in ("video", "image"):
         raise HTTPException(status_code=422, detail="this media has no frames to strip")
     cache = STRIP_DIR / f"{media_id}-{frames}.jpg"

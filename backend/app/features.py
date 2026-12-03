@@ -20,6 +20,7 @@ from .render_api import router as render
 from .render_stream import router as playback
 from .storage import router as storage
 from .templates import router as templates
+from .vfx_link import router as vfx_link
 
 router = APIRouter()
 for module in (
@@ -43,5 +44,6 @@ for module in (
     recovery,
     extensions,
     notices,
+    vfx_link,
 ):
     router.include_router(module)

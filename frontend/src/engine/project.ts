@@ -13,6 +13,7 @@ import { sourceDelta, sourceTime, shiftedCurve, retimedKeys } from "./timing";
 import { CREATOR_COMMANDS, creatorCommand } from "./creator-commands";
 import { cycleKeyframeInterp, removeKeyframeProp, upsertKeyframe } from "./keyframes";
 import { apply, diff, deltaSize, type Delta } from "./json-delta";
+import { editPinCorner, resetPinCorner, type EditablePin } from "./pin-edit";
 
 type DocumentSlice = Pick<ProjectState, "timelines" | "duration" | "selectedClipId" | "selection" | "activeTimeline" | "width" | "height" | "fps" | "aspect">;
 const HISTORY_LIMIT = 200;
@@ -390,6 +391,25 @@ export class ProjectEngine {
         this.pushHistory();
         if (p.cornerPin && p.cornerPin.points.length) found.clip.cornerPin = structuredClone(p.cornerPin);
         else delete found.clip.cornerPin;
+        s.saved = false;
+        this.emit("clips");
+        break;
+      }
+      case "clip.pinCorner": {
+        // a hand edit of an applied corner pin: one corner on the frame at t (the clip's own seconds), or reset;
+        // the engine's project.edit does the same as clip.pin-corner (pin-edit.ts and pin_edit.py are twins)
+        const p = payload as { clipId: string; t: number; corner: number; x?: number; y?: number; reset?: boolean };
+        const found = this.findClip(p.clipId);
+        if (!found?.clip.cornerPin) break;
+        let next: Clip["cornerPin"];
+        try {
+          const pin = found.clip.cornerPin as EditablePin;
+          next = (p.reset ? resetPinCorner(pin, p.t, p.corner, s.fps) : editPinCorner(pin, p.t, p.corner, p.x ?? NaN, p.y ?? NaN, s.fps)) as Clip["cornerPin"];
+        } catch {
+          break;  // the interface only sends edits it has checked; a refused one changes nothing
+        }
+        this.pushHistory();
+        found.clip.cornerPin = next;
         s.saved = false;
         this.emit("clips");
         break;
@@ -1342,6 +1362,21 @@ export class ProjectEngine {
           }
         }
         if (!changed) break;
+        s.saved = false;
+        this.emit("clips");
+        break;
+      }
+      case "media.replace": {
+        // the clips on one media item put on another, one undo step (Render and replace of a FormVFX live comp)
+        const map = payload as Record<string, string>;
+        const uses = s.timelines.some((timeline) => timeline.tracks.some((track) => track.clips.some((clip) => clip.mediaId && map[clip.mediaId])));
+        if (!uses) break;
+        this.pushHistory();
+        for (const timeline of s.timelines) {
+          for (const track of timeline.tracks) {
+            for (const clip of track.clips) if (clip.mediaId && map[clip.mediaId]) clip.mediaId = map[clip.mediaId];
+          }
+        }
         s.saved = false;
         this.emit("clips");
         break;
