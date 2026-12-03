@@ -75,7 +75,7 @@ def clip(tmp_path_factory):
 
 
 @pytest.fixture
-def window(engine, clip):  # noqa: F811 - the imported fixture
+def window(engine, clip, tmp_path):  # noqa: F811 - the imported fixture
     from playwright.sync_api import sync_playwright
 
     errors = []
@@ -101,9 +101,11 @@ def window(engine, clip):  # noqa: F811 - the imported fixture
             "/api/rpc", data=json.dumps({"jsonrpc": "2.0", "id": 1, "method": "project.create", "params": {"project": project}})
         )
         assert made.ok and "result" in made.json(), made.text()
+        saved = tmp_path / "promo.fvxproj"  # the linked project is a file on this computer, as an import needs
+        saved.write_text('{"uid": "p-1"}')
         linked = api.post(
             "/api/vfx-link/import",
-            data=json.dumps({"link": LINK, "name": "promo - Lower third"}),
+            data=json.dumps({"link": {**LINK, "project": str(saved)}, "name": "promo - Lower third"}),
             headers={"content-type": "application/json"},
         )
         assert linked.status == 201, linked.text()

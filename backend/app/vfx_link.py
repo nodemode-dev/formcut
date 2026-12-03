@@ -23,10 +23,11 @@ import io
 import json
 import math
 import os
+import re
 import subprocess
 import tempfile
 import uuid
-from pathlib import Path
+from pathlib import Path, PurePosixPath, PureWindowsPath
 from urllib.parse import urlsplit
 
 import httpx
@@ -65,6 +66,45 @@ def _text(value: object, limit: int) -> str | None:
     return str(value)
 
 
+PROJECT_EXT = (".fvxproj", ".ecproj", ".ecprojx")  # FormVFX's own project files (engine/link.py PROJECT_EXT)
+_TOKEN = re.compile(r"^[A-Za-z0-9_.:-]{1,128}$")  # a project id or a comp id as FormVFX writes them
+_SCHEME = re.compile(r"^[A-Za-z][A-Za-z0-9+.-]+:")  # smb:, file:, http: (a drive letter has one letter only)
+_CONTROL = re.compile(r"[\x00-\x1f\x7f]")
+
+
+def project_shape(value: str) -> str:
+    """A link's project path as formcut will forward it: absolute and on this computer (no UNC or network share,
+    no URL scheme, no `..`), naming a FormVFX project file. Raises ValueError naming what is wrong. Whether the file
+    is there is asked when it is used (project_file)."""
+    text = value.strip()
+    if _CONTROL.search(text):
+        raise ValueError("the link's project path holds control characters")
+    if text.startswith(("\\\\", "//")) or _SCHEME.match(text):
+        raise ValueError("the link's project is on a network share or behind a URL; formcut forwards only a project on this computer")
+    if not (PurePosixPath(text).is_absolute() or PureWindowsPath(text).is_absolute()) or PureWindowsPath(text).drive.startswith("\\\\"):
+        raise ValueError("the link's project path is not absolute; export the link again from FormVFX")
+    if ".." in PurePosixPath(text.replace("\\", "/")).parts:
+        raise ValueError("the link's project path climbs out of its folder (..)")
+    if not text.lower().endswith(PROJECT_EXT):
+        raise ValueError("the link's project is not a FormVFX project file (.fvxproj)")
+    return text
+
+
+def project_file(link: dict) -> str | None:
+    """The link's project file as it is now, its links followed: the resolved path when it is still a FormVFX
+    project file on this computer, else None (FormVFX then finds the project by its id, as it does when a project is
+    moved)."""
+    raw = link.get("project")
+    if not raw:
+        return None
+    try:
+        real = Path(project_shape(str(raw))).expanduser().resolve(strict=True)
+        project_shape(str(real))  # where a link points is checked as the path itself was
+    except (OSError, ValueError, RuntimeError):
+        return None
+    return str(real) if real.is_file() else None
+
+
 SIDES, RATES, LENGTH = (16, 8192), (1.0, 240.0), (0.01, 24 * 3600.0)  # what a comp's size, rate and length may be
 
 
@@ -98,13 +138,19 @@ def parse(descriptor: object) -> dict:
         )
     comp = descriptor.get("comp") if isinstance(descriptor.get("comp"), dict) else {}
     try:
-        project, project_id = _text(descriptor.get("project"), 4096), _text(descriptor.get("projectId"), 256)
+        project, project_id = _text(descriptor.get("project"), 4096), _text(descriptor.get("projectId"), 128)
     except ValueError:
         raise ValueError("the link's project is not a path formcut can pass on") from None
+    if project is not None:
+        project = project_shape(project)
+    if project_id is not None and not _TOKEN.match(project_id):
+        raise ValueError("the link's project id is not one FormVFX writes")
     try:
-        comp_id, comp_name = _text(comp.get("id"), 256), _text(comp.get("name"), 512)
+        comp_id, comp_name = _text(comp.get("id"), 128), _text(comp.get("name"), 512)
     except ValueError:
         raise ValueError("the link's comp is not one formcut can name") from None
+    if (comp_id is not None and not _TOKEN.match(comp_id)) or (comp_name is not None and _CONTROL.search(comp_name)):
+        raise ValueError("the link's comp is not one formcut can name")
     if not project and not project_id:
         raise ValueError("the link names no project: export it again from FormVFX after saving the project")
     if comp_id is None and comp_name is None:
@@ -167,9 +213,14 @@ def _client(timeout: float = 20.0) -> httpx.Client:
 
 
 def _query(link: dict) -> dict:
+    """What FormVFX is told: the project file only as it resolves now on this computer (project_file), else only the
+    project's id, which FormVFX matches against the open project and its recent ones; and the comp."""
     comp = link.get("comp") or {}
-    pairs = {"project": link.get("project"), "projectId": link.get("projectId"), "comp": comp.get("id"), "compName": comp.get("name")}
-    return {k: str(v) for k, v in pairs.items() if v not in (None, "")}
+    pairs = {"project": project_file(link), "projectId": link.get("projectId"), "comp": comp.get("id"), "compName": comp.get("name")}
+    query = {k: str(v) for k, v in pairs.items() if v not in (None, "")}
+    if "project" not in query and "projectId" not in query:
+        raise LinkUnavailable("the linked FormVFX project is not on this computer any more, and the link has no project id to find it by")
+    return query
 
 
 def _get(path: str, params: dict, limit: int, timeout: float = 20.0) -> bytes:
@@ -341,6 +392,10 @@ def import_link(body: ImportBody) -> dict:
         link = parse(raw)
     except ValueError as exc:
         raise HTTPException(422, str(exc)) from None
+    if link["project"] and project_file(link) is None:
+        # imported, a link names a project file that is there: a missing one (or one whose links lead elsewhere) is
+        # refused rather than left for FormVFX to search for
+        raise HTTPException(422, "the link's FormVFX project file is not there; open the project in FormVFX and export the link again")
     comp = {}
     with contextlib.suppress(LinkUnavailable):
         comp = info(link)

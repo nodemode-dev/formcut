@@ -89,6 +89,16 @@ class StandIn(BaseHTTPRequestHandler):
         return self._send(404, b'{"detail":"no"}', "application/json")
 
 
+@pytest.fixture(autouse=True)
+def project_file(tmp_path, monkeypatch):
+    """The linked FormVFX project, a real file: a link is imported only when its project is there."""
+    path = tmp_path / "projects" / "promo.fvxproj"
+    path.parent.mkdir()
+    path.write_text('{"uid": "p-123"}')
+    monkeypatch.setitem(DESCRIPTOR, "project", str(path))
+    return path
+
+
 @pytest.fixture
 def formvfx(monkeypatch):
     server = ThreadingHTTPServer(("127.0.0.1", 0), StandIn)
@@ -139,7 +149,7 @@ def test_a_descriptor_is_read_as_formvfx_writes_it_and_only_its_known_fields_are
     assert link == {
         "format": "formvfx.link/1",
         "formvfx": "0.40.0",
-        "project": "/projects/promo.fvxproj",
+        "project": DESCRIPTOR["project"],
         "projectId": "p-123",
         "comp": {"id": 3, "name": "Title & lower third"},
         "width": WIDTH,
@@ -198,7 +208,7 @@ def test_only_a_loopback_address_is_used(url, monkeypatch, tmp_path):
 # ---- import, live frames, status ----
 
 
-def test_a_link_is_imported_as_a_video_clip_whose_frames_come_from_formvfx(formvfx):
+def test_a_link_is_imported_as_a_video_clip_whose_frames_come_from_formvfx(formvfx, project_file):
     from app.renderer import FrameRenderer
 
     client = _client()
@@ -210,7 +220,7 @@ def test_a_link_is_imported_as_a_video_clip_whose_frames_come_from_formvfx(formv
     assert item["thumb"] is True
     asked = [r for r in StandIn.requests if r["path"].startswith("/api/link/")]
     assert asked and all(r["local"] == "1" for r in asked)
-    assert asked[0]["query"]["project"] == "/projects/promo.fvxproj" and asked[0]["query"]["compName"] == "Title & lower third"
+    assert asked[0]["query"]["project"] == str(project_file.resolve()) and asked[0]["query"]["compName"] == "Title & lower third"
     clip = {"id": "live", "kind": "video", "label": "live", "start": 0, "duration": DURATION, "mediaId": item["id"]}
     project = {"width": WIDTH, "height": HEIGHT, "fps": RATE, "activeTimeline": 0, "timelines": [{"tracks": [{"clips": [clip]}]}]}
     renderer = FrameRenderer(project, WIDTH)
@@ -355,3 +365,54 @@ def test_a_frame_larger_than_asked_for_is_refused(formvfx):
 
     with pytest.raises(LinkUnavailable, match="larger"):
         frame_rgba(parse(DESCRIPTOR), 0.0, 32)  # the stand-in answers 64 px wide whatever is asked
+
+
+@pytest.mark.parametrize(
+    ("project", "why"),
+    [
+        ("\\\\server\\share\\promo.fvxproj", "network share"),
+        ("//server/share/promo.fvxproj", "network share"),
+        ("smb://server/share/promo.fvxproj", "network share"),
+        ("file:///projects/promo.fvxproj", "network share"),
+        ("projects/promo.fvxproj", "not absolute"),
+        ("/projects/../etc/promo.fvxproj", "climbs"),
+        ("/projects/promo.txt", "not a FormVFX project"),
+        ("/projects/promo\n.fvxproj", "control"),
+    ],
+)
+def test_a_project_path_formcut_would_not_forward_is_refused_in_words(project, why):
+    from app.vfx_link import parse
+
+    with pytest.raises(ValueError, match=why):
+        parse({**DESCRIPTOR, "project": project})
+    made = _client().post("/api/vfx-link/import", json={"link": {**DESCRIPTOR, "project": project}})
+    assert made.status_code == 422 and why in made.json()["detail"]
+
+
+@pytest.mark.parametrize("comp", [{"id": "3; rm -rf", "name": "x"}, {"id": 3, "name": "two\nlines"}, {"id": "x" * 200, "name": "x"}])
+def test_a_comp_formcut_would_not_forward_is_refused(comp):
+    from app.vfx_link import parse
+
+    with pytest.raises(ValueError, match="comp"):
+        parse({**DESCRIPTOR, "comp": comp})
+
+
+def test_a_missing_project_file_is_refused_and_one_moved_later_is_found_by_its_id(formvfx, project_file, tmp_path):
+    client = _client()
+    gone = client.post("/api/vfx-link/import", json={"link": {**DESCRIPTOR, "project": str(tmp_path / "elsewhere" / "promo.fvxproj")}})
+    assert gone.status_code == 422 and "not there" in gone.json()["detail"]
+    sneaky = tmp_path / "projects" / "link.fvxproj"
+    (tmp_path / "notes.txt").write_text("{}")
+    try:
+        sneaky.symlink_to(tmp_path / "notes.txt")
+    except OSError:  # Windows without the right to make links: the rest still runs
+        sneaky = None
+    if sneaky is not None:
+        led = client.post("/api/vfx-link/import", json={"link": {**DESCRIPTOR, "project": str(sneaky)}})
+        assert led.status_code == 422  # a project path that is a link to something other than a project file
+    item = client.post("/api/vfx-link/import", json={"link": DESCRIPTOR}).json()
+    project_file.unlink()
+    StandIn.requests.clear()
+    assert client.get(f"/api/vfx-link/{item['id']}").json()["running"] is True
+    asked = [r for r in StandIn.requests if r["path"] == "/api/link/info"]
+    assert asked and "project" not in asked[0]["query"] and asked[0]["query"]["projectId"] == "p-123"  # by its id only

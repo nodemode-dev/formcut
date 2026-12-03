@@ -230,7 +230,10 @@ A FormVFX live comp as a clip (2.24.0, `backend/app/vfx_link.py`, `ui/vfx-link.t
 carries `link`. The renderer asks FormVFX for each frame (GET /api/link/frame.png with `x-formvfx-local: 1`, on the
 comp's own frame grid), so preview and export stay one renderer, and both export graphs leave such a clip to the
 frame path. FormVFX is found on loopback only (FORMVFX_URL, else FormVFX's own engine.json, else 127.0.0.1:8250), with
-no proxy from the environment and no redirect followed; the URL templates in a descriptor are never used. With FormVFX
+no proxy from the environment and no redirect followed; the URL templates in a descriptor are never used. A link's
+project must be an absolute path on this computer to a FormVFX project file that is there at import (no share, URL
+scheme or `..`, its links followed and checked); later it is sent only as it then resolves, else FormVFX is given the
+project id alone. With FormVFX
 closed the clip is unreadable and says so, as a missing file does. Render and replace (POST /api/vfx-link/<id>/render,
 a job) reads every frame and the sound and writes ProRes 4444 with PCM sound through formcut's own ffmpeg, a separate
 program, ingests it, and the window points the project's clips at it (`media.replace`, one undo step).
