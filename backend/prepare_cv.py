@@ -34,6 +34,13 @@ CMAKE_ARGS = (
 PACKAGE = "opencv-python-headless"
 VERSION = "4.12.0.88"
 
+# opencv-python 4.12.0.88's build asks for scikit-build>=0.14.0 with no upper bound,
+# and its setup.py calls skbuild.cmaker.CMaker, which scikit-build 1.0.0 (2 Dec 2026)
+# removed: every build stopped with "module 'skbuild.cmaker' has no attribute 'CMaker'".
+# The build environment is pinned to 0.19.1, the last 0.x release and the one every
+# build before 2 Dec 2026 resolved to.
+BUILD_CONSTRAINTS = "scikit-build==0.19.1\n"
+
 # opencv-python's setup.py requires the videoio FFmpeg DLL on Windows even when
 # FFmpeg is not built, and stops with "Not found: 'bin/opencv_videoio_ffmpeg...'"
 # after a successful compile (seen on the Windows release runner). Its check exempts
@@ -95,6 +102,17 @@ def build_environment(platform: str = sys.platform) -> dict:
     return environment
 
 
+def constrain_build(environment: dict, folder: Path) -> Path:
+    """Pin OpenCV's build requirements: PIP_BUILD_CONSTRAINT for the pips that have
+    --build-constraint (the runners' pip 26.2.1 does), PIP_CONSTRAINT for older pips,
+    which applied it to build environments."""
+    constraints = folder / "build-constraints.txt"
+    constraints.write_text(BUILD_CONSTRAINTS, encoding="utf-8")
+    environment["PIP_BUILD_CONSTRAINT"] = str(constraints)
+    environment["PIP_CONSTRAINT"] = str(constraints)
+    return constraints
+
+
 def enabled(info: str, name: str) -> bool:
     return any(line.strip().startswith(name + ":") and "YES" in line for line in info.splitlines())
 
@@ -111,11 +129,12 @@ def main() -> int:
     if target:
         print(f"It will run on macOS {target} and later.", flush=True)
     pip = [sys.executable, "-m", "pip", "install", "--force-reinstall", "--no-deps"]
-    if sys.platform == "win32":
-        with tempfile.TemporaryDirectory() as folder:
+    with tempfile.TemporaryDirectory() as folder:
+        constrain_build(environment, Path(folder))
+        if sys.platform == "win32":
             subprocess.run([*pip, str(windows_source(Path(folder)))], env=environment, check=True)
-    else:
-        subprocess.run([*pip, "--no-binary", PACKAGE, f"{PACKAGE}=={VERSION}"], env=environment, check=True)
+        else:
+            subprocess.run([*pip, "--no-binary", PACKAGE, f"{PACKAGE}=={VERSION}"], env=environment, check=True)
     print("Image-processing runtime installed. The freeze step will verify the new build in a fresh process.")
     return 0
 
