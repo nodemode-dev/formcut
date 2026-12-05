@@ -20,7 +20,7 @@
 </p>
 
 <p align="center">
-  <a href="https://formcut.formai.studio/"><b>Download FormCut on formai.studio</b></a> ·
+  <a href="https://formcut.formai.tools/"><b>Download FormCut on formai.tools</b></a> ·
   <a href="#run-it-from-source">Run it from source</a>
 </p>
 
@@ -119,13 +119,13 @@ FormCut loads extensions under the Form Extension Contract (API 1): install them
 
 | Platform | Download | Release |
 |---|---|---|
-| macOS | [Download FormCut for macOS](https://formai.studio/get/formcut/macos) | [FormCut releases](https://github.com/nodemode-dev/formcut/releases) |
-| Windows | [Download FormCut for Windows](https://formai.studio/get/formcut/windows) | [FormCut releases](https://github.com/nodemode-dev/formcut/releases) |
-| Linux | [Download FormCut for Linux](https://formai.studio/get/formcut/linux) | [FormCut releases](https://github.com/nodemode-dev/formcut/releases) |
+| macOS | [Download FormCut for macOS](https://formai.tools/get/formcut/macos) | [FormCut releases](https://github.com/nodemode-dev/formcut/releases) |
+| Windows | [Download FormCut for Windows](https://formai.tools/get/formcut/windows) | [FormCut releases](https://github.com/nodemode-dev/formcut/releases) |
+| Linux | [Download FormCut for Linux](https://formai.tools/get/formcut/linux) | [FormCut releases](https://github.com/nodemode-dev/formcut/releases) |
 
 All FormCut builds are compiled by [FormCompiler](https://github.com/nodemode-dev/formcompiler) and released on this repo's Releases page; this repo also holds the source.
 
-**Updates:** FormCut does not update itself. Install [FormPortal](https://formai.studio/formportal/) and it keeps FormCut up to date, or download the new version from [formai.studio](https://formai.studio/formcut/download/).
+**Updates:** FormCut does not update itself. Install [FormPortal](https://formai.tools/formportal/) and it keeps FormCut up to date, or download the new version from [formai.tools](https://formai.tools/formcut/download/).
 
 ## Run it from source
 
