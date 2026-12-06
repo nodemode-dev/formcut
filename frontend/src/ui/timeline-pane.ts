@@ -59,10 +59,12 @@ export function buildTimelinePane(engine: ProjectEngine, bin: MediaBin): HTMLEle
   el.className = "pane pane-timeline";
   el.innerHTML = `
     <div class="tl-tabs" data-ref="tabs" data-feature="tl.tabs">
+      <button class="iconbtn" data-ref="tl-back" title="${t("seq.back")}" aria-label="${t("seq.back")}" disabled>${icon("chevL")}</button>
       <div class="tl-tab-strip" data-ref="tab-strip">
         ${s.timelines.map((t, i) => `<button class="tl-tab${i === s.activeTimeline ? " is-active" : ""}" data-tl="${i}" title="${t.name}">${t.name}</button>`).join("")}
       </div>
       <button class="iconbtn" data-ref="tl-add" title="${t("tl.add")}">${icon("plus")}</button>
+      <button class="iconbtn" data-ref="tl-duplicate" title="${t("seq.duplicate")}" aria-label="${t("seq.duplicate")}">${icon("layers")}</button>
       <button class="iconbtn" data-ref="tl-remove" title="${t("tl.remove")}">${icon("trash")}</button>
       <button class="select-chip">${icon("layout")}${icon("chevD")}</button>
       <span class="divider"></span>
@@ -75,6 +77,7 @@ export function buildTimelinePane(engine: ProjectEngine, bin: MediaBin): HTMLEle
       <button class="iconbtn" title="${t('av.addAudio')}" aria-label="${t('av.addAudio')}" data-ref="act-add-audio-track" data-feature="tl.av">${icon("wave")}</button>
       <button class="iconbtn" title="${t('av.unlink')}" aria-label="${t('av.unlink')}" aria-pressed="false" data-ref="act-link" data-feature="tl.av" disabled>${icon("link")}</button>
       <span class="divider"></span>
+      <button class="tool-chip" data-ref="chip-nest" data-feature="tl.nest" title="${t("seq.nest.tip")}" disabled>${icon("layers")}${t("seq.nest")}</button>
       <button class="tool-chip" data-ref="range-extract" data-feature="range.extract" title="${t("range.extract.tip")}" disabled>${icon("range")}${t("pro.extract")}</button>
       <button class="tool-chip" data-ref="range-lift" data-feature="range.lift" title="${t("range.lift.tip")}" disabled>${t("pro.lift")}</button>
       <button class="iconbtn" data-ref="range-clear" data-feature="range.clear" title="${t("range.clear")}" aria-label="${t("range.clear")}" disabled>${icon("close")}</button>
@@ -824,6 +827,47 @@ export function buildTimelinePane(engine: ProjectEngine, bin: MediaBin): HTMLEle
   engine.subscribe((_state, changed) => { if (changed === "clip-selection" || changed === "clips") paintLink(); });
   onInterfaceMode(() => { engine.followLinks = avOn(); reconcile(); });
   paintLink();
+  const nestChip = control("chip-nest");
+  const backButton = control("tl-back");
+  const parents: string[] = [];
+  const paintSequenceControls = () => {
+    const state = engine.snapshot;
+    const empty = !state.selection.length;
+    if (nestChip && nestChip.disabled !== empty) nestChip.disabled = empty;
+    while (parents.length && !state.timelines.some((timeline) => timeline.id === parents[parents.length - 1])) parents.pop();
+    if (!backButton) return;
+    const parent = state.timelines.find((timeline) => timeline.id === parents[parents.length - 1]);
+    if (backButton.disabled !== !parent) backButton.disabled = !parent;
+    const label = parent ? `${t("seq.back")}: ${parent.name}` : t("seq.back");
+    if (backButton.title !== label) { backButton.title = label; backButton.setAttribute("aria-label", label); }
+  };
+  nestChip?.addEventListener("click", () => {
+    try { engine.dispatch("timeline.nest", { clipIds: engine.snapshot.selection, follow: engine.followLinks }); }
+    catch (error) { window.alert(error instanceof Error ? t(error.message) : String(error)); }
+  });
+  backButton?.addEventListener("click", () => {
+    const state = engine.snapshot;
+    const index = state.timelines.findIndex((timeline) => timeline.id === parents[parents.length - 1]);
+    parents.pop();
+    if (index >= 0) engine.dispatch("timeline.activate", index);
+    paintSequenceControls();
+  });
+  control("tl-duplicate")?.addEventListener("click", () => {
+    try { engine.dispatch("timeline.duplicate", { index: engine.snapshot.activeTimeline }); }
+    catch (error) { window.alert(error instanceof Error ? error.message : String(error)); }
+  });
+  scroller.addEventListener("dblclick", (event) => {
+    const node = (event.target as HTMLElement).closest<HTMLElement>(".clip.k-timeline");
+    const found = node?.dataset.clip ? engine.findClip(node.dataset.clip) : null;
+    const state = engine.snapshot;
+    const index = found?.clip.timelineId ? state.timelines.findIndex((timeline) => timeline.id === found.clip.timelineId) : -1;
+    if (index < 0 || index === state.activeTimeline) return;
+    parents.push(state.timelines[state.activeTimeline].id);
+    engine.dispatch("timeline.activate", index);
+    paintSequenceControls();
+  });
+  engine.subscribe((_state, changed) => { if (changed === "clip-selection" || changed === "timeline" || changed === "clips") paintSequenceControls(); });
+  paintSequenceControls();
   scroller.addEventListener("pointercancel", () => { drag = null; reconcile(); });
   reconcile();
   paintRange();

@@ -1576,5 +1576,9 @@
   "av.link": "Bild und Ton verknüpfen",
   "av.unlink": "Verknüpfung von Bild und Ton lösen",
   "av.video": "Video",
-  "av.audio": "Audio"
+  "av.audio": "Audio",
+  "seq.back": "Zurück zur äußeren Sequenz",
+  "seq.duplicate": "Zeitleiste duplizieren",
+  "seq.nest": "Verschachteln",
+  "seq.nest.tip": "Die ausgewählten Clips zu einer eigenen Sequenz machen, die ein einzelner Clip abspielt"
 }

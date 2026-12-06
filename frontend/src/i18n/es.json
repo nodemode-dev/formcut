@@ -1576,5 +1576,9 @@
   "av.link": "Vincular imagen y sonido",
   "av.unlink": "Desvincular imagen y sonido",
   "av.video": "Vídeo",
-  "av.audio": "Audio"
+  "av.audio": "Audio",
+  "seq.back": "Volver a la secuencia exterior",
+  "seq.duplicate": "Duplicar línea de tiempo",
+  "seq.nest": "Anidar",
+  "seq.nest.tip": "Convierte los clips seleccionados en una secuencia propia, reproducida por un solo clip"
 }

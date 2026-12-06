@@ -1576,5 +1576,9 @@
   "av.link": "Link picture and sound",
   "av.unlink": "Unlink picture and sound",
   "av.video": "Video",
-  "av.audio": "Audio"
+  "av.audio": "Audio",
+  "seq.back": "Back to the outer sequence",
+  "seq.duplicate": "Duplicate timeline",
+  "seq.nest": "Nest",
+  "seq.nest.tip": "Make the selected clips a sequence of their own, played by one clip"
 }

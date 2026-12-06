@@ -532,6 +532,7 @@ input[type="range"], input[type="checkbox"], input[type="radio"], input[type="co
 .track-head .track-tag[data-kind="audio"] { color: var(--cue-ink); }
 .track-head .track-tag:not([hidden]) ~ .name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .track-head.is-av-split, .lane.is-av-split { box-shadow: inset 0 2px 0 var(--cue-line); }
+.tool-chip .nest-folder { color: var(--ink-faint); font-size: 11px; }
 .track-grip {
   position: absolute; left: 0; right: 0; bottom: -3px; height: 7px;
   cursor: row-resize;
