@@ -73,6 +73,17 @@ Extensions (Form Extension Contract, API 1) run in the formcut window, not in th
 2. `formcut_extension_command` with the id and command from that list, and `args` if the command takes any. The first run of an extension version shows formcut's consent dialog to the person; the call waits for them, and Not Now fails it with code -32001. Say so to the user instead of retrying.
 3. An extension changes the project through formcut's own commands, as one undo step, so re-read the project (`formcut_get_project` after a save, or ask the person) before further raw edits.
 
+## Workflow 6: picture and sound on V and A tracks
+
+Trigger: "put the music on an audio track", "add a V2", "split the sound off and keep it in sync", "solo the dialogue".
+
+A track can be a video track or an audio track (`kind` in `formcut_get_project`). An older track has no kind and takes the kind of what it holds, so nothing changes for it.
+
+1. `formcut_edit` with `{"op": "track.add", "kind": "video"}` puts a new V track on top (the next V number) and `"kind": "audio"` puts an A track last. A clip added or moved onto a track with a kind must match it: audio on A, everything else on V. A refusal says so; pick the right track index.
+2. `clip.detach` with `clipId` and the sound's `mediaId` places the picture's sound on an audio track, linked to it. With `"follow": true`, `clip.move`, `clip.split`, `clip.remove`, `clips.move` and `clips.remove` move, cut or delete the linked partner too, as the window does in Advanced mode.
+3. `clip.unlink` and `clip.link` with either clip's id stop or restore that. `clip.reattach` puts the sound back inside the picture.
+4. `track.update` with `track` (its index) and `patch` sets `name`, `locked`, `hidden`, `muted`, `magnetic`, `solo` or `kind`. While any track is soloed, only soloed tracks are heard, in the export as well as in playback.
+
 ## When something goes wrong
 
 - **Stale revision.** The edit is refused and the reply carries the current revision. Call `formcut_get_project`, rebuild the command against what the project now contains (someone, or another agent, changed it), and retry once. Never retry with a guessed revision.

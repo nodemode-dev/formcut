@@ -52,6 +52,19 @@ and closes the gap; Lift leaves the gap. Either clears the range. The
 transcript only marks: its time buttons seek, and it has no cut, copy or paste
 of its own.
 
+V and A tracks (Advanced mode, 2.25.0). Each track head shows its tag, V1 for
+the lowest video track counting up and A1 for the first audio track counting
+down, with a line between the last video track and the first audio track when
+they sit together. Add track adds a video track on top; Add audio track, beside
+it, adds one at the bottom. A track made as V or A takes only its own kind of
+clip: a sound will not land on a V track, nor a picture on an A track. Detach
+audio places the sound on an audio track, and the picture and its sound then
+move, trim, split and delete together; the link button in the tab row stops or
+restores that for the selected clip. Each track head has a solo button: while
+any track is soloed, only soloed tracks are heard, in playback and in the
+export. Easy mode shows none of this and keeps one stack of tracks, where a
+detached sound moves on its own as before.
+
 Project files and linked media. File > Save as project file writes the project to a `.fmc` file wherever you
 choose (for instance `~/Documents/Client/Launch.fmc`); from then on every save, the autosave included, writes that file
 too. File > Open project file reads one back. Import, on the computer formcut runs on, opens the system's own dialog
