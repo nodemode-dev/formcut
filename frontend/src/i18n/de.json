@@ -1570,5 +1570,11 @@
   "vfxlink.replaced": "Gerendert und ersetzt",
   "vfxlink.failed": "Rendern und Ersetzen fehlgeschlagen",
   "vfxlink.unreadable": "Diese .fvxlink-Datei konnte nicht gelesen werden",
-  "pin.folded": "Diese Ecke kann nicht dorthin: Die vier Ecken würden sich falten oder kreuzen"
+  "pin.folded": "Diese Ecke kann nicht dorthin: Die vier Ecken würden sich falten oder kreuzen",
+  "av.solo": "Spur solo",
+  "av.addAudio": "Audiospur hinzufügen",
+  "av.link": "Bild und Ton verknüpfen",
+  "av.unlink": "Verknüpfung von Bild und Ton lösen",
+  "av.video": "Video",
+  "av.audio": "Audio"
 }

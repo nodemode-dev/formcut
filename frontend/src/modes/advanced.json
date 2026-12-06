@@ -173,6 +173,7 @@
     "zoom.in": true,
     "tl.tabs": true,
     "tl.heights": true,
+    "tl.av": true,
     "kf.toggle": true,
     "workarea": true,
     "set.project": true,

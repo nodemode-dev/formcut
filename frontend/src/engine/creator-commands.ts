@@ -1,9 +1,10 @@
-import type { Clip, ProjectState } from "./types";
+import type { Clip, ProjectState, TrackKind } from "./types";
+import { insertIndexFor, trackKind } from "./tracks";
 import { motionKeys } from "./motion";
 import { exactRate } from "./rates";
 import { SPEED_PRESETS, speedPoints, sourceTime, shiftedCurve, retimedKeys } from "./timing";
 
-export const CREATOR_COMMANDS = new Set(["timeline.import", "clip.device", "clip.speed-curve", "clip.motion", "clip.creator", "clip.detach", "clip.reattach", "clip.ripple-delete", "clip.rejoin", "clip.freeze-insert", "track.add", "track.insert", "track.remove", "track.update", "timeline.add", "timeline.remove", "project.settings", "marker.add", "marker.remove", "marker.update"]);
+export const CREATOR_COMMANDS = new Set(["timeline.import", "clip.device", "clip.speed-curve", "clip.motion", "clip.creator", "clip.detach", "clip.reattach", "clip.ripple-delete", "clip.rejoin", "clip.freeze-insert", "clip.link", "clip.unlink", "track.add", "track.insert", "track.remove", "track.update", "timeline.add", "timeline.remove", "project.settings", "marker.add", "marker.remove", "marker.update"]);
 
 /** Whether the given clips form a rejoinable chain; the reason key names why not. */
 export function rejoinEligibility(state: ProjectState, clipIds: string[]): { ok: true; ordered: Clip[]; trackIndex: number } | { ok: false, reason: string } {
@@ -130,8 +131,8 @@ export function creatorCommand(state: ProjectState, command: string, data: unkno
     audio.id = crypto.randomUUID(); audio.kind = "audio"; audio.mediaId = String(p.mediaId); audio.label = String(p.label);
     audio.muted = false; audio.effects = undefined; audio.effectId = undefined; audio.cutout = undefined; audio.shaderId = undefined; audio.lutId = undefined;
     audio.detachedFrom = clip!.id;
-    let target = timeline.tracks.find(t => /audio/i.test(t.name) && !t.locked);
-    if (!target) { target = { id: crypto.randomUUID(), name: "Audio", clips: [] }; timeline.tracks.push(target); }
+    let target = timeline.tracks.find(t => trackKind(t) === "audio" && !t.locked);
+    if (!target) { target = { id: crypto.randomUUID(), name: "Audio", clips: [], ...(timeline.tracks.some(t => t.kind) ? { kind: "audio" as const } : {}) }; timeline.tracks.push(target); }
     target.clips.push(audio); clip!.muted = true;
   } else if (command === "clip.reattach") {
     const picked = clip!;
@@ -155,9 +156,20 @@ export function creatorCommand(state: ProjectState, command: string, data: unkno
     return;
   } else if (command === "track.update") {
     const target = timeline.tracks[Number(p.index)]; if (!target) throw new Error("Track not found");
-    const patch = p.patch as { name?: string; locked?: boolean; hidden?: boolean; muted?: boolean; magnetic?: boolean };
+    const patch = p.patch as { name?: string; locked?: boolean; hidden?: boolean; muted?: boolean; magnetic?: boolean; solo?: boolean; kind?: TrackKind | null };
     if (patch.name !== undefined) target.name = patch.name.trim().slice(0, 120) || "Track";
-    for (const key of ["locked", "hidden", "muted", "magnetic"] as const) if (key in patch) target[key] = Boolean(patch[key]);
+    for (const key of ["locked", "hidden", "muted", "magnetic", "solo"] as const) if (key in patch) target[key] = Boolean(patch[key]);
+    if (patch.kind === null) delete target.kind;
+    else if (patch.kind !== undefined) {
+      if (patch.kind !== "video" && patch.kind !== "audio") throw new Error("A track is video or audio");
+      if (target.clips.some((c) => (c.kind === "audio") !== (patch.kind === "audio"))) throw new Error("Audio goes on an audio track and pictures on a video track");
+      target.kind = patch.kind;
+    }
+  } else if (command === "clip.link" || command === "clip.unlink") {
+    const sound = clip!.detachedFrom ? clip! : timeline.tracks.flatMap(t => t.clips).find(c => c.detachedFrom === clip!.id);
+    if (!sound) throw new Error("reattach.no-partner");
+    if (command === "clip.unlink") sound.unlinked = true;
+    else delete sound.unlinked;
   } else if (command === "clip.device") {
     // as the engine's clip.device edit: camera, pose and screens merge key by key, null removes a key
     const clip = timeline.tracks.flatMap((track) => track.clips).find((c) => c.id === p.clipId);
@@ -177,7 +189,10 @@ export function creatorCommand(state: ProjectState, command: string, data: unkno
     clip.device = block as unknown as typeof clip.device;
     if (typeof block.id === "string" && clip.label !== block.id) clip.label = block.id;
   } else if (command === "track.add") {
-    timeline.tracks.push({ id: crypto.randomUUID(), name: String(p.name || `Track ${timeline.tracks.length + 1}`), clips: [] });
+    const kind: TrackKind | undefined = p.kind === "video" || p.kind === "audio" ? p.kind : undefined;
+    const made = { id: crypto.randomUUID(), name: String(p.name || `Track ${timeline.tracks.length + 1}`), clips: [], ...(kind ? { kind } : {}) };
+    if (kind) timeline.tracks.splice(insertIndexFor(timeline.tracks, kind), 0, made);
+    else timeline.tracks.push(made);
   } else if (command === "marker.add") {
     const markers = (timeline.markers ??= []);
     if (markers.length >= 512) throw new Error("Marker limit reached");

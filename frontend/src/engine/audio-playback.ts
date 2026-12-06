@@ -24,7 +24,7 @@ export function audioSignature(project: ProjectState): string {
   const parts: unknown[] = [];
   for (const timeline of project.timelines) {
     for (const track of timeline.tracks) {
-      parts.push([track.id, track.muted ?? false]);
+      parts.push([track.id, track.muted ?? false, track.solo ?? false]);
       for (const clip of track.clips) {
         if (clip.kind !== "audio" && clip.kind !== "video") continue;
         parts.push([

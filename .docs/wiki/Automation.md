@@ -60,6 +60,10 @@ WebSocket `/api/rpc/ws` sends the same JSON objects over a loopback connection. 
 `project.edit` adds `clip.pin-corner`: one corner of a clip's applied corner pin moved on one frame, `{"op": "clip.pin-corner", "clipId": "...", "t": 1.2, "corner": 2, "x": 0.71, "y": 0.83}` (t in the clip's own seconds, corner 0 to 3 from the top left clockwise, x and y as fractions of the canvas), or put back with `"reset": true` in place of x and y. It is one undo step like any edit, refuses a clip with no pin, a mesh pin, and a move that would fold or cross the four corners, and reaches agents through the MCP server's `formcut_edit`.
 
 
+### v2.25.0
+Tracks carry an optional `kind`, `video` or `audio`, and `solo`. `track.add` takes `kind`: a video track goes on top and an audio track last. A clip added or moved onto a track with a kind must match it (audio on audio, everything else on video), checked by `project.edit` and by the document validator. `track.update` (`track` index, `patch` of `name`, `locked`, `hidden`, `muted`, `magnetic`, `solo`, `kind`) is new. `clip.link` and `clip.unlink` stop or restore a detached sound following its picture (`unlinked` on the sound); with `"follow": true`, `clip.move`, `clip.split`, `clip.remove`, `clips.move` and `clips.remove` carry the linked partner. While any track is soloed, only soloed tracks are heard in the export and in playback. A track without a kind takes the kind of its clips, then of its name, so older projects open and sound as before.
+
+
 ### v0.57.0
 Title styles ride `clip.text` patches like any other style field, so the full property set is scriptable; `/api/presets/titles` lists the built-ins.
 

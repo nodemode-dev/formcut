@@ -2,6 +2,14 @@
 
 Reasoning behind engine changes, newest first.
 
+## 2.25.0 · V and A tracks, linked picture and sound, solo (`app/render_document.py` `track_kind`, `fits_track`, `flatten`, `validate_document`; `app/automation.py` `_partner`, `track.add`, `track.update`, `clip.link`, `clip.unlink`, the follow on moves, splits and removes, `capabilities`)
+
+- **Same rules as the window.** `track_kind` and `fits_track` mirror `engine/tracks.ts`: a kind when set, else from the clips, else from the name. `validate_document` refuses a kind other than video or audio, and a track whose kind its clips do not match, so a document saved from anywhere holds the rule.
+- **Follow is asked for.** RPC callers send `"follow": true`; without it every operation behaves as in 2.24.0, so existing scripts and agents see no change. `clip.split` with follow cuts the partner through `apply_edit` itself and relinks the tails, rather than a second copy of the split.
+- **Solo in the export.** `flatten` marks a clip muted while any track is soloed and its own is not; `mix_audio` already skips muted clips, and the renderer reads `muted` for sound only, so pictures are unchanged.
+- **Detach.** The sound goes to the first unlocked track whose kind is audio, read the same way, instead of the first named Audio; a new track it makes carries `kind: "audio"` only when the timeline already has a track with a kind.
+- **Seen.** Driven through `apply_edit` on a two-track document: follow move, split with relinked tails, unlink then move, `track.add` video on top and audio last, a refused audio clip on a video track, solo muting every other track in `flatten`, and remove with follow. `ruff check`, `ruff format --check` and the full suite: 1805 passed, 154 skipped, and the one failure, the interface map missing `engine/tracks.ts`, fixed by `setup/skill_maps.py`.
+
 ## 2.24.0 · perspective by default for four-cornered layers, a perspective refit when a lower model fails (`app/planar.py` `promote`, `PlanarTracker.hold`, `promoted`; `app/planar_api.py` `four_cornered`, `_settings`, `_tidy`)
 
 - **Why.** A synthetic screen benchmark with exact corners (six clips, 1280 by 720, 120 frames) found the tracker's default, Perspective off, fits a similarity, which cannot follow a screen as it tilts: 10 to 60 px of mean corner error, and on the clip whose corners leave the frame the twelve-faint-frames rule ended the track at frame 43. With Perspective on, every clip tracked under 0.3 px mean.

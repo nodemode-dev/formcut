@@ -11,6 +11,7 @@ import {
 import { seedProject } from "./seed";
 import { sourceDelta, sourceTime, shiftedCurve, retimedKeys } from "./timing";
 import { CREATOR_COMMANDS, creatorCommand } from "./creator-commands";
+import { fitsTrack, linkedPartner } from "./tracks";
 import { cycleKeyframeInterp, removeKeyframeProp, upsertKeyframe } from "./keyframes";
 import { apply, diff, deltaSize, type Delta } from "./json-delta";
 import { editPinCorner, resetPinCorner, type EditablePin } from "./pin-edit";
@@ -218,6 +219,29 @@ export class ProjectEngine {
     clip.fadeOut = 0;
     const clips = this.state.timelines[this.state.activeTimeline].tracks[trackIndex].clips;
     clips.splice(clips.indexOf(clip) + 1, 0, tail);
+    return tail;
+  }
+
+  /** Set by the interface while V and A tracks are shown: a picture and its detached sound move, trim, split and delete together. */
+  followLinks = false;
+
+  private partnerOf(clip: Clip): { clip: Clip; trackIndex: number } | null {
+    if (!this.followLinks) return null;
+    const tracks = this.state.timelines[this.state.activeTimeline].tracks;
+    const found = linkedPartner(tracks, clip);
+    return found && !tracks[found.trackIndex].locked ? found : null;
+  }
+
+  private splitWithPartner(clip: Clip, trackIndex: number, offset: number): Clip {
+    const partner = this.partnerOf(clip);
+    const at = clip.start + offset;
+    const tail = this.splitOne(clip, trackIndex, offset);
+    if (!partner) return tail;
+    const inner = Math.round((at - partner.clip.start) * 100) / 100;
+    if (inner < 0.1 || inner > partner.clip.duration - 0.1) return tail;
+    const other = this.splitOne(partner.clip, partner.trackIndex, inner);
+    if (other.detachedFrom) other.detachedFrom = tail.id;
+    else tail.detachedFrom = other.id;
     return tail;
   }
 
@@ -771,7 +795,7 @@ export class ProjectEngine {
         const p = payload as { trackIndex: number; clip: import("./types").Clip };
         const timeline = s.timelines[s.activeTimeline];
         const track = timeline?.tracks[p.trackIndex];
-        if (!track) break;
+        if (!track || !fitsTrack(p.clip, track)) break;
         this.pushHistory();
         track.clips.push(p.clip);
         s.duration = Math.max(s.duration, p.clip.start + p.clip.duration);
@@ -821,10 +845,14 @@ export class ProjectEngine {
         if (!members.length) break;
         const blocked = members.some((m) => {
           const target = m.trackIndex + dTrack;
-          return tracks[m.trackIndex].locked || !tracks[target] || tracks[target].locked || m.clip.start + p.deltaStart < 0;
+          return tracks[m.trackIndex].locked || !tracks[target] || tracks[target].locked || m.clip.start + p.deltaStart < 0 || (dTrack !== 0 && !fitsTrack(m.clip, tracks[target]));
         });
         if (blocked) break;
+        const partners = members
+          .map((m) => this.partnerOf(m.clip))
+          .filter((m): m is NonNullable<typeof m> => !!m && !members.some((own) => own.clip === m.clip) && m.clip.start + p.deltaStart >= 0);
         this.pushHistory();
+        for (const m of partners) m.clip.start = Math.max(0, Math.round((m.clip.start + p.deltaStart) * 100) / 100);
         for (const m of members) {
           if (dTrack !== 0) {
             const from = tracks[m.trackIndex].clips;
@@ -841,6 +869,7 @@ export class ProjectEngine {
       case "clips.remove": {
         const ids = payload as string[];
         const members = ids.map((id) => this.findClip(id)).filter((m): m is NonNullable<typeof m> => !!m);
+        for (const partner of members.map((m) => this.partnerOf(m.clip))) if (partner && !members.some((m) => m.clip === partner.clip)) members.push(partner);
         const tracks = s.timelines[s.activeTimeline].tracks;
         const doable = members.filter((m) => !tracks[m.trackIndex].locked);
         if (!doable.length) break;
@@ -881,7 +910,7 @@ export class ProjectEngine {
       case "clips.add": {
         const p = payload as { entries: Array<{ trackIndex: number; clip: import("./types").Clip }> };
         const tracks = s.timelines[s.activeTimeline].tracks;
-        const doable = p.entries.filter((entry) => tracks[entry.trackIndex] && !tracks[entry.trackIndex].locked);
+        const doable = p.entries.filter((entry) => tracks[entry.trackIndex] && !tracks[entry.trackIndex].locked && fitsTrack(entry.clip, tracks[entry.trackIndex]));
         if (!doable.length) break;
         this.pushHistory();
         const made: string[] = [];
@@ -914,11 +943,14 @@ export class ProjectEngine {
         if (!found) break;
         this.pushHistory();
         const tracks = s.timelines[s.activeTimeline].tracks;
-        if (p.trackIndex !== undefined && p.trackIndex !== found.trackIndex && tracks[p.trackIndex]) {
+        if (p.trackIndex !== undefined && p.trackIndex !== found.trackIndex && tracks[p.trackIndex] && fitsTrack(found.clip, tracks[p.trackIndex])) {
           const from = tracks[found.trackIndex].clips;
           from.splice(from.indexOf(found.clip), 1);
           tracks[p.trackIndex].clips.push(found.clip);
         }
+        const partner = this.partnerOf(found.clip);
+        const shift = Math.max(0, Math.round(p.start * 100) / 100) - found.clip.start;
+        if (partner && partner.clip.start + shift >= 0) partner.clip.start = Math.round((partner.clip.start + shift) * 100) / 100;
         found.clip.start = Math.max(0, Math.round(p.start * 100) / 100);
         s.duration = Math.max(s.duration, found.clip.start + found.clip.duration);
         s.saved = false;
@@ -933,6 +965,19 @@ export class ProjectEngine {
         if ((found.clip.kind === "video" || found.clip.kind === "audio") && (found.clip.sourceIn ?? 0) + sourceDelta(found.clip, offset) < -1e-6) break;
         this.pushHistory();
         const previous = structuredClone(found.clip);
+        const partner = this.partnerOf(found.clip);
+        if (partner) {
+          const other = partner.clip, before = structuredClone(other);
+          const start = other.start + (p.start - previous.start), length = other.duration + (p.duration - previous.duration);
+          const shift = start - other.start;
+          if (start >= 0 && length >= 0.1 && (other.sourceIn ?? 0) + sourceDelta(other, shift) >= -1e-6) {
+            other.start = Math.round(start * 100) / 100;
+            other.sourceIn = sourceTime(before, shift);
+            other.speedCurve = shiftedCurve(before, shift, length);
+            other.keyframes = retimedKeys(before.keyframes, shift, length);
+            other.duration = Math.round(length * 100) / 100;
+          }
+        }
         found.clip.start = Math.max(0, Math.round(p.start * 100) / 100);
         found.clip.sourceIn = sourceTime(previous, offset);
         found.clip.speedCurve = shiftedCurve(previous, offset, p.duration);
@@ -950,7 +995,7 @@ export class ProjectEngine {
         const offset = Math.round((p.time - found.clip.start) * 100) / 100;
         if (offset < 0.1 || offset > found.clip.duration - 0.1) break;
         this.pushHistory();
-        const tail = this.splitOne(found.clip, found.trackIndex, offset);
+        const tail = this.splitWithPartner(found.clip, found.trackIndex, offset);
         s.selectedClipId = tail.id;
         s.selection = [tail.id];
         s.saved = false;
@@ -996,7 +1041,8 @@ export class ProjectEngine {
         const tails: string[] = [];
         for (const m of cuttable) {
           const offset = Math.round((p.time - m.clip.start) * 100) / 100;
-          tails.push(this.splitOne(m.clip, m.trackIndex, offset).id);
+          if (offset < 0.1 || offset > m.clip.duration - 0.1) continue;
+          tails.push(this.splitWithPartner(m.clip, m.trackIndex, offset).id);
         }
         s.selection = tails;
         s.selectedClipId = tails[tails.length - 1];
@@ -1010,6 +1056,13 @@ export class ProjectEngine {
         const found = this.findClip(clipId);
         if (!found) break;
         this.pushHistory();
+        const partner = this.partnerOf(found.clip);
+        if (partner) {
+          const own = s.timelines[s.activeTimeline].tracks[partner.trackIndex].clips;
+          own.splice(own.indexOf(partner.clip), 1);
+          s.selection = s.selection.filter((id) => id !== partner.clip.id);
+          if (s.selectedClipId === partner.clip.id) s.selectedClipId = null;
+        }
         const clips = s.timelines[s.activeTimeline].tracks[found.trackIndex].clips;
         clips.splice(clips.indexOf(found.clip), 1);
         if (s.selectedClipId === clipId) s.selectedClipId = null;

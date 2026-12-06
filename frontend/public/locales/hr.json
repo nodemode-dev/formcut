@@ -1981,5 +1981,11 @@
   "vfxlink.replaced": "Renderirano i zamijenjeno",
   "vfxlink.failed": "Renderiranje i zamjena nisu uspjeli",
   "vfxlink.unreadable": "Tu datoteku .fvxlink nije moguće pročitati",
-  "pin.folded": "Taj kut ne može ići tamo: četiri bi se kuta presavila ili prekrižila"
+  "pin.folded": "Taj kut ne može ići tamo: četiri bi se kuta presavila ili prekrižila",
+  "av.solo": "Solo staze",
+  "av.addAudio": "Dodaj audiostazu",
+  "av.link": "Poveži sliku i zvuk",
+  "av.unlink": "Odveži sliku i zvuk",
+  "av.video": "Video",
+  "av.audio": "Zvuk"
 }
