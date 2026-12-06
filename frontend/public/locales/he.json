@@ -1987,5 +1987,11 @@
   "av.link": "קישור תמונה וקול",
   "av.unlink": "ביטול הקישור בין תמונה וקול",
   "av.video": "וידאו",
-  "av.audio": "שמע"
+  "av.audio": "שמע",
+  "seq.back": "חזרה לרצף החיצוני",
+  "seq.duplicate": "שכפול ציר זמן",
+  "seq.nest": "קינון",
+  "seq.nest.tip": "הפיכת הקליפים הנבחרים לרצף משלהם, שקליפ אחד מנגן",
+  "phrase:Sequence folder": "תיקיית רצף",
+  "phrase:Sequence folder saved": "תיקיית הרצף נשמרה"
 }
