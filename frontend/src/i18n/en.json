@@ -1570,5 +1570,11 @@
   "vfxlink.replaced": "Rendered and replaced",
   "vfxlink.failed": "Render and replace failed",
   "vfxlink.unreadable": "That .fvxlink could not be read",
-  "pin.folded": "That corner cannot go there: the four corners would fold or cross"
+  "pin.folded": "That corner cannot go there: the four corners would fold or cross",
+  "av.solo": "Solo track",
+  "av.addAudio": "Add audio track",
+  "av.link": "Link picture and sound",
+  "av.unlink": "Unlink picture and sound",
+  "av.video": "Video",
+  "av.audio": "Audio"
 }

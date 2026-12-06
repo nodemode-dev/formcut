@@ -1570,5 +1570,11 @@
   "vfxlink.replaced": "Renderizado y reemplazado",
   "vfxlink.failed": "Falló renderizar y reemplazar",
   "vfxlink.unreadable": "No se pudo leer ese .fvxlink",
-  "pin.folded": "Esa esquina no puede ir ahí: las cuatro esquinas se plegarían o se cruzarían"
+  "pin.folded": "Esa esquina no puede ir ahí: las cuatro esquinas se plegarían o se cruzarían",
+  "av.solo": "Pista en solo",
+  "av.addAudio": "Añadir pista de audio",
+  "av.link": "Vincular imagen y sonido",
+  "av.unlink": "Desvincular imagen y sonido",
+  "av.video": "Vídeo",
+  "av.audio": "Audio"
 }

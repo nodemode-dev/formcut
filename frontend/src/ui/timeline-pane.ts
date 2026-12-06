@@ -10,6 +10,7 @@ import { reconcileTimelineStructure } from "./timeline-structure";
 import { paintClipBody } from "./clip-visuals";
 import { installTrackKeyframes } from "./track-keyframes";
 import { installWorkArea } from "./work-area";
+import { activeProfile, onInterfaceMode } from "./interface-mode";
 
 let PX_PER_SEC = 90;
 const HEAD_W = 248;
@@ -71,6 +72,8 @@ export function buildTimelinePane(engine: ProjectEngine, bin: MediaBin): HTMLEle
       <button class="tool-chip" data-ref="chip-focus" data-feature="chip.focus" title="${t("focus.tip")}">${icon("pip")}${t("focus.title")}</button>
       <button class="tool-chip" data-ref="chip-device" data-feature="chip.device" title="${t("dev.tip")}">${icon("phone")}${t("dev.add")}</button>
       <button class="iconbtn" title="${t('tool.addtrack')}" data-ref="act-add-track" data-feature="act.addTrack" data-label="${t('tool.addtrack')}">${icon("addTrack")}</button>
+      <button class="iconbtn" title="${t('av.addAudio')}" aria-label="${t('av.addAudio')}" data-ref="act-add-audio-track" data-feature="tl.av">${icon("wave")}</button>
+      <button class="iconbtn" title="${t('av.unlink')}" aria-label="${t('av.unlink')}" aria-pressed="false" data-ref="act-link" data-feature="tl.av" disabled>${icon("link")}</button>
       <span class="divider"></span>
       <button class="tool-chip" data-ref="range-extract" data-feature="range.extract" title="${t("range.extract.tip")}" disabled>${icon("range")}${t("pro.extract")}</button>
       <button class="tool-chip" data-ref="range-lift" data-feature="range.lift" title="${t("range.lift.tip")}" disabled>${t("pro.lift")}</button>
@@ -789,7 +792,38 @@ export function buildTimelinePane(engine: ProjectEngine, bin: MediaBin): HTMLEle
   control("zoom-in")?.addEventListener("click", () => zoom(1.4));
   control("zoom-out")?.addEventListener("click", () => zoom(1 / 1.4));
   control("zoom-fit")?.addEventListener("click", () => zoom((scroller.clientWidth - HEAD_W) / Math.max(1, engine.snapshot.duration) / PX_PER_SEC));
-  control("act-add-track")?.addEventListener("click", () => engine.dispatch("track.add", {}));
+  const avOn = () => activeProfile().features["tl.av"] !== false;
+  engine.followLinks = avOn();
+  control("act-add-track")?.addEventListener("click", () => engine.dispatch("track.add", avOn() ? { kind: "video", name: t("av.video") } : {}));
+  control("act-add-audio-track")?.addEventListener("click", () => engine.dispatch("track.add", { kind: "audio", name: t("av.audio") }));
+  const linkButton = control("act-link");
+  const soundOf = () => {
+    const state = engine.snapshot;
+    const found = state.selectedClipId ? engine.findClip(state.selectedClipId) : null;
+    if (!found) return null;
+    if (found.clip.detachedFrom) return found.clip;
+    return state.timelines[state.activeTimeline].tracks.flatMap((track) => track.clips).find((clip) => clip.detachedFrom === found.clip.id) ?? null;
+  };
+  const paintLink = () => {
+    if (!linkButton) return;
+    const sound = soundOf();
+    const linked = Boolean(sound && !sound.unlinked);
+    if (linkButton.disabled !== !sound) linkButton.disabled = !sound;
+    if (linkButton.getAttribute("aria-pressed") !== String(linked)) {
+      linkButton.setAttribute("aria-pressed", String(linked));
+      linkButton.classList.toggle("is-accent", linked);
+      const label = t(linked ? "av.unlink" : "av.link");
+      linkButton.title = label;
+      linkButton.setAttribute("aria-label", label);
+    }
+  };
+  linkButton?.addEventListener("click", () => {
+    const sound = soundOf();
+    if (sound) engine.dispatch(sound.unlinked ? "clip.link" : "clip.unlink", { clipId: sound.id });
+  });
+  engine.subscribe((_state, changed) => { if (changed === "clip-selection" || changed === "clips") paintLink(); });
+  onInterfaceMode(() => { engine.followLinks = avOn(); reconcile(); });
+  paintLink();
   scroller.addEventListener("pointercancel", () => { drag = null; reconcile(); });
   reconcile();
   paintRange();

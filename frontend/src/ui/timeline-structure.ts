@@ -2,6 +2,8 @@ import { trackControls } from "./track-controls";
 import { installTrackHeightGrip } from "./track-height";
 import type { ProjectEngine } from "../engine/project";
 import type { MediaBin } from "../engine/media";
+import { trackKind } from "../engine/tracks";
+import { activeProfile } from "./interface-mode";
 
 export function reconcileTimelineStructure(root: HTMLElement, engine: ProjectEngine, bin: MediaBin, lanes: HTMLElement[], width: number, scale: number): void {
   const state = engine.snapshot;
@@ -25,8 +27,12 @@ export function reconcileTimelineStructure(root: HTMLElement, engine: ProjectEng
     });
     grid.append(header, lane); lanes.push(lane);
   }
+  const kinds = tracks.map(trackKind);
+  const split = activeProfile().features["tl.av"] !== false;
   tracks.forEach((track, index) => {
     const header = lanes[index].previousElementSibling as HTMLElement;
+    const edge = split && index > 0 && kinds[index] === "audio" && kinds[index - 1] === "video";
+    if (header.classList.contains("is-av-split") !== edge) { header.classList.toggle("is-av-split", edge); lanes[index].classList.toggle("is-av-split", edge); }
     if (!header.querySelector(".track-grip")) installTrackHeightGrip(header, lanes[index], index);
     const name = header.querySelector(".name");
     trackControls(lanes[index].previousElementSibling as HTMLElement, index, engine);
