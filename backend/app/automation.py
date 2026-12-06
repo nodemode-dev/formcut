@@ -38,6 +38,54 @@ def _partner(timeline: dict, clip: dict) -> tuple[dict, dict] | None:
     return None
 
 
+TIMELINE_LIMIT = 13
+
+
+def _nest(project: dict, timeline: dict, clip_ids: list, name, follow: bool) -> dict:
+    """The clips become a new sequence, kept at their places relative to each other, and one clip plays it where they were."""
+    if len(project["timelines"]) >= TIMELINE_LIMIT:
+        raise ValueError("Thirteen timelines is the limit")
+    tracks = timeline["tracks"]
+    members = []
+    for wanted in clip_ids:
+        spot = next(((i, c) for i, t in enumerate(tracks) for c in t["clips"] if c["id"] == wanted), None)
+        if spot and all(spot[1] is not other for _, other in members):
+            members.append(spot)
+    if follow:
+        for _, clip in list(members):
+            partner = _partner(timeline, clip)
+            if partner and all(partner[1] is not other for _, other in members):
+                members.append((tracks.index(partner[0]), partner[1]))
+    if not members:
+        raise ValueError("Name the clips to nest")
+    if any(tracks[i].get("locked") for i, _ in members):
+        raise ValueError("The track is locked")
+    start = min(c["start"] for _, c in members)
+    end = max(c["start"] + c["duration"] for _, c in members)
+    used = sorted({i for i, _ in members})
+    inner_tracks = []
+    for i in used:
+        made = {"id": uuid.uuid4().hex, "name": tracks[i].get("name", "Track"), "clips": []}
+        for key in ("kind", "hidden", "muted"):
+            if tracks[i].get(key):
+                made[key] = tracks[i][key]
+        inner_tracks.append(made)
+    for i, clip in members:
+        tracks[i]["clips"].remove(clip)
+        clip["start"] = round((clip["start"] - start) * 100) / 100
+        inner_tracks[used.index(i)]["clips"].append(clip)
+    label = (str(name).strip()[:18] if isinstance(name, str) else "") or f"Nest {len(project['timelines']) + 1}"
+    inner = {"id": uuid.uuid4().hex, "name": label, "tracks": inner_tracks}
+    for key in ("width", "height", "fps", "folder"):
+        if timeline.get(key):
+            inner[key] = timeline[key]
+    project["timelines"].append(inner)
+    nested = {"id": uuid.uuid4().hex, "kind": "timeline", "timelineId": inner["id"], "label": label, "start": start}
+    nested["duration"] = round((end - start) * 100) / 100
+    tracks[used[0]]["clips"].append(nested)
+    return {"clipId": nested["id"], "timelineId": inner["id"]}
+
+
 def apply_edit(project: dict, command: dict):
     operation = command["op"]
     timeline = project["timelines"][int(command.get("timeline", project.get("activeTimeline", 0)))]
@@ -585,6 +633,49 @@ def apply_edit(project: dict, command: dict):
                 "tracks": [{"id": uuid.uuid4().hex, "name": "Video", "clips": []}],
             }
         )
+    elif operation == "timeline.nest":
+        return _nest(project, timeline, list(command.get("clipIds") or []), command.get("name"), bool(command.get("follow")))
+    elif operation == "timeline.duplicate":
+        index = int(command.get("index", project.get("activeTimeline", 0)))
+        if not 0 <= index < len(project["timelines"]):
+            raise ValueError("No such timeline")
+        if len(project["timelines"]) >= TIMELINE_LIMIT:
+            raise ValueError("Thirteen timelines is the limit")
+        copy_of = copy.deepcopy(project["timelines"][index])
+        copy_of["id"] = uuid.uuid4().hex
+        copy_of["name"] = f"{str(copy_of.get('name', 'Timeline'))[:13]} copy"
+        renamed = {}
+        for track in copy_of["tracks"]:
+            track["id"] = uuid.uuid4().hex
+            for clip in track["clips"]:
+                renamed[clip["id"]] = clip["id"] = uuid.uuid4().hex
+        for track in copy_of["tracks"]:
+            for clip in track["clips"]:
+                if clip.get("detachedFrom") in renamed:
+                    clip["detachedFrom"] = renamed[clip["detachedFrom"]]
+        for marker in copy_of.get("markers") or []:
+            marker["id"] = uuid.uuid4().hex
+        project["timelines"].insert(index + 1, copy_of)
+        if project.get("activeTimeline", 0) > index:
+            project["activeTimeline"] = project.get("activeTimeline", 0) + 1
+        return {"timelineId": copy_of["id"], "index": index + 1}
+    elif operation == "timeline.update":
+        index = int(command.get("index", project.get("activeTimeline", 0)))
+        if not 0 <= index < len(project["timelines"]):
+            raise ValueError("No such timeline")
+        target = project["timelines"][index]
+        patch = command.get("patch") or {}
+        unknown = set(patch) - {"name", "folder"}
+        if unknown:
+            raise ValueError(f"Unknown timeline setting: {', '.join(sorted(unknown))}")
+        if isinstance(patch.get("name"), str) and patch["name"].strip():
+            target["name"] = patch["name"].strip()[:18]
+        if "folder" in patch:
+            folder = patch["folder"].strip()[:40] if isinstance(patch["folder"], str) else ""
+            if folder:
+                target["folder"] = folder
+            else:
+                target.pop("folder", None)
     elif operation == "project.settings":
         allowed = {"title", "width", "height", "fps", "activeTimeline"}
         if set(command["patch"]) - allowed:
@@ -1039,6 +1130,9 @@ def dispatch(method: str, params: dict):
                 "clip.link",
                 "clip.unlink",
                 "timeline.add",
+                "timeline.nest",
+                "timeline.duplicate",
+                "timeline.update",
                 "project.settings",
                 "project.background",
                 "marker.add",

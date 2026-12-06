@@ -232,6 +232,8 @@ export interface Timeline {
   height?: number;
   fps?: number;
   tracks: Track[];
+  /** The sequence folder it is listed under in the media pane, if any. */
+  folder?: string;
   /** Notes at times: shown on the ruler, snapped to, left by people and agents alike. */
   markers?: TimelineMarker[];
 }
