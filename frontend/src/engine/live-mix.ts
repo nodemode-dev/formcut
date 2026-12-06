@@ -1,4 +1,5 @@
 import type { Clip, ProjectState } from "./types";
+import { anySolo } from "./tracks";
 
 /** What changes a clip's *buffer* (as opposed to its live gain). */
 export function clipAudioSignature(clip: Clip): string {
@@ -47,8 +48,9 @@ export class LiveMixer {
 
   audible(project: ProjectState): Clip[] {
     const timeline = project.timelines[project.activeTimeline];
+    const soloed = anySolo(timeline.tracks);
     return timeline.tracks
-      .filter((track) => !track.muted)
+      .filter((track) => !track.muted && (!soloed || track.solo))
       .flatMap((track) => track.clips)
       .filter((clip) => (clip.kind === "audio" || clip.kind === "video") && !clip.muted && clip.mediaId);
   }

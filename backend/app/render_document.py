@@ -54,6 +54,10 @@ def validate_document(project: dict) -> dict:
     for track in all_tracks:
         if not isinstance(track, dict) or not isinstance(track.get("clips"), list):
             raise ValueError("Track clips must be an array")
+        if track.get("kind") is not None and track["kind"] not in ("video", "audio"):
+            raise ValueError("A track kind is video or audio")
+        if track.get("kind") and any(not fits_track(clip, track) for clip in track["clips"] if isinstance(clip, dict)):
+            raise ValueError("Audio goes on an audio track and pictures on a video track")
         for clip in track["clips"]:
             if not isinstance(clip, dict):
                 raise ValueError("Clip must be an object")
@@ -101,15 +105,32 @@ def nested_project(project: dict, timeline_id: str, chain: tuple[str, ...] = (),
     return nested
 
 
+def track_kind(track: dict) -> str:
+    """A track's V or A kind; an older track without one takes the kind of what it holds, then of its name."""
+    if track.get("kind") in ("video", "audio"):
+        return track["kind"]
+    clips = track.get("clips") or []
+    if clips:
+        return "audio" if all(clip.get("kind") == "audio" for clip in clips) else "video"
+    return "audio" if "audio" in str(track.get("name", "")).lower() else "video"
+
+
+def fits_track(clip: dict, track: dict) -> bool:
+    if not track.get("kind"):
+        return True
+    return (clip.get("kind") == "audio") == (track["kind"] == "audio")
+
+
 def flatten(project: dict) -> list[dict]:
     tracks = project["timelines"][project.get("activeTimeline", 0)]["tracks"]
+    soloed = any(track.get("solo") for track in tracks)
     all_clips = []
     for index, track in enumerate(tracks):
         clips = sorted(copy.deepcopy(track["clips"]), key=lambda c: c["start"])
         for i, clip in enumerate(clips):
             clip["trackIndex"] = index
             clip["trackHidden"] = bool(track.get("hidden"))
-            clip["muted"] = bool(track.get("muted") or clip.get("muted"))
+            clip["muted"] = bool(track.get("muted") or clip.get("muted") or (soloed and not track.get("solo")))
             previous = clips[i - 1] if i else None
             transition = clip.get("transitionIn")
             if transition:

@@ -97,8 +97,8 @@ Edit commands (document.apply and app.run):
 | `clip.transform` | `{ clipId, patch: { scale?, posX?, posY?, rotation?, opacity? } }` | `{}` |
 | `clip.colour` | `{ clipId, colour: { exposure?, brightness?, contrast?, highlights?, shadows?, whites?, blacks?, saturation?, temperature?, tint?, sharpen?, fade?, vignette? } }`, or `colour: null` to reset | `{}` |
 | `clip.text` | `{ clipId, patch: { content?, size?, color?, bold?, align? } }` (text clips) | `{}` |
-| `track.add` | `{ name? }` | `{ trackIndex }` |
-| `track.update` | `{ index, patch: { name?, locked?, hidden?, muted?, magnetic? } }` | `{}` |
+| `track.add` | `{ name?, kind? }`, kind `video` (placed on top, the next V number) or `audio` (placed last, the next A number) | `{ trackIndex }` |
+| `track.update` | `{ index, patch: { name?, locked?, hidden?, muted?, magnetic?, solo? } }` | `{}` |
 | `timeline.cut-range` | `{ start, end }` (removes the span on every track and closes the gap) | `{}` |
 | `project.rename` | `{ title }` | `{}` |
 

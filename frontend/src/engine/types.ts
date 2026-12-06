@@ -196,6 +196,8 @@ export interface Clip {
   animations?: ClipAnimations;
   reversed?: boolean;
   detachedFrom?: string;
+  /** On a detached sound: no longer moves, trims, splits or deletes with its picture. */
+  unlinked?: boolean;
   crop?: { left?: number; top?: number; right?: number; bottom?: number };
   mask?: ClipMask;
   /** Camera-shake correction, measured once per source and applied per frame. */
@@ -212,10 +214,16 @@ export interface Track {
   hidden?: boolean;
   muted?: boolean;
   magnetic?: boolean;
+  /** A V or A track. Absent on older tracks, which take the kind of what they hold (engine/tracks.ts). */
+  kind?: TrackKind;
+  /** Only soloed tracks are heard while any track is soloed. */
+  solo?: boolean;
   id: string;
   name: string;
   clips: Clip[];
 }
+
+export type TrackKind = "video" | "audio";
 
 export interface Timeline {
   id: string;

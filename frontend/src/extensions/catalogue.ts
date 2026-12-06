@@ -193,14 +193,16 @@ const ENTRIES: Entry[] = [
     engine.dispatch("clip.text", { clipId: a.clipId, patch: pick(a.patch, TEXT_KEYS) });
     return {};
   } },
-  { id: "track.add", title: "Add a track", args: "{ name? }", kind: "edit", run: (engine, _b, a) => {
-    engine.dispatch("track.add", { name: str(a, "name", true) });
-    return { trackIndex: tracks(engine).length - 1 };
+  { id: "track.add", title: "Add a track", args: "{ name?, kind?: \"video\" | \"audio\" }", kind: "edit", run: (engine, _b, a) => {
+    const before = new Set(tracks(engine).map((track) => track.id));
+    const kind = str(a, "kind", true);
+    engine.dispatch("track.add", { name: str(a, "name", true), ...(kind === "video" || kind === "audio" ? { kind } : {}) });
+    return { trackIndex: tracks(engine).findIndex((track) => !before.has(track.id)) };
   } },
-  { id: "track.update", title: "Rename, lock, hide or mute a track", args: "{ index, patch: { name?, locked?, hidden?, muted?, magnetic? } }", kind: "edit", run: (engine, _b, a) => {
+  { id: "track.update", title: "Rename, lock, hide, mute or solo a track", args: "{ index, patch: { name?, locked?, hidden?, muted?, magnetic?, solo? } }", kind: "edit", run: (engine, _b, a) => {
     const index = num(a, "index");
     if (!tracks(engine)[index]) throw refused(`there is no track ${index}`);
-    engine.dispatch("track.update", { index, patch: pick(a.patch, ["name", "locked", "hidden", "muted", "magnetic"]) });
+    engine.dispatch("track.update", { index, patch: pick(a.patch, ["name", "locked", "hidden", "muted", "magnetic", "solo"]) });
     return {};
   } },
   { id: "timeline.cut-range", title: "Remove a span from every track", args: "{ start, end }", kind: "edit", run: (engine, _b, a) => {

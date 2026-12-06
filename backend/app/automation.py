@@ -15,13 +15,27 @@ from .media import ingest_path, list_media
 from .orchestration import SessionInput, note_operation, open_session
 from .read_methods import READ_METHODS
 from .render_api import RenderInput, export
-from .render_document import validate_document
+from .render_document import fits_track, track_kind, validate_document
 from .timing import source_time, speed_at
 
 router = APIRouter(prefix="/api/rpc", tags=["automation"])
 _lock = threading.RLock()
 _history = {}
 _redo = {}
+
+
+def _partner(timeline: dict, clip: dict) -> tuple[dict, dict] | None:
+    """A picture's detached sound or a sound's picture, while they are linked and the partner's track is not locked."""
+    for track in timeline["tracks"]:
+        for other in track["clips"]:
+            if other is clip:
+                continue
+            linked = (clip.get("detachedFrom") and not clip.get("unlinked") and other["id"] == clip["detachedFrom"]) or (
+                other.get("detachedFrom") == clip["id"] and not other.get("unlinked")
+            )
+            if linked:
+                return None if track.get("locked") else (track, other)
+    return None
 
 
 def apply_edit(project: dict, command: dict):
@@ -36,10 +50,15 @@ def apply_edit(project: dict, command: dict):
             from .device_layer import normalised
 
             clip["device"] = normalised(clip.get("device") or {})
+        if not fits_track(clip, timeline["tracks"][track_index]):
+            raise ValueError("Audio goes on an audio track and pictures on a video track")
         timeline["tracks"][track_index]["clips"].append(clip)
     elif operation == "clip.remove":
         if not located:
             raise ValueError("Clip not found")
+        partner = _partner(timeline, located[1]) if command.get("follow") else None
+        if partner:
+            partner[0]["clips"].remove(partner[1])
         located[0]["clips"].remove(located[1])
     elif operation == "clip.device":
         if not located or located[1].get("kind") != "device":
@@ -114,6 +133,11 @@ def apply_edit(project: dict, command: dict):
     elif operation == "clip.move":
         if not located:
             raise ValueError("Clip not found")
+        if not fits_track(located[1], timeline["tracks"][track_index]):
+            raise ValueError("Audio goes on an audio track and pictures on a video track")
+        partner = _partner(timeline, located[1]) if command.get("follow") else None
+        if partner:
+            partner[1]["start"] = round(max(0.0, partner[1]["start"] + float(command["start"]) - located[1]["start"]) * 100) / 100
         located[0]["clips"].remove(located[1])
         located[1]["start"] = float(command["start"])
         timeline["tracks"][track_index]["clips"].append(located[1])
@@ -138,9 +162,18 @@ def apply_edit(project: dict, command: dict):
                 {"t": p["t"] - offset, "speed": p["speed"]} for p in clip["speedCurve"] if p["t"] > offset
             ]
         tail["keyframes"] = [{**k, "t": k["t"] - offset} for k in clip.get("keyframes", [])]
+        partner = _partner(timeline, clip) if command.get("follow") else None
         clip["duration"] = offset
         clip["fadeOut"] = 0
         located[0]["clips"].append(tail)
+        if partner and 0 < float(command["time"]) - partner[1]["start"] < partner[1]["duration"]:
+            inner = {"op": "clip.split", "clipId": partner[1]["id"], "time": command["time"]}
+            apply_edit(project, inner | ({"timeline": command["timeline"]} if "timeline" in command else {}))
+            other = partner[0]["clips"][-1]
+            if other.get("detachedFrom"):
+                other["detachedFrom"] = tail["id"]
+            else:
+                tail["detachedFrom"] = other["id"]
     elif operation == "clips.move":
         tracks = timeline["tracks"]
         d_track = int(command.get("deltaTrack", 0))
@@ -155,6 +188,14 @@ def apply_edit(project: dict, command: dict):
             target = index + d_track
             if track.get("locked") or not 0 <= target < len(tracks) or tracks[target].get("locked") or clip["start"] + delta < 0:
                 raise ValueError("Move lands on a locked track or before zero")
+            if d_track and not fits_track(clip, tracks[target]):
+                raise ValueError("Audio goes on an audio track and pictures on a video track")
+        moving = [clip for _, _, clip in members]
+        for _, _, clip in members if command.get("follow") else []:
+            partner = _partner(timeline, clip)
+            if partner and all(partner[1] is not other for other in moving) and partner[1]["start"] + delta >= 0:
+                partner[1]["start"] = round((partner[1]["start"] + delta) * 100) / 100
+                moving.append(partner[1])
         for index, track, clip in members:
             if d_track:
                 track["clips"].remove(clip)
@@ -165,7 +206,10 @@ def apply_edit(project: dict, command: dict):
         for wanted in command["clipIds"]:
             spot = next(((t, c) for t in tracks if not t.get("locked") for c in t["clips"] if c["id"] == wanted), None)
             if spot:
+                partner = _partner(timeline, spot[1]) if command.get("follow") else None
                 spot[0]["clips"].remove(spot[1])
+                if partner and partner[1] in partner[0]["clips"]:
+                    partner[0]["clips"].remove(partner[1])
     elif operation == "clips.duplicate":
         tracks = timeline["tracks"]
         made = []
@@ -184,7 +228,7 @@ def apply_edit(project: dict, command: dict):
         made = []
         for entry in command["entries"]:
             index = int(entry["track"])
-            if not 0 <= index < len(tracks) or tracks[index].get("locked"):
+            if not 0 <= index < len(tracks) or tracks[index].get("locked") or not fits_track(entry["clip"], tracks[index]):
                 continue
             clip = copy.deepcopy(entry["clip"])
             clip.setdefault("id", uuid.uuid4().hex)
@@ -320,9 +364,11 @@ def apply_edit(project: dict, command: dict):
         )
         for key in ("effects", "effectId", "cutout", "shaderId", "lutId", "colour", "crop"):
             audio.pop(key, None)
-        target = next((t for t in timeline["tracks"] if "audio" in str(t.get("name", "")).lower() and not t.get("locked")), None)
+        target = next((t for t in timeline["tracks"] if track_kind(t) == "audio" and not t.get("locked")), None)
         if target is None:
             target = {"id": uuid.uuid4().hex, "name": "Audio", "clips": []}
+            if any(t.get("kind") for t in timeline["tracks"]):
+                target["kind"] = "audio"
             timeline["tracks"].append(target)
         target["clips"].append(audio)
         clip["muted"] = True
@@ -456,7 +502,53 @@ def apply_edit(project: dict, command: dict):
                 else:
                     spot.pop("muted", None)
     elif operation == "track.add":
-        timeline["tracks"].append({"id": uuid.uuid4().hex, "name": command.get("name", "Track"), "clips": []})
+        made = {"id": uuid.uuid4().hex, "name": command.get("name", "Track"), "clips": []}
+        kind = command.get("kind")
+        if kind is None:
+            timeline["tracks"].append(made)
+        elif kind in ("video", "audio"):
+            made["kind"] = kind
+            timeline["tracks"].insert(len(timeline["tracks"]) if kind == "audio" else 0, made)
+        else:
+            raise ValueError("A track kind is video or audio")
+        return {"trackIndex": timeline["tracks"].index(made)}
+    elif operation == "track.update":
+        if not 0 <= track_index < len(timeline["tracks"]):
+            raise ValueError("Track not found")
+        target = timeline["tracks"][track_index]
+        patch = command.get("patch") or {}
+        unknown = set(patch) - {"name", "locked", "hidden", "muted", "magnetic", "solo", "kind"}
+        if unknown:
+            raise ValueError(f"Unknown track setting: {', '.join(sorted(unknown))}")
+        if "name" in patch:
+            target["name"] = str(patch["name"]).strip()[:120] or "Track"
+        for key in ("locked", "hidden", "muted", "magnetic", "solo"):
+            if key in patch:
+                target[key] = bool(patch[key])
+        if "kind" in patch:
+            if patch["kind"] is None:
+                target.pop("kind", None)
+            elif patch["kind"] not in ("video", "audio"):
+                raise ValueError("A track kind is video or audio")
+            elif any((clip.get("kind") == "audio") != (patch["kind"] == "audio") for clip in target["clips"]):
+                raise ValueError("Audio goes on an audio track and pictures on a video track")
+            else:
+                target["kind"] = patch["kind"]
+    elif operation in ("clip.link", "clip.unlink"):
+        if not located:
+            raise ValueError("Clip not found")
+        clip = located[1]
+        sound = (
+            clip
+            if clip.get("detachedFrom")
+            else next((c for t in timeline["tracks"] for c in t["clips"] if c.get("detachedFrom") == clip["id"]), None)
+        )
+        if sound is None:
+            raise ValueError("No detached sound belongs to this clip")
+        if operation == "clip.unlink":
+            sound["unlinked"] = True
+        else:
+            sound.pop("unlinked", None)
     elif operation == "marker.add":
         markers = timeline.setdefault("markers", [])
         if len(markers) >= 512:
@@ -942,7 +1034,10 @@ def dispatch(method: str, params: dict):
                 "clip.pin-corner",
                 "clip.scenes",
                 "track.add",
+                "track.update",
                 "track.remove",
+                "clip.link",
+                "clip.unlink",
                 "timeline.add",
                 "project.settings",
                 "project.background",
