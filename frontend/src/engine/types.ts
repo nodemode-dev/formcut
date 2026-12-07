@@ -259,7 +259,7 @@ export interface MixerInsert {
 
 /** 2.31.0: a CLAP or VST3 plugin an effect entry runs, with its own saved state (base64) and parameter values by id. */
 export interface PluginRef {
-  format: "clap" | "vst3" | "lv2" | "ofx";
+  format: "clap" | "vst3" | "lv2" | "ofx" | "au";
   path: string;
   uid: string;
   name: string;
