@@ -136,6 +136,14 @@ else with it, and its sound plays dry until it works again. A project opened
 on a computer without one of its plugins keeps the plugin and its settings and
 says on its row that it plays dry there.
 
+LV2 and OFX plugins (2.32.0). LV2 audio effects are listed with the CLAP and
+VST3 ones and work the same way, their own windows included. OFX video effects
+from the system's OFX folder appear in the effects browser under Video effects,
+Plugins, each with a card the plugin draws; a click puts one on the selected
+clip, and its settings appear in the inspector's Effects group as sliders. An
+OFX effect that is not installed on another computer leaves the picture as it
+was there and says so on its row.
+
 Project files and linked media. File > Save as project file writes the project to a `.fmc` file wherever you
 choose (for instance `~/Documents/Client/Launch.fmc`); from then on every save, the autosave included, writes that file
 too. File > Open project file reads one back. Import, on the computer formcut runs on, opens the system's own dialog
