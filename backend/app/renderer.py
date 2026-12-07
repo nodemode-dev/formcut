@@ -1353,6 +1353,31 @@ class FrameRenderer:
         self._last_text_key = None
         return self._draw_text(clip, text, local)
 
+    def graphic_frame(self, clip: dict) -> np.ndarray:
+        """2.30.0: a graphic clip's layers as one frame-sized picture (graphics.draw), drawn once per graphic and
+        frame size and lent read-only from the text cache, as a still title is."""
+        from .graphics import draw
+
+        graphic = clip.get("graphic") or {}
+        key = ("graphic", json.dumps(graphic, sort_keys=True, default=str), self.width, self.height)
+        self._last_text_key = ("graphic", key)
+        cached = self.text_cache.get(key)
+        if cached is not None:
+            return cached
+
+        def picture(media_id: str):
+            try:
+                return self.media_frame({"id": clip.get("id"), "kind": "image", "mediaId": media_id, "start": 0, "duration": 1}, 0)
+            except Exception:
+                return None
+
+        drawn = draw(graphic, self.width, self.height, picture)
+        if len(self.text_cache) > 24:
+            self.text_cache.clear()
+        drawn.flags.writeable = False
+        self.text_cache[key] = drawn
+        return drawn
+
     def _device_key(self, clip: dict, source_key, image: np.ndarray, matrix, alpha: float, fields: dict) -> tuple | None:
         """A key for a layer that is the same every frame (a still title, a still image with nothing moving), so
         the device keeps the finished layer and the next frame blends it without uploading or running anything."""
@@ -2404,6 +2429,8 @@ class FrameRenderer:
                         image = (
                             self.text_frame(clip, local)
                             if clip["kind"] == "text"
+                            else self.graphic_frame(clip)
+                            if clip["kind"] == "graphic"
                             else self.media_frame(clip, source_time(clip, local), planes=straight)
                         )
                     except MediaUnreadable as problem:
@@ -2443,7 +2470,7 @@ class FrameRenderer:
                     fields = self._layer_fields(clip, image)
                     placed, alpha = self._matrix(image, transform), self._alpha(clip, local, transform)
                     shader = self._shader_of(clip, local)
-                    still_title = clip["kind"] == "text" and not scaled and lut is None and shader is None
+                    still_title = clip["kind"] in ("text", "graphic") and not scaled and lut is None and shader is None
                     staged = gpu_effects.effects_and_warp(
                         image,
                         scaled,
