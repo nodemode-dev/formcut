@@ -40,6 +40,7 @@ import functools
 import json
 import os
 import threading
+import time
 import types
 import uuid
 from collections.abc import Mapping
@@ -675,6 +676,94 @@ def formcut_add_clip(
         f"project {project_id} is now revision {edited.get('revision')}, duration "
         f"{round(edited.get('duration') or 0, 2)} s"
     )
+
+
+@mcp.tool(
+    name="formcut_mixer",
+    description=(
+        "Read the open sequence's mixer: every track's strip (V or A tag, fader in dB, balance, mute, solo, "
+        "inserts, sends and the bus or master it feeds), every bus and the master. Change it with formcut_edit: "
+        'mixer.set {"target": "track", "track": n} or {"target": "bus", "bus": id} or {"target": "master"} with '
+        "a patch, bus.add and bus.remove. Measure the result with formcut_meter."
+    ),
+    annotations={"readOnlyHint": True, "openWorldHint": False},
+)
+def formcut_mixer(
+    project_id: Annotated[str, Field(description="Project id from formcut_create_project or formcut_list_projects")],
+) -> str:
+    from .render_document import track_kind
+
+    ok, project = _rpc("project.get", {"id": project_id})
+    if not ok:
+        return project
+    timeline = project.get("timelines", [{}])[project.get("activeTimeline", 0)]
+    tracks = timeline.get("tracks", [])
+    buses = {bus["id"]: bus.get("name", bus["id"]) for bus in timeline.get("buses") or []}
+    kinds = [track_kind(track) for track in tracks]
+    videos, seen_v, seen_a = kinds.count("video"), 0, 0
+    strip = lambda s: (  # noqa: E731
+        f"fader {s.get('gain', 0)} dB, balance {s.get('pan', 0)}"
+        + (f", inserts {', '.join(entry['id'] for entry in s['inserts'])}" if s.get("inserts") else "")
+    )
+    lines = [f"revision {project.get('revision')}"]
+    for index, track in enumerate(tracks):
+        if kinds[index] == "video":
+            tag, seen_v = f"V{videos - seen_v}", seen_v + 1
+        else:
+            seen_a += 1
+            tag = f"A{seen_a}"
+        flags = [name for name in ("muted", "solo") if track.get(name)]
+        sends = ", ".join(f"{buses.get(send['bus'], send['bus'])} {send.get('level', 0)} dB" for send in track.get("sends") or [])
+        lines.append(
+            f"track {index} {tag} ({track.get('name', 'track')}): {strip(track)}"
+            + (f", {', '.join(flags)}" if flags else "")
+            + f", to {buses.get(track.get('output'), 'master')}"
+            + (f", sends {sends}" if sends else "")
+        )
+    for bus in timeline.get("buses") or []:
+        lines.append(f"bus {bus['id']} ({bus.get('name')}): {strip(bus)}" + (", muted" if bus.get("muted") else ""))
+    lines.append(f"master: {strip(timeline.get('master') or {})}")
+    return "\n".join(lines)
+
+
+@mcp.tool(
+    name="formcut_meter",
+    description=(
+        "Measure the open sequence's mix as the export makes it: each track's, bus's and the master's peak in "
+        "dBFS, and the master's integrated loudness (LUFS) and true peak (dBTP). The measurement runs as a job; "
+        "the tool waits up to wait_seconds, and otherwise returns the job id to pass back as job_id."
+    ),
+    annotations={"readOnlyHint": False, "destructiveHint": False, "openWorldHint": False},
+)
+def formcut_meter(
+    project_id: Annotated[str, Field(description="Project id")],
+    job_id: Annotated[str, Field(description="A job id from an earlier call, to read its result")] = "",
+    wait_seconds: Annotated[float, Field(ge=0, le=120, description="How long to wait for the result")] = 30,
+) -> str:
+    if not job_id:
+        ok, started = _rpc("project.meter", {"id": project_id})
+        if not ok:
+            return started
+        job_id = started.get("job_id", "")
+    deadline = time.monotonic() + wait_seconds
+    while True:
+        ok, state = _rpc("job.status", {"id": job_id})
+        if not ok:
+            return state
+        if state.get("status") == "done":
+            result = state.get("result") or {}
+            loudness = result.get("loudness") or {}
+            lines = [f"master peak {result.get('master')} dBFS"]
+            if loudness:
+                lines.append(f"loudness {loudness.get('integrated')} LUFS, true peak {loudness.get('true_peak')} dBTP")
+            lines += [f"track {index} peak {peak} dBFS" for index, peak in (result.get("tracks") or {}).items()]
+            lines += [f"bus {bus} peak {peak} dBFS" for bus, peak in (result.get("buses") or {}).items()]
+            return "\n".join(lines)
+        if state.get("status") in ("error", "cancelled"):
+            return f"the measurement {state.get('status')}: {state.get('error') or 'no reason given'}"
+        if time.monotonic() >= deadline:
+            return f"still measuring; call formcut_meter again with job_id {job_id}"
+        time.sleep(0.5)
 
 
 @mcp.tool(
