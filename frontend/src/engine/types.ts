@@ -166,7 +166,7 @@ export interface Clip {
   cutout?: { model: string; threshold: number; feather: number; strokes: Array<{ mode: "keep" | "erase"; radius: number; points: number[][]; region?: number[][]; t?: number }>; point?: { x: number; y: number; t?: number }; box?: { x0: number; y0: number; x1: number; y1: number; t?: number } };
   volume?: number;
   pan?: number;
-  audioEffects?: Array<{ id: string; amount: number; enabled?: boolean; params?: Record<string, number> }>;
+  audioEffects?: Array<{ id: string; amount: number; enabled?: boolean; params?: Record<string, number>; plugin?: PluginRef }>;
 
   fadeIn?: number;
   fadeOut?: number;
@@ -253,6 +253,17 @@ export interface MixerInsert {
   id: string;
   amount: number;
   enabled?: boolean;
+  params?: Record<string, number>;
+  plugin?: PluginRef;
+}
+
+/** 2.31.0: a CLAP or VST3 plugin an effect entry runs, with its own saved state (base64) and parameter values by id. */
+export interface PluginRef {
+  format: "clap" | "vst3";
+  path: string;
+  uid: string;
+  name: string;
+  state?: string;
   params?: Record<string, number>;
 }
 

@@ -8,6 +8,8 @@ import { t } from "../i18n";
 import { text as phrase } from "../i18n/text";
 import { effectParameters, type ParamDeclaration } from "./effect-parameters";
 import { icon } from "./icons";
+import { pluginEntry } from "../engine/plugins";
+import { installedPlugins, pluginControls, pluginOptions } from "./plugin-controls";
 
 const FLOOR = -60;
 type Kind = "track" | "bus" | "master";
@@ -139,7 +141,8 @@ export function buildMixerPane(engine: ProjectEngine): HTMLElement {
       if (!id) return;
       const current = stripOf(kind, ref)?.inserts ?? [];
       if (current.length >= 8) return;
-      set(kind, ref, { inserts: [...current, { id, amount: 1 }] });
+      const plugin = installedPlugins(paint).find((each) => each.id === id);
+      set(kind, ref, { inserts: [...current, plugin ? pluginEntry(plugin) : { id, amount: 1 }] });
     });
     nodes.inserts.addEventListener("click", (event) => {
       const chip = (event.target as HTMLElement).closest<HTMLElement>("[data-insert]");
@@ -177,7 +180,7 @@ export function buildMixerPane(engine: ProjectEngine): HTMLElement {
       chip.className = "mixer-insert";
       chip.dataset.insert = String(index);
       chip.title = t("fx.parameters");
-      chip.textContent = effects.find((effect) => effect.id === entry.id)?.name ?? entry.id;
+      chip.textContent = entry.plugin?.name ?? effects.find((effect) => effect.id === entry.id)?.name ?? entry.id;
       return chip;
     }));
   };
@@ -188,12 +191,22 @@ export function buildMixerPane(engine: ProjectEngine): HTMLElement {
     if (!entry) editing = null;
     if (editor.hidden !== !entry) editor.hidden = !entry;
     if (!entry || !editing) return;
-    const label = effects.find((effect) => effect.id === entry.id)?.name ?? entry.id;
+    const label = entry.plugin?.name ?? effects.find((effect) => effect.id === entry.id)?.name ?? entry.id;
     if (editorName.textContent !== label) editorName.textContent = label;
     const { kind, ref, index } = editing;
     if (editorParams.dataset.for !== `${editing.key}:${index}:${entry.id}`) {
       editorParams.dataset.for = `${editing.key}:${index}:${entry.id}`;
       editorParams.replaceChildren();
+    }
+    if (entry.plugin) {
+      // 2.31.0: a plugin insert shows its own window's button and its parameters; both write the plugin's settings
+      pluginControls(editorParams, `${editing.key}:${index}`, entry, (plugin) => {
+        const next = structuredClone(stripOf(kind, ref)?.inserts ?? []);
+        if (next[index]?.id !== entry.id) return;
+        next[index].plugin = plugin;
+        set(kind, ref, { inserts: next });
+      }, paint);
+      return;
     }
     effectParameters(editorParams, entry, effects.find((effect) => effect.id === entry.id)?.declarations ?? [], (name, value) => {
       window.clearTimeout(editTimer);
@@ -229,9 +242,11 @@ export function buildMixerPane(engine: ProjectEngine): HTMLElement {
       if (nodes.pan.value !== pan) nodes.pan.value = pan;
     }
     fillInserts(nodes, strip.inserts);
-    if (nodes.add.dataset.count !== String(effects.length)) {
-      nodes.add.dataset.count = String(effects.length);
-      nodes.add.append(...effects.map((effect) => new Option(effect.name, effect.id)));
+    const plugins = installedPlugins(paint);
+    if (nodes.add.dataset.count !== `${effects.length}:${plugins.length}`) {
+      nodes.add.dataset.count = `${effects.length}:${plugins.length}`;
+      const group = pluginOptions(plugins);
+      nodes.add.replaceChildren(new Option(t("mix.insert"), ""), ...effects.map((effect) => new Option(effect.name, effect.id)), ...(group ? [group] : []));
     }
     const muted = kind === "bus" ? Boolean((strip as MixerBus).muted) : Boolean((strip as Track).muted);
     if (nodes.mute && nodes.mute.getAttribute("aria-pressed") !== String(muted)) { nodes.mute.setAttribute("aria-pressed", String(muted)); nodes.mute.classList.toggle("is-accent", muted); }

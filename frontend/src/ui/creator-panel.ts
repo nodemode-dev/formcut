@@ -7,6 +7,8 @@ import { SPEED_PRESETS } from "../engine/timing";
 import { MOTION_PRESETS } from "../engine/motion";
 import { api } from "../engine/api";
 import { propPoints, propValue } from "../engine/keyframes";
+import { listPlugins, pluginEntry } from "../engine/plugins";
+import { installedPlugins, pluginControls, pluginOptions } from "./plugin-controls";
 
 const TRANSITIONS = ["crossfade", "dip", "wipe-left", "wipe-right", "wipe-up", "wipe-down", "slide-left", "slide-right", "zoom", "iris", "dissolve", "push-up", "push-down", "cover-left", "cover-up", "clock-wipe", "blinds", "diagonal-wipe", "pixel-dissolve", "blur-fade", "spin", "diamond", "barn-door"];
 
@@ -95,7 +97,7 @@ export function buildCreatorPanel(engine: ProjectEngine): HTMLElement {
         rows[index] = row; target.append(row);
       }
       const name = rows[index].querySelector("span")!;
-      const label = (kind === "effects" ? catalog.video : catalog.audio).find((e) => e.id === entry.id)?.name ?? entry.id;
+      const label = (kind === "audioEffects" ? clip?.audioEffects?.[index]?.plugin?.name : undefined) ?? (kind === "effects" ? catalog.video : catalog.audio).find((e) => e.id === entry.id)?.name ?? entry.id;
       if (name.textContent !== label) name.textContent = label;
       const on = entry.enabled !== false;
       const power = rows[index].querySelector<HTMLButtonElement>("[data-power]")!;
@@ -128,7 +130,15 @@ export function buildCreatorPanel(engine: ProjectEngine): HTMLElement {
         if (words.hidden !== wanted) words.hidden = wanted;
         setValue(words, (entry as { text?: string }).text ?? "");
       }
-      if (kind === "audioEffects") effectParameters(rows[index], entry, catalog.audio.find((e) => e.id === entry.id)?.declarations ?? [], (name, value) => {
+      const plugged = kind === "audioEffects" ? clip?.audioEffects?.[index] : undefined;
+      // 2.31.0: a plugin row shows its own window's button and its parameters in place of the declared settings
+      if (kind === "audioEffects") pluginControls(rows[index], `clip:${clip?.id}:${index}`, plugged ?? entry, (plugin) => void safe(() => {
+        const next = structuredClone(selected()?.audioEffects ?? []);
+        if (next[index]?.id !== entry.id) return;
+        next[index].plugin = plugin;
+        patch({ audioEffects: next });
+      }), refill);
+      if (kind === "audioEffects" && !plugged?.plugin) effectParameters(rows[index], entry, catalog.audio.find((e) => e.id === entry.id)?.declarations ?? [], (name, value) => {
         const key = `${index}:${name}`;
         window.clearTimeout(audioTimers.get(key));
         audioTimers.set(key, window.setTimeout(() => void safe(() => {
@@ -231,7 +241,11 @@ export function buildCreatorPanel(engine: ProjectEngine): HTMLElement {
       if (action === "speed-add") engine.dispatch("clip.speed-curve", { clipId: clip.id, points: [...(clip.speedCurve ?? []), { t: Math.max(0, Math.min(clip.duration, engine.snapshot.playhead - clip.start)), speed: 1 }] });
       if (action === "motion") engine.dispatch("clip.motion", { clipId: clip.id, preset: query<HTMLSelectElement>("motion").value, duration: Number(query("motion-duration").value) });
       if (action === "effect-add") patch({ effects: [...(clip.effects ?? []), { id: query<HTMLSelectElement>("effect").value, amount: 1 }] });
-      if (action === "audio-add") patch({ audioEffects: [...(clip.audioEffects ?? []), { id: query<HTMLSelectElement>("audio").value, amount: 1 }] });
+      if (action === "audio-add") {
+        const id = query<HTMLSelectElement>("audio").value;
+        const plugin = installedPlugins(refill).find((each) => each.id === id);
+        patch({ audioEffects: [...(clip.audioEffects ?? []), plugin ? pluginEntry(plugin) : { id, amount: 1 }] });
+      }
       if (action === "transition") engine.dispatch("clip.transition", { clipId: clip.id, transition: query<HTMLSelectElement>("transition").value ? { type: query<HTMLSelectElement>("transition").value, duration: Number(query("transition-duration").value) } : null });
       if (action === "cutout-models") {
         const state = root.querySelector<HTMLElement>("[data-cut-model-state]");
@@ -419,6 +433,11 @@ export function buildCreatorPanel(engine: ProjectEngine): HTMLElement {
         });
       }
     }
+    // 2.31.0: the CLAP and VST3 plugins installed here follow the built-in processors
+    void listPlugins().then((result) => {
+      const group = pluginOptions(result.plugins);
+      if (group) query<HTMLSelectElement>("audio").append(group);
+    });
   }).catch(error => show(error.message));
   root.dataset.brush = "off";
   query("brush").addEventListener("change", () => { root.dataset.brush = query<HTMLSelectElement>("brush").value; });
