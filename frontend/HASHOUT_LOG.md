@@ -2,6 +2,13 @@
 
 Reasoning behind interface changes, newest first.
 
+## 2.31.0 · CLAP and VST3 plugins in the Mixer and Creator panels (`engine/plugins.ts` new, `ui/plugin-controls.ts` new; `engine/types.ts` `PluginRef`; `ui/mixer-pane.ts`; `ui/creator-panel.ts`; `styles/app.css`; `i18n/*`)
+
+- **Plugins follow the built-in processors** in a Plugins group of the same select, in the mixer's insert list and the Creator panel's processor list, so there is one way to add an effect whoever made it. The list is asked for once; the insert select is rebuilt only when the number of effects or plugins changes.
+- **One set of controls for both places.** `pluginControls` makes a plugin row's notice line, its window button and its parameter sliders once, then patches them. The parameters come from the plugin itself (`/api/plugins/describe`), read once per plugin, and use the same sliders as declared settings; a drag is sent when it rests, as audio settings are, since each change renders sound again.
+- **The plugin's own window** opens in its own process from the button. While it is open the engine is asked once a second for the plugin's state and values, and a change is written into the entry, so what is set in the window is saved, undone and exported like any edit. Closing reads them a last time; a window that died says so on the row.
+- **Missing is said, not hidden.** A plugin entry from another computer whose plugin is not installed here keeps its row and its settings, and the row says it plays dry; the window button is off for it. The notice waits for the plugin list, which is asked for when the panels are built, so it does not appear and vanish.
+
 ## 2.30.0 · the Essential Graphics panel (`ui/graphics-pane.ts` new, `engine/graphics.ts` new; `engine/types.ts` `GraphicSpec`; `engine/creator-commands.ts` `graphic.set`; `ui/panels.ts`; `ui/workspace-layout.ts`; `ui/workspaces.ts`; `ui/timeline-pane.ts`; `ui/titlebar.ts`; `main.ts`; `styles/app.css`; `i18n/*`)
 
 - **A panel, not an inspector section.** Essential Graphics is a panel of its own (the registry of 2.27.0 takes it as an entry), so the Graphics workspace can show it beside the preview while the inspector keeps the clip's transform and timing.
