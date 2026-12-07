@@ -266,7 +266,9 @@ def processed_clip_audio(clip: dict, path, cancelled=lambda: False) -> np.ndarra
             "-v",
             "error",
             "-ss",
-            str(clip.get("sourceIn") or 0),
+            # fixed-point: str() writes a source In under 0.0001 s (a few samples) as 2.08e-05, which ffmpeg refuses,
+            # so the clip played silent
+            f"{float(clip.get('sourceIn') or 0):.9f}",
             "-i",
             str(path),
             # X8: a screen recording keeps the microphone and the desktop
@@ -276,7 +278,7 @@ def processed_clip_audio(clip: dict, path, cancelled=lambda: False) -> np.ndarra
             "-map",
             f"0:a:{int(clip.get('audioStream') or 0)}",
             "-t",
-            str(span),
+            f"{span:.9f}",
             "-vn",
             "-f",
             "f32le",
