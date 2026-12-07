@@ -7,12 +7,14 @@ import type { PluginRef } from "./types";
  */
 export interface PluginInfo {
   id: string;
-  format: "clap" | "vst3";
+  format: "clap" | "vst3" | "lv2" | "ofx";
   uid: string;
   path: string;
   name: string;
   vendor: string;
   effect: boolean;
+  /** 2.32.0: OFX effects work on the picture, the rest on the sound */
+  kind: "audio" | "video";
   problem?: string;
 }
 

@@ -2,7 +2,7 @@ import { effectParameters, type ParamDeclaration } from "./effect-parameters";
 import { icon } from "./icons";
 import { localizeElement, text as phrase } from "../i18n/text";
 import type { ProjectEngine } from "../engine/project";
-import type { Clip, KeyframeProp } from "../engine/types";
+import type { Clip, KeyframeProp, PluginRef } from "../engine/types";
 import { SPEED_PRESETS } from "../engine/timing";
 import { MOTION_PRESETS } from "../engine/motion";
 import { api } from "../engine/api";
@@ -63,7 +63,7 @@ export function buildCreatorPanel(engine: ProjectEngine): HTMLElement {
   const points = root.querySelector<HTMLElement>(".speed-points")!;
   const pointRows: HTMLElement[] = [];
   const stacks = new Map<string, HTMLElement[]>();
-  let catalog: { video: Array<{ id: string; name: string; parameters?: Record<string, number>; declarations?: ParamDeclaration[] }>; audio: Array<{ id: string; name: string; declarations?: ParamDeclaration[] }> } = { video: [], audio: [] };
+  let catalog: { video: Array<{ id: string; name: string; parameters?: Record<string, number>; declarations?: ParamDeclaration[]; plugin?: PluginRef }>; audio: Array<{ id: string; name: string; declarations?: ParamDeclaration[] }> } = { video: [], audio: [] };
   // An audio parameter re-renders the sound, so a drag is sent once it rests rather than at every step.
   const audioTimers = new Map<string, number>();
   const choosePage = () => {
@@ -97,7 +97,7 @@ export function buildCreatorPanel(engine: ProjectEngine): HTMLElement {
         rows[index] = row; target.append(row);
       }
       const name = rows[index].querySelector("span")!;
-      const label = (kind === "audioEffects" ? clip?.audioEffects?.[index]?.plugin?.name : undefined) ?? (kind === "effects" ? catalog.video : catalog.audio).find((e) => e.id === entry.id)?.name ?? entry.id;
+      const label = clip?.[kind]?.[index]?.plugin?.name ?? (kind === "effects" ? catalog.video : catalog.audio).find((e) => e.id === entry.id)?.name ?? entry.id;
       if (name.textContent !== label) name.textContent = label;
       const on = entry.enabled !== false;
       const power = rows[index].querySelector<HTMLButtonElement>("[data-power]")!;
@@ -149,7 +149,19 @@ export function buildCreatorPanel(engine: ProjectEngine): HTMLElement {
           patch({ audioEffects: next });
         }), 250));
       });
-      if (kind === "effects") effectParameters(rows[index], entry, catalog.video.find(e => e.id === entry.id)?.declarations ?? [], (name, value) => void safe(() => {
+      // a row that held a built-in effect before keeps its settings panel, hidden while a plugin is there
+      const declared = rows[index].querySelector<HTMLElement>(":scope > details.effect-parameters");
+      const byPlugin = Boolean(clip?.[kind]?.[index]?.plugin);
+      if (declared && byPlugin && !declared.hidden) declared.hidden = true;
+      const pictured = kind === "effects" ? clip?.effects?.[index] : undefined;
+      // 2.32.0: an OFX effect's row shows the plugin's own parameters, read from it
+      if (kind === "effects") pluginControls(rows[index], `fx:${clip?.id}:${index}`, pictured ?? entry, (plugin) => void safe(() => {
+        const next = structuredClone(selected()?.effects ?? []);
+        if (next[index]?.id !== entry.id) return;
+        next[index].plugin = plugin;
+        patch({ effects: next });
+      }), refill);
+      if (kind === "effects" && !pictured?.plugin) effectParameters(rows[index], entry, catalog.video.find(e => e.id === entry.id)?.declarations ?? [], (name, value) => void safe(() => {
         const clip = selected();
         if (!clip) return;
         // A keyed parameter keeps its keys: the slider writes the key at the
@@ -240,7 +252,12 @@ export function buildCreatorPanel(engine: ProjectEngine): HTMLElement {
       if (action === "speed-clear") engine.dispatch("clip.speed-curve", { clipId: clip.id, points: [] });
       if (action === "speed-add") engine.dispatch("clip.speed-curve", { clipId: clip.id, points: [...(clip.speedCurve ?? []), { t: Math.max(0, Math.min(clip.duration, engine.snapshot.playhead - clip.start)), speed: 1 }] });
       if (action === "motion") engine.dispatch("clip.motion", { clipId: clip.id, preset: query<HTMLSelectElement>("motion").value, duration: Number(query("motion-duration").value) });
-      if (action === "effect-add") patch({ effects: [...(clip.effects ?? []), { id: query<HTMLSelectElement>("effect").value, amount: 1 }] });
+      if (action === "effect-add") {
+        const id = query<HTMLSelectElement>("effect").value;
+        // 2.32.0: an OFX effect's entry carries its plugin
+        const plugin = catalog.video.find((entry) => entry.id === id)?.plugin;
+        patch({ effects: [...(clip.effects ?? []), plugin ? { id, amount: 1, plugin } : { id, amount: 1 }] });
+      }
       if (action === "audio-add") {
         const id = query<HTMLSelectElement>("audio").value;
         const plugin = installedPlugins(refill).find((each) => each.id === id);

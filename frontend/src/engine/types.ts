@@ -159,7 +159,7 @@ export interface Clip {
   sourceIn?: number;
   speedCurve?: Array<{ t: number; speed: number }>;
   // enabled: false switches an effect off without losing its settings; absent means on.
-  effects?: Array<{ id: string; amount: number; params?: Record<string, number>; enabled?: boolean; text?: string }>;
+  effects?: Array<{ id: string; amount: number; params?: Record<string, number>; enabled?: boolean; text?: string; plugin?: PluginRef }>;
   lutId?: string;
   shaderId?: string;
   expressions?: Partial<Record<KeyframeProp, string>>;
@@ -259,7 +259,7 @@ export interface MixerInsert {
 
 /** 2.31.0: a CLAP or VST3 plugin an effect entry runs, with its own saved state (base64) and parameter values by id. */
 export interface PluginRef {
-  format: "clap" | "vst3";
+  format: "clap" | "vst3" | "lv2" | "ofx";
   path: string;
   uid: string;
   name: string;
