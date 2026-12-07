@@ -1658,7 +1658,49 @@ Master|Master|Master|マスター|마스터|Master|Мастер|Ana çıkış|�
 Send to|Envoi vers|Invia a|センド先|센드 대상|Enviar para|Посыл на|Gönder|发送到|傳送到
 Bus|Bus|Bus|バス|버스|Bus|Шина|Veri yolu|总线|匯流排
 Measuring|Mesure en cours|Misurazione|測定中|측정 중|Medindo|Измерение|Ölçülüyor|正在测量|正在測量
-Silent|Silence|Silenzio|無音|무음|Silêncio|Тишина|Sessiz|静音|靜音`;
+Silent|Silence|Silenzio|無音|무음|Silêncio|Тишина|Sessiz|静音|靜音
+Softness|Douceur|Morbidezza|柔らかさ|부드러움|Suavidade|Мягкость|Yumuşaklık|柔和度|柔和度
+Text size|Taille du texte|Dimensione del testo|文字サイズ|텍스트 크기|Tamanho do texto|Размер текста|Metin boyutu|文字大小|文字大小
+Backdrop|Fond|Sfondo|背景|배경|Fundo|Подложка|Arka plan|背板|背板
+Low shelf frequency|Fréquence du plateau grave|Frequenza shelf basso|ローシェルフ周波数|로우 셸프 주파수|Frequência do shelf grave|Частота НЧ-полки|Alçak raf frekansı|低架频率|低架頻率
+Low shelf gain|Gain du plateau grave|Guadagno shelf basso|ローシェルフゲイン|로우 셸프 게인|Ganho do shelf grave|Усиление НЧ-полки|Alçak raf kazancı|低架增益|低架增益
+Low mid frequency|Fréquence bas-médium|Frequenza medio-bassi|中低域の周波数|중저역 주파수|Frequência médio-grave|Частота нижней середины|Alt orta frekans|中低频频率|中低頻頻率
+Low mid gain|Gain bas-médium|Guadagno medio-bassi|中低域のゲイン|중저역 게인|Ganho médio-grave|Усиление нижней середины|Alt orta kazanç|中低频增益|中低頻增益
+Low mid width (Q)|Largeur bas-médium (Q)|Ampiezza medio-bassi (Q)|中低域の幅 (Q)|중저역 폭 (Q)|Largura médio-grave (Q)|Ширина нижней середины (Q)|Alt orta genişlik (Q)|中低频宽度 (Q)|中低頻寬度 (Q)
+High mid frequency|Fréquence haut-médium|Frequenza medio-alti|中高域の周波数|중고역 주파수|Frequência médio-aguda|Частота верхней середины|Üst orta frekans|中高频频率|中高頻頻率
+High mid gain|Gain haut-médium|Guadagno medio-alti|中高域のゲイン|중고역 게인|Ganho médio-agudo|Усиление верхней середины|Üst orta kazanç|中高频增益|中高頻增益
+High mid width (Q)|Largeur haut-médium (Q)|Ampiezza medio-alti (Q)|中高域の幅 (Q)|중고역 폭 (Q)|Largura médio-aguda (Q)|Ширина верхней середины (Q)|Üst orta genişlik (Q)|中高频宽度 (Q)|中高頻寬度 (Q)
+High shelf frequency|Fréquence du plateau aigu|Frequenza shelf alto|ハイシェルフ周波数|하이 셸프 주파수|Frequência do shelf agudo|Частота ВЧ-полки|Yüksek raf frekansı|高架频率|高架頻率
+High shelf gain|Gain du plateau aigu|Guadagno shelf alto|ハイシェルフゲイン|하이 셸프 게인|Ganho do shelf agudo|Усиление ВЧ-полки|Yüksek raf kazancı|高架增益|高架增益
+Ratio|Taux|Rapporto|レシオ|비율|Razão|Соотношение|Oran|比率|比率
+Attack|Attaque|Attacco|アタック|어택|Ataque|Атака|Atak|起音|起音
+Release|Relâchement|Rilascio|リリース|릴리스|Liberação|Восстановление|Bırakma|释音|釋音
+Knee|Coude|Ginocchio|ニー|니|Joelho|Колено|Diz|拐点|拐點
+Makeup gain|Gain de compensation|Guadagno di compensazione|メイクアップゲイン|메이크업 게인|Ganho de compensação|Компенсирующее усиление|Telafi kazancı|补偿增益|補償增益
+Input gain|Gain d'entrée|Guadagno in ingresso|入力ゲイン|입력 게인|Ganho de entrada|Входное усиление|Giriş kazancı|输入增益|輸入增益
+Ceiling|Plafond|Soglia massima|上限|최대치|Teto|Потолок|Tavan|上限|上限
+Range|Plage|Intervallo|レンジ|범위|Faixa|Диапазон|Aralık|范围|範圍
+Low crossover|Coupure basse|Crossover basso|低域クロスオーバー|저역 크로스오버|Crossover grave|Нижний разделитель|Alt geçiş|低分频点|低分頻點
+High crossover|Coupure haute|Crossover alto|高域クロスオーバー|고역 크로스오버|Crossover agudo|Верхний разделитель|Üst geçiş|高分频点|高分頻點
+Low band threshold|Seuil de la bande grave|Soglia banda bassa|低域のスレッショルド|저역 임계값|Limiar da banda grave|Порог нижней полосы|Alt bant eşiği|低频段阈值|低頻段臨界值
+Mid band threshold|Seuil de la bande médium|Soglia banda media|中域のスレッショルド|중역 임계값|Limiar da banda média|Порог средней полосы|Orta bant eşiği|中频段阈值|中頻段臨界值
+High band threshold|Seuil de la bande aiguë|Soglia banda alta|高域のスレッショルド|고역 임계값|Limiar da banda aguda|Порог верхней полосы|Üst bant eşiği|高频段阈值|高頻段臨界值
+Time|Temps|Tempo|時間|시간|Tempo|Время|Süre|时间|時間
+Feedback|Réinjection|Feedback|フィードバック|피드백|Realimentação|Обратная связь|Geri besleme|反馈|回授
+Wet level|Niveau traité|Livello effetto|ウェットレベル|웻 레벨|Nível processado|Уровень эффекта|Efekt seviyesi|湿声电平|濕聲電平
+Burn-in|Incrustation|Sovrimpressione|焼き込み|번인|Sobreposição|Вжигание|Yakma|烧录|燒錄
+Mix|Mixage|Mix|ミックス|믹스|Mixagem|Сведение|Miks|混音|混音
+Parametric EQ|Égaliseur paramétrique|EQ parametrico|パラメトリック EQ|파라메트릭 EQ|EQ paramétrico|Параметрический эквалайзер|Parametrik EQ|参数均衡器|參數等化器
+Compressor|Compresseur|Compressore|コンプレッサー|컴프레서|Compressor|Компрессор|Kompresör|压缩器|壓縮器
+Limiter|Limiteur|Limitatore|リミッター|리미터|Limitador|Лимитер|Sınırlayıcı|限幅器|限幅器
+Gate|Gate|Gate|ゲート|게이트|Gate|Гейт|Kapı|门限|門限
+Multiband Compressor|Compresseur multibande|Compressore multibanda|マルチバンドコンプレッサー|멀티밴드 컴프레서|Compressor multibanda|Многополосный компрессор|Çok bantlı kompresör|多段压缩器|多段壓縮器
+Delay|Délai|Delay|ディレイ|딜레이|Delay|Задержка|Gecikme|延迟|延遲
+Drop Shadow|Ombre portée|Ombra esterna|ドロップシャドウ|그림자|Sombra projetada|Тень|Gölge|投影|投影
+Timecode|Timecode|Timecode|タイムコード|타임코드|Timecode|Таймкод|Zaman kodu|时间码|時間碼
+Clip Name|Nom du clip|Nome della clip|クリップ名|클립 이름|Nome do clipe|Имя клипа|Klip adı|片段名称|片段名稱
+Text Burn-in|Texte incrusté|Testo in sovrimpressione|テキストの焼き込み|텍스트 번인|Texto sobreposto|Вжигание текста|Metin yakma|文字烧录|文字燒錄
+Text to burn in|Texte à incruster|Testo da sovrimprimere|焼き込むテキスト|번인할 텍스트|Texto a sobrepor|Текст для вжигания|Yakılacak metin|要烧录的文字|要燒錄的文字`;
 export const PHRASES: Record<string, Record<string, string>> = Object.fromEntries(codes.map(c => [c, {}]));
 for (const row of rows.split("\n")) {
   const [source, ...values] = row.split("|");

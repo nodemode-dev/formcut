@@ -143,14 +143,14 @@ export interface Clip {
   sourceIn?: number;
   speedCurve?: Array<{ t: number; speed: number }>;
   // enabled: false switches an effect off without losing its settings; absent means on.
-  effects?: Array<{ id: string; amount: number; params?: Record<string, number>; enabled?: boolean }>;
+  effects?: Array<{ id: string; amount: number; params?: Record<string, number>; enabled?: boolean; text?: string }>;
   lutId?: string;
   shaderId?: string;
   expressions?: Partial<Record<KeyframeProp, string>>;
   cutout?: { model: string; threshold: number; feather: number; strokes: Array<{ mode: "keep" | "erase"; radius: number; points: number[][]; region?: number[][]; t?: number }>; point?: { x: number; y: number; t?: number }; box?: { x0: number; y0: number; x1: number; y1: number; t?: number } };
   volume?: number;
   pan?: number;
-  audioEffects?: Array<{ id: string; amount: number; enabled?: boolean }>;
+  audioEffects?: Array<{ id: string; amount: number; enabled?: boolean; params?: Record<string, number> }>;
 
   fadeIn?: number;
   fadeOut?: number;

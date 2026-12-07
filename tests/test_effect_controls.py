@@ -10,10 +10,13 @@ transition thumbnails render without a renderer instance.
 import numpy as np
 import pytest
 from app import effect_packages, pixel_effects
-from app.catalogue import EFFECT_DEFAULTS, VIDEO_EFFECTS, catalogue, clamp_params, declare
+from app.catalogue import EFFECT_DEFAULTS, LAYER_EFFECTS, VIDEO_EFFECTS, catalogue, clamp_params, declare
 from app.effect_previews import render
 
-CONTROLLED = [(effect, d) for effect in VIDEO_EFFECTS for d in declare(EFFECT_DEFAULTS.get(effect, {}), effect)]
+# The layer effects (2.29.0) act on alpha or are drawn by the renderer, not by process() on colour alone.
+CONTROLLED = [
+    (effect, d) for effect in VIDEO_EFFECTS if effect not in LAYER_EFFECTS for d in declare(EFFECT_DEFAULTS.get(effect, {}), effect)
+]
 
 
 def _frame():

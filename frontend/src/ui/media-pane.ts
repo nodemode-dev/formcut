@@ -44,8 +44,8 @@ const TABS: Array<[string, string]> = [
   ["Extensions", "tab.extensions"],
 ];
 const EFFECT_GROUPS: Array<[string, string[]]> = [
-  ["Video effects", ["Blur", "Stylize", "Distort", "Texture", "Looks", "Packages", "Mask", "Cutout"]],
-  ["Audio effects", ["Voice", "Tone", "Space", "Clean"]],
+  ["Video effects", ["Blur", "Stylize", "Distort", "Texture", "Layer", "Burn-in", "Looks", "Packages", "Mask", "Cutout"]],
+  ["Audio effects", ["Mix", "Voice", "Tone", "Space", "Clean"]],
 ];
 const FILTER_GROUPS = ["Adjust", "Film", "Warm", "Cool", "Split"];
 // Every mask shape the renderer draws, except the pen path, which is drawn by hand.
@@ -366,14 +366,13 @@ export function buildMediaPane(bin: MediaBin, engine: ProjectEngine): HTMLElemen
       for (const entry of data.audio) catalogueNames.set(`audio:${entry.id}`, entry);
       previewVersion = data.previewVersion ?? "";
       const grouped = (entry: CatalogueEntry) => entry.group !== undefined && entry.group !== "Other";
-      const glyph = `<div class="effect-thumb has-glyph">${icon("speaker")}</div>`;
       fxGrid.insertAdjacentHTML(
         "beforeend",
         [
           ...data.video.filter(grouped).map((v) => fxCard(v.category === "Color" ? "filter" : "effect", "video", v.group!, v.id, v.names?.[locale] ?? text(v.name), thumb("effect", v.id))),
           ...MASKS.map(([shape, label]) => fxCard("effect", "mask", "Mask", shape, label, thumb("mask", shape))),
           ...[...cutoutPresets.values()].map((preset) => fxCard("effect", "cutout", "Cutout", preset.id, presetLabel(preset.name), thumb("cutout", preset.id))),
-          ...data.audio.filter(grouped).map((a) => fxCard("effect", "audio", a.group!, a.id, text(a.name), glyph)),
+          ...data.audio.filter(grouped).map((a) => fxCard("effect", "audio", a.group!, a.id, text(a.name), thumb("audio", a.id))),
         ].join(""),
       );
       transGrid.insertAdjacentHTML(
@@ -415,12 +414,11 @@ export function buildMediaPane(bin: MediaBin, engine: ProjectEngine): HTMLElemen
     type Listed = { id: string; name: string; group?: string; names?: Record<string, string> };
     const data = (await res.json()) as { video: Listed[]; audio: Listed[] };
     for (const card of fxGrid.querySelectorAll('.fx-card[data-cat="Packages"]')) card.remove();
-    const glyph = `<div class="effect-thumb has-glyph">${icon("speaker")}</div>`;
     fxGrid.insertAdjacentHTML(
       "beforeend",
       [
         ...data.video.filter((v) => v.group === "Packages").map((v) => fxCard("effect", "video", "Packages", v.id, v.names?.[locale] ?? text(v.name), thumb("effect", v.id))),
-        ...data.audio.filter((a) => a.group === "Packages").map((a) => fxCard("effect", "audio", "Packages", a.id, a.names?.[locale] ?? text(a.name), glyph)),
+        ...data.audio.filter((a) => a.group === "Packages").map((a) => fxCard("effect", "audio", "Packages", a.id, a.names?.[locale] ?? text(a.name), thumb("audio", a.id))),
       ].join(""),
     );
     markPackages();

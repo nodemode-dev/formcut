@@ -1110,6 +1110,11 @@ input[type="range"], input[type="checkbox"], input[type="radio"], input[type="co
 .mixer-loudness { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; color: var(--ink-faint); font: 11px/1.4 var(--font-mono); font-variant-numeric: tabular-nums; }
 .mixer-strips { flex: 1 1 auto; min-height: 0; display: flex; gap: var(--sp-1); overflow: auto; }
 .mixer-strip { min-height: max-content; }
+.mixer-editor { flex: none; max-height: 40%; overflow: auto; padding: var(--sp-1) var(--sp-2); border: 1px solid var(--edge); border-radius: var(--radius-s); background: var(--inset); }
+.mixer-editor-head { display: flex; align-items: center; gap: var(--sp-2); }
+.mixer-editor-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink); font-size: 12px; }
+.mixer-editor-head .iconbtn { width: 22px; height: 22px; }
+.fx-text { width: 100%; min-width: 0; grid-column: 1 / -1; }
 .mixer-strip > :not(.mixer-body) { flex: none; }
 .mixer-strip {
   flex: none; width: 96px; display: flex; flex-direction: column; align-items: stretch; gap: var(--sp-1);
@@ -1119,7 +1124,7 @@ input[type="range"], input[type="checkbox"], input[type="radio"], input[type="co
 .mixer-name { height: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-soft); font-size: 11px; }
 .mixer-inserts { display: flex; flex-direction: column; gap: 2px; min-height: 18px; }
 .mixer-insert { height: 18px; padding: 0 var(--sp-1); border-radius: var(--radius-sm); background: var(--raise-edge); color: var(--ink); font-size: 10px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.mixer-insert:hover { text-decoration: line-through; }
+.mixer-insert:hover { color: var(--cue); }
 .mixer-add, .mixer-output { width: 100%; min-width: 0; }
 .mixer-sends { display: flex; flex-direction: column; gap: 2px; }
 .mixer-send { display: flex; flex-direction: column; color: var(--ink-faint); font-size: 10px; }

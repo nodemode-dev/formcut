@@ -4,7 +4,97 @@ import math
 import cv2
 import numpy as np
 
-from .catalogue import EFFECT_DEFAULTS, GRADES, VIDEO_EFFECTS, clamp_params
+from .catalogue import ALPHA_EFFECTS, BURN_INS, CANVAS_EFFECTS, EFFECT_DEFAULTS, GRADES, VIDEO_EFFECTS, clamp_params
+
+
+def crop_edges(rgba: np.ndarray, params: dict, amount: float) -> None:
+    """2.29.0: the layer's edges cleared to transparent in place, each by its share of the width or height, softened
+    over the feather (a share of the height)."""
+    h, w = rgba.shape[:2]
+    feather = float(params.get("feather", 0)) / 100 * h
+    y, x, _, _ = _grid(h, w)
+
+    def ramp(distance: np.ndarray) -> np.ndarray:
+        return np.clip(distance / feather, 0, 1) if feather > 0 else (distance >= 0).astype(np.float32)
+
+    keep = np.ones((h, w), np.float32)
+    keep *= ramp(x[0:1, :] + 0.5 - float(params.get("left", 0)) / 100 * w)
+    keep *= ramp(w - float(params.get("right", 0)) / 100 * w - (x[0:1, :] + 0.5))
+    keep *= ramp(y[:, 0:1] + 0.5 - float(params.get("top", 0)) / 100 * h)
+    keep *= ramp(h - float(params.get("bottom", 0)) / 100 * h - (y[:, 0:1] + 0.5))
+    rgba[:, :, 3] *= 1 - amount * (1 - keep)
+
+
+def _burn_font(text: str, size: int, mono: bool):
+    from PIL import ImageFont
+
+    from .fonts import title_font
+
+    if mono:
+        try:
+            return ImageFont.truetype("DejaVuSansMono-Bold.ttf", size)
+        except OSError:
+            pass
+    return title_font({"content": text, "bold": True}, size)
+
+
+def burn_in(rgba: np.ndarray, text: str, params: dict, amount: float, mono: bool = False) -> None:
+    """2.29.0: a line of text burnt into the layer in place, white on an optional dark box, centred on x, y (shares
+    of the layer) at a height that is a share of the layer's."""
+    if not text.strip():
+        return
+    from PIL import Image, ImageDraw
+
+    h, w = rgba.shape[:2]
+    size = max(6, round(float(params.get("textSize", 5)) / 100 * h))
+    font = _burn_font(text, size, mono)
+    left, top, right, bottom = ImageDraw.Draw(Image.new("L", (1, 1))).textbbox((0, 0), text, font=font)
+    pad = max(2, round(size * 0.25))
+    box_w, box_h = right - left + 2 * pad, bottom - top + 2 * pad
+    x0 = round(float(params.get("x", 0.5)) * w - box_w / 2)
+    y0 = round(float(params.get("y", 0.5)) * h - box_h / 2)
+    x0, y0 = max(0, min(w - box_w, x0)), max(0, min(h - box_h, y0))
+    letters = Image.new("L", (w, h))
+    ImageDraw.Draw(letters).text((x0 + pad - left, y0 + pad - top), text, font=font, fill=255)
+    ink = np.asarray(letters, np.float32)[:, :, None] / 255 * amount
+    backdrop = float(params.get("backdrop", 0)) * amount
+    if backdrop > 0:
+        box = np.zeros((h, w, 1), np.float32)
+        box[max(0, y0) : max(0, y0 + box_h), max(0, x0) : max(0, x0 + box_w)] = backdrop
+        _over(rgba, np.zeros(3, np.float32), box)
+    _over(rgba, np.ones(3, np.float32), ink)
+
+
+def _over(rgba: np.ndarray, colour: np.ndarray, cover: np.ndarray) -> None:
+    """A flat colour at the given coverage over straight-alpha RGBA, in place."""
+    alpha = rgba[:, :, 3:4]
+    out_alpha = cover + alpha * (1 - cover)
+    rgb = (colour * cover + rgba[:, :, :3] * alpha * (1 - cover)) / np.maximum(out_alpha, 1e-6)
+    rgba[:, :, :3] = np.where(out_alpha > 0, rgb, rgba[:, :, :3])
+    rgba[:, :, 3:4] = out_alpha
+
+
+def drop_shadow(layer: np.ndarray, params: dict, amount: float) -> np.ndarray:
+    """2.29.0: a placed layer (frame-sized, straight alpha) with its shadow beneath it, offset by the distance at the
+    angle and softened, both shares of the frame's height; the shadow is black at the opacity times the amount."""
+    h, w = layer.shape[:2]
+    top = 65535.0 if layer.dtype == np.uint16 else 255.0
+    alpha = layer[:, :, 3].astype(np.float32) / top
+    # the direction the shadow falls, clockwise from straight up: 135 is down and to the right
+    angle = math.radians(float(params.get("angle", 135)))
+    distance = float(params.get("distance", 2)) / 100 * h
+    dx, dy = math.sin(angle) * distance, -math.cos(angle) * distance
+    shadow = cv2.warpAffine(alpha, np.float32([[1, 0, dx], [0, 1, dy]]), (w, h), flags=cv2.INTER_LINEAR)
+    sigma = float(params.get("softness", 1.5)) / 100 * h
+    if sigma > 0.3:
+        shadow = cv2.GaussianBlur(shadow, (0, 0), sigma)
+    shadow *= float(params.get("opacity", 0.6)) * amount
+    out_alpha = alpha + shadow * (1 - alpha)
+    rgb = layer[:, :, :3].astype(np.float32) * (alpha / np.maximum(out_alpha, 1e-6))[:, :, None]
+    out = np.empty_like(layer)
+    out[:, :, :3] = np.round(np.clip(rgb, 0, top)).astype(layer.dtype)
+    out[:, :, 3] = np.round(np.clip(out_alpha, 0, 1) * top).astype(layer.dtype)
+    return out
 
 
 def grade(rgb: np.ndarray, params: dict) -> np.ndarray:
@@ -737,6 +827,16 @@ def apply_effects(image: np.ndarray, effects: list[dict], local: float) -> np.nd
         result = image.astype(np.float32) / scale
     for entry in effects:
         amount = max(0.0, min(1.0, float(entry.get("amount", 1))))
+        if entry["id"] in CANVAS_EFFECTS:
+            continue  # cast in the frame by the renderer, where it has room beyond the layer's edges
+        if entry["id"] in ALPHA_EFFECTS or entry["id"] in BURN_INS:
+            if amount > 0 and result.shape[2] == 4:
+                settings = clamp_params({**EFFECT_DEFAULTS[entry["id"]], **(entry.get("params") or {})})
+                if entry["id"] in ALPHA_EFFECTS:
+                    crop_edges(result, settings, amount)
+                else:
+                    burn_in(result, str(entry.get("burn") or entry.get("text") or ""), settings, amount, entry["id"] == "timecode")
+            continue
         if entry["id"] not in GRADES and entry["id"] not in VIDEO_EFFECTS:
             # A stack package is formcut's own steps: each runs as it would on
             # its own, blended by its strength times the clip's. A shader

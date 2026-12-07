@@ -61,7 +61,9 @@ export function buildCreatorPanel(engine: ProjectEngine): HTMLElement {
   const points = root.querySelector<HTMLElement>(".speed-points")!;
   const pointRows: HTMLElement[] = [];
   const stacks = new Map<string, HTMLElement[]>();
-  let catalog: { video: Array<{ id: string; name: string; parameters?: Record<string, number>; declarations?: ParamDeclaration[] }>; audio: Array<{ id: string; name: string }> } = { video: [], audio: [] };
+  let catalog: { video: Array<{ id: string; name: string; parameters?: Record<string, number>; declarations?: ParamDeclaration[] }>; audio: Array<{ id: string; name: string; declarations?: ParamDeclaration[] }> } = { video: [], audio: [] };
+  // An audio parameter re-renders the sound, so a drag is sent once it rests rather than at every step.
+  const audioTimers = new Map<string, number>();
   const choosePage = () => {
     for (const page of root.querySelectorAll<HTMLElement>("[data-group]")) page.hidden = page.dataset.group !== query<HTMLSelectElement>("page").value;
   };
@@ -104,6 +106,39 @@ export function buildCreatorPanel(engine: ProjectEngine): HTMLElement {
       }
       rows[index].classList.toggle("is-off", !on);
       setValue(rows[index].querySelector("input")!, String(entry.amount));
+      if (kind === "effects") {
+        // The text a Text burn-in writes; made once for the row and kept, hidden for every other effect.
+        let words = rows[index].querySelector<HTMLInputElement>(".fx-text");
+        if (!words) {
+          words = document.createElement("input");
+          words.type = "text";
+          words.className = "fx-text";
+          words.maxLength = 200;
+          words.placeholder = phrase("Text to burn in");
+          words.setAttribute("aria-label", phrase("Text to burn in"));
+          words.addEventListener("change", () => void safe(() => {
+            const next = structuredClone(selected()?.effects ?? []);
+            if (!next[index]) return;
+            next[index].text = words!.value;
+            patch({ effects: next });
+          }));
+          rows[index].querySelector(".fx-title")!.after(words);
+        }
+        const wanted = entry.id !== "text-burn";
+        if (words.hidden !== wanted) words.hidden = wanted;
+        setValue(words, (entry as { text?: string }).text ?? "");
+      }
+      if (kind === "audioEffects") effectParameters(rows[index], entry, catalog.audio.find((e) => e.id === entry.id)?.declarations ?? [], (name, value) => {
+        const key = `${index}:${name}`;
+        window.clearTimeout(audioTimers.get(key));
+        audioTimers.set(key, window.setTimeout(() => void safe(() => {
+          const clip = selected();
+          const next = structuredClone(clip?.audioEffects ?? []);
+          if (!clip || !next[index]) return;
+          next[index].params = { ...next[index].params, [name]: value };
+          patch({ audioEffects: next });
+        }), 250));
+      });
       if (kind === "effects") effectParameters(rows[index], entry, catalog.video.find(e => e.id === entry.id)?.declarations ?? [], (name, value) => void safe(() => {
         const clip = selected();
         if (!clip) return;

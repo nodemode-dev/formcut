@@ -2,6 +2,13 @@
 
 Reasoning behind interface changes, newest first.
 
+## 2.29.0 · audio effect settings, insert settings in the mixer, text burn-in, audio cards (`ui/creator-panel.ts`; `ui/mixer-pane.ts` the insert editor; `ui/media-pane.ts` the Layer, Burn-in and Mix groups, audio cards; `ui/category-icons.ts`; `engine/types.ts`; `styles/app.css`; `i18n/*`)
+
+- **One control row for both.** The audio stack now passes its catalogue declarations to `effectParameters`, the same rows the video stack has, without keying (audio parameters are not keyed yet). An audio change re-renders the sound, so a drag is committed 250 ms after it rests rather than at every step.
+- **Insert settings above the strips.** A strip is 96 px wide, too narrow for a slider row, so a click on an insert chip opens one editor above the strips with the effect's settings and Remove insert; a second click, the cross, or the insert going away closes it. The editor is made once and its rows patched; it opens and closes only on a click.
+- **Text burn-in's text** is an input made once per effect row and hidden unless the row's effect is `text-burn`, so rows never rebuild when the effect in them changes.
+- **Cards.** Audio cards use the engine's `/api/catalogue/preview/audio/{id}` image in place of the speaker glyph, in the same reserved thumbnail box, so nothing moves when they arrive.
+
 ## 2.28.0 · the mixer panel, buses and a master, strip effects, a live master meter (`engine/mixer.ts` new, `ui/mixer-pane.ts` new; `engine/types.ts` `Track.gain`, `pan`, `inserts`, `sends`, `output`, `Timeline.buses`, `master`; `engine/creator-commands.ts` `mixer.set`, `bus.add`, `bus.remove`; `engine/audio-playback.ts` `level`, `audioSignature`; `ui/panels.ts`; `ui/workspace-layout.ts`; `ui/workspaces.ts`; `styles/app.css`)
 
 - **One mix.** Playback already plays the engine's own mix (`/api/render/audio`), so the panel only edits the document: every strip setting goes through `mixer.set` and `audioSignature` carries the track fields, the buses and the master, so a change re-renders the preview's sound the same way a clip edit does. Nothing is mixed twice in the browser.

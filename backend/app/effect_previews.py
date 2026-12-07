@@ -7,7 +7,7 @@ from fastapi import APIRouter, HTTPException
 from fastapi.responses import Response
 from PIL import Image, ImageOps
 
-from .catalogue import GRADES, PREVIEW_VERSION, TRANSITIONS, VIDEO_EFFECTS
+from .catalogue import AUDIO_CHAINS, GRADES, PREVIEW_VERSION, TRANSITIONS, VIDEO_EFFECTS
 from .demo import demo_dir
 from .paths import DATA_DIR
 from .pixel_effects import apply_effects
@@ -16,6 +16,50 @@ from .renderer import FrameRenderer
 router = APIRouter(prefix="/api/catalogue/preview", tags=["catalogue"])
 CACHE = DATA_DIR / "catalogue-previews"
 WIDTH, HEIGHT = 192, 144
+
+
+LAYER_CARDS = {
+    "drop-shadow": {"params": {"distance": 4, "softness": 2.5, "opacity": 0.8}},
+    "crop-edges": {"params": {"left": 14, "top": 10, "right": 14, "bottom": 10, "feather": 2}},
+    "timecode": {"burn": "00:00:12:08", "params": {"textSize": 11}},
+    "clip-name": {"burn": "Interview A", "params": {"textSize": 11}},
+    "text-burn": {"text": "DRAFT", "params": {"textSize": 16, "backdrop": 0.4}},
+}
+
+
+# An EQ is flat at its defaults; its card shows it cutting the hum and lifting the burst.
+AUDIO_CARDS = {"parametric-eq": {"params": {"lowGain": -18, "mid2Freq": 2200, "mid2Gain": 12}}}
+
+
+def audio_card(item: str) -> np.ndarray:
+    """An audio effect's card: a test signal before (faint) and after (bright) the effect, drawn as two waveforms,
+    the after rendered by the engine's own chain."""
+    from .audio_render import RATE
+    from .audio_render import apply_effects as apply_audio
+
+    seconds = 1.5
+    t = np.arange(int(RATE * seconds)) / RATE
+    # a plucked note, a quieter burst and a low hum: each kind of processor changes some of it
+    pluck = np.sin(2 * np.pi * 330 * t) * np.exp(-t * 3) * 0.5
+    burst = np.where((t > 0.8) & (t < 1.1), np.sin(2 * np.pi * 2200 * t) * 0.12, 0)
+    hum = np.sin(2 * np.pi * 60 * t) * 0.05
+    dry = np.stack([pluck + burst + hum] * 2, 1).astype(np.float32)
+    wet = apply_audio(dry.copy(), [{"id": item, "amount": 1, **AUDIO_CARDS.get(item, {})}])[: len(dry)]
+    card = np.zeros((HEIGHT, WIDTH, 4), np.uint8)
+    card[:, :, :3] = 28
+    card[:, :, 3] = 255
+
+    def trace(signal: np.ndarray, shade: tuple[int, int, int]) -> None:
+        mono = np.abs(signal.mean(axis=1))
+        columns = np.array_split(mono, WIDTH)
+        middle = HEIGHT // 2
+        for x, column in enumerate(columns):
+            reach = int(min(1.0, (float(column.max()) if len(column) else 0.0) / 0.7) * (HEIGHT // 2 - 8))
+            card[middle - reach : middle + reach + 1, x, :3] = shade
+
+    trace(dry, (70, 74, 82))
+    trace(wet, (226, 230, 236))
+    return card
 
 
 def _masks() -> tuple[str, ...]:
@@ -34,6 +78,13 @@ def _is_stack(item: str) -> bool:
 
     entry = find(item)
     return bool(entry and entry["kind"] == "video" and entry["backend"]["type"] == "stack")
+
+
+def _is_audio_package(item: str) -> bool:
+    from .effect_packages import find
+
+    entry = find(item)
+    return bool(entry and entry["kind"] == "audio")
 
 
 def known(kind: str, item: str) -> bool:
@@ -55,6 +106,7 @@ def known(kind: str, item: str) -> bool:
         return item in IDS
     return (
         (kind == "effect" and (item in GRADES or item in VIDEO_EFFECTS or _is_stack(item)))
+        or (kind == "audio" and (item in AUDIO_CHAINS or _is_audio_package(item)))
         or (kind == "transition" and item in TRANSITIONS)
         or (kind == "mask" and item in MASKS)
         or (kind == "source" and item == "cutout")
@@ -224,7 +276,24 @@ def render(kind: str, item: str) -> np.ndarray:
     image = base_image()
     dark = np.zeros_like(image)
     dark[:, :, :3] = 28
+    if kind == "audio":
+        return audio_card(item)
     if kind == "effect":
+        if item in LAYER_CARDS:
+            # The layer effects shown on the picture they act on: shrunk for the shadow to fall, cropped in, or
+            # with a sample of what a burn-in writes, through the same functions the renderer calls.
+            entry = {"id": item, "amount": 1, **LAYER_CARDS[item]}
+            if item == "drop-shadow":
+                from .renderer import cast_shadows
+
+                small = np.zeros_like(image)
+                inset = cv2.resize(image, (WIDTH * 3 // 5, HEIGHT * 3 // 5), interpolation=cv2.INTER_AREA)
+                y0, x0 = HEIGHT // 6, WIDTH // 6
+                small[y0 : y0 + inset.shape[0], x0 : x0 + inset.shape[1]] = inset
+                light = np.zeros_like(image)
+                light[:, :, :3] = 150
+                return over(cast_shadows(small, [entry]), light)
+            return over(apply_effects(image, [entry], 0.5), dark)
         return over(apply_effects(image, [{"id": item, "amount": 1}], 0.5), dark)
     if kind == "mask":
         # The renderer's own shape, so the card shows the mask it applies.

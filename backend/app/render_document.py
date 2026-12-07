@@ -127,6 +127,19 @@ def _check_strip(strip: dict, where: str) -> None:
             amount = entry.get("amount", 1)
             if not isinstance(amount, (int, float)) or not 0 <= amount <= 1:
                 raise ValueError(f"{where} insert amount is from 0 to 1")
+            params = entry.get("params")
+            if params is not None:
+                from .catalogue import AUDIO_PARAM_SPECS
+
+                declared = AUDIO_PARAM_SPECS.get(entry["id"], {})
+                if not isinstance(params, dict):
+                    raise ValueError(f"{where} insert params are an object")
+                for key, value in params.items():
+                    spec = declared.get(key)
+                    if spec is None:
+                        raise ValueError(f"{where} insert {entry['id']} has no setting {key}")
+                    if not isinstance(value, (int, float)) or isinstance(value, bool) or not spec["min"] <= value <= spec["max"]:
+                        raise ValueError(f"{where} insert {entry['id']} {key} is from {spec['min']} to {spec['max']}")
 
 
 def check_mixer(timeline: dict) -> None:

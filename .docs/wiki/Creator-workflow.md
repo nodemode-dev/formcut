@@ -103,6 +103,17 @@ and the master's loudness and true peak; the bar on the master moves while the
 sequence plays. A sequence with nothing set in its mixer sounds exactly as it
 did before.
 
+Effects with real controls (2.29.0). The effects browser has an Audio Mix
+group: Parametric EQ, Compressor, Limiter, Gate, Multiband Compressor and Delay,
+each with its own settings in the inspector's Audio group (frequency, gain and
+width for the EQ bands; threshold, ratio, attack and release for the
+dynamics). Every audio card now shows a test sound before and after the effect.
+In a mixer strip, click an effect's chip to open its settings above the strips,
+where Remove insert takes it off. The video side gains a Layer group, Drop
+Shadow (cast beyond the clip's edges, so a scaled-down picture shows it) and
+Crop (each edge and a soft edge), and a Burn-in group: Timecode, Clip Name and
+Text Burn-in, whose text is typed in its row of the Effects group.
+
 Project files and linked media. File > Save as project file writes the project to a `.fmc` file wherever you
 choose (for instance `~/Documents/Client/Launch.fmc`); from then on every save, the autosave included, writes that file
 too. File > Open project file reads one back. Import, on the computer formcut runs on, opens the system's own dialog
