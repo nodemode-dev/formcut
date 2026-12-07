@@ -16,7 +16,17 @@ import pytest
 
 ROOT = Path(__file__).resolve().parent.parent
 TRACKED = subprocess.run(["git", "ls-files"], cwd=ROOT, capture_output=True, text=True, check=True).stdout.split()
-MANIFESTS = sorted(path for path in TRACKED if path.endswith("Cargo.toml"))
+
+
+# A workspace member (backend/native/plughost, 2.31.0) builds with its workspace root's profiles, which cargo uses
+# in place of any of its own, so the root is where the setting is checked.
+def _member(manifest: str) -> bool:
+    root = (ROOT / manifest).parent.parent / "Cargo.toml"
+    members = tomllib.loads(root.read_text(encoding="utf-8")).get("workspace", {}).get("members", []) if root.is_file() else []
+    return (ROOT / manifest).parent.name in members
+
+
+MANIFESTS = sorted(path for path in TRACKED if path.endswith("Cargo.toml") and not _member(path))
 
 
 def test_every_cargo_project_is_covered():
