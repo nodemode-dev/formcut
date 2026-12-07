@@ -1633,7 +1633,17 @@ Duplicate timeline|Dupliquer la timeline|Duplica timeline|タイムラインを�
 Nest|Imbriquer|Annida|ネスト|중첩|Aninhar|Вложить|İç içe al|嵌套|巢狀
 Make the selected clips a sequence of their own, played by one clip|Faire des clips sélectionnés une séquence à part, lue par un seul clip|Rendi i clip selezionati una sequenza a sé, riprodotta da un solo clip|選択したクリップを独立したシーケンスにし、1 つのクリップで再生します|선택한 클립을 하나의 클립이 재생하는 별도 시퀀스로 만듭니다|Transformar os clipes selecionados em uma sequência própria, reproduzida por um único clipe|Сделать выбранные клипы отдельной последовательностью, которую воспроизводит один клип|Seçili klipleri tek bir klibin oynattığı ayrı bir sekans yap|将所选片段做成一个独立序列，由一个片段播放|將所選片段做成一個獨立序列，由一個片段播放
 Sequence folder|Dossier de séquences|Cartella sequenze|シーケンスフォルダー|시퀀스 폴더|Pasta de sequências|Папка последовательностей|Sekans klasörü|序列文件夹|序列資料夾
-Sequence folder saved|Dossier de séquences enregistré|Cartella sequenze salvata|シーケンスフォルダーを保存しました|시퀀스 폴더를 저장했습니다|Pasta de sequências salva|Папка последовательностей сохранена|Sekans klasörü kaydedildi|序列文件夹已保存|序列資料夾已儲存`;
+Sequence folder saved|Dossier de séquences enregistré|Cartella sequenze salvata|シーケンスフォルダーを保存しました|시퀀스 폴더를 저장했습니다|Pasta de sequências salva|Папка последовательностей сохранена|Sekans klasörü kaydedildi|序列文件夹已保存|序列資料夾已儲存
+floating|flottant|mobile|フローティング|플로팅|flutuante|плавающая|yüzen|浮动|浮動
+Dock|Ancrer|Aggancia|ドッキング|도킹|Encaixar|Закрепить|Yerleştir|停靠|停駐
+Workspaces|Espaces de travail|Aree di lavoro|ワークスペース|작업 공간|Espaços de trabalho|Рабочие области|Çalışma alanları|工作区|工作區
+Workspace name|Nom de l'espace de travail|Nome dell'area di lavoro|ワークスペース名|작업 공간 이름|Nome do espaço de trabalho|Название рабочей области|Çalışma alanı adı|工作区名称|工作區名稱
+Save|Enregistrer|Salva|保存|저장|Salvar|Сохранить|Kaydet|保存|儲存
+Delete workspace|Supprimer l'espace de travail|Elimina area di lavoro|ワークスペースを削除|작업 공간 삭제|Excluir espaço de trabalho|Удалить рабочую область|Çalışma alanını sil|删除工作区|刪除工作區
+Editing|Montage|Montaggio|編集|편집|Edição|Монтаж|Kurgu|剪辑|剪輯
+Graphics|Graphismes|Grafica|グラフィック|그래픽|Gráficos|Графика|Grafikler|图形|圖形
+Sound to|Son vers|Audio su|音声の配置先|소리 보낼 곳|Som para|Звук на|Ses hedefi|声音放到|聲音放到
+With the picture|Avec l'image|Con l'immagine|映像と一緒|영상과 함께|Com a imagem|Вместе с изображением|Görüntüyle birlikte|随画面|隨畫面`;
 export const PHRASES: Record<string, Record<string, string>> = Object.fromEntries(codes.map(c => [c, {}]));
 for (const row of rows.split("\n")) {
   const [source, ...values] = row.split("|");

@@ -1993,5 +1993,19 @@
   "seq.nest": "تودرتو کردن",
   "seq.nest.tip": "کلیپ‌های انتخاب‌شده را به سکانسی جداگانه تبدیل کن که یک کلیپ آن را پخش می‌کند",
   "phrase:Sequence folder": "پوشه سکانس",
-  "phrase:Sequence folder saved": "پوشه سکانس ذخیره شد"
+  "phrase:Sequence folder saved": "پوشه سکانس ذخیره شد",
+  "layout.pane.scopes": "سنجه‌ها",
+  "layout.slot.float": "شناور",
+  "layout.dock": "چسباندن",
+  "ws.title": "فضاهای کار",
+  "ws.name": "نام فضای کار",
+  "ws.save": "ذخیره",
+  "ws.delete": "حذف فضای کار",
+  "ws.edit": "تدوین",
+  "ws.color": "رنگ",
+  "ws.audio": "صدا",
+  "ws.graphics": "گرافیک",
+  "ws.effects": "جلوه‌ها",
+  "pro.soundto": "صدا به",
+  "pro.withpicture": "همراه تصویر"
 }
