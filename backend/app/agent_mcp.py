@@ -43,7 +43,7 @@ import threading
 import types
 import uuid
 from collections.abc import Mapping
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 
 import httpx
 from mcp.server.mcpserver import Image, MCPServer
@@ -674,6 +674,52 @@ def formcut_add_clip(
         f"added {name} as clip {clip['id']} to track {track} at {start} s for {duration} s\n"
         f"project {project_id} is now revision {edited.get('revision')}, duration "
         f"{round(edited.get('duration') or 0, 2)} s"
+    )
+
+
+@mcp.tool(
+    name="formcut_place",
+    description=(
+        "A three-point edit from the source monitor: put a range of a media item on the open sequence at a time, "
+        "as an insert (every unlocked track makes room, so what follows moves later) or an overwrite (the range "
+        "on the target track is replaced). Give the picture's track, and optionally sound_track, an audio track "
+        "that takes the sound as a linked clip while the picture plays silent. Use formcut_tracks to pick the "
+        "tracks. Returns the new clip ids and the revision the next edit must carry."
+    ),
+    annotations={"readOnlyHint": False, "destructiveHint": True, "openWorldHint": False},
+)
+def formcut_place(
+    project_id: Annotated[str, Field(description="Project id")],
+    revision: Annotated[int, Field(ge=0, description="Revision last seen for this project")],
+    media_id: Annotated[str, Field(description="Media id from formcut_import_media or formcut_list_media")],
+    at: Annotated[float, Field(ge=0, description="Where the edit lands on the sequence, in seconds")],
+    duration: Annotated[float, Field(gt=0, description="How much of the source to use, in seconds")],
+    source_in: Annotated[float, Field(ge=0, description="Where the range starts inside the source, in seconds")] = 0.0,
+    mode: Annotated[Literal["insert", "overwrite"], Field(description="insert makes room; overwrite replaces")] = "overwrite",
+    track: Annotated[int, Field(ge=0, le=127, description="Track index for the picture, or for the sound of an audio file")] = 0,
+    sound_track: Annotated[
+        int,
+        Field(ge=-1, le=127, description="An audio track for a video's sound, linked to the picture; -1 keeps the sound in the picture"),
+    ] = -1,
+) -> str:
+    ok, media = _rpc("media.list")
+    kind, name = "video", media_id
+    if ok and isinstance(media, list):
+        found = next((item for item in media if item.get("id") == media_id), None)
+        if found is None:
+            return f"No media with id {media_id}. Run formcut_list_media to see what the library holds."
+        kind, name = found.get("kind", "video"), found.get("name", media_id)
+    clip = {"kind": kind, "label": name, "mediaId": media_id, "start": at, "duration": duration, "sourceIn": source_in}
+    command: dict[str, Any] = {"op": f"edit.{mode}", "track": track, "clip": clip}
+    if sound_track >= 0 and kind == "video":
+        command["sound"] = {"track": sound_track}
+    ok, edited = _rpc("project.edit", {"id": project_id, "revision": revision, "commands": [command]})
+    if not ok:
+        return f"{edited}\nIf the revision was stale, call formcut_get_project to read the current one and retry."
+    return (
+        f"{mode} of {name} at {at} s for {duration} s on track {track}"
+        + (f", its sound on track {sound_track}" if "sound" in command else "")
+        + f"\nproject {project_id} is now revision {edited.get('revision')}, duration {round(edited.get('duration') or 0, 2)} s"
     )
 
 

@@ -565,7 +565,7 @@ export class ProjectEngine {
         // the gap; overwrite replaces the target track's range with the source clip; insert cuts every track at the
         // edit point and moves what follows later by the source's length (tracks stay in sync), then places the clip.
         // Extract is timeline.cut-range.
-        const p = payload as { start?: number; end?: number; tracks?: number[]; trackIndex?: number; clip?: Clip };
+        const p = payload as { start?: number; end?: number; tracks?: number[]; trackIndex?: number; clip?: Clip; sound?: { trackIndex: number; clip: Clip } };
         const tracks = s.timelines[s.activeTimeline].tracks;
         const forget = (ids: string[]) => {
           for (const id of ids) {
@@ -592,12 +592,17 @@ export class ProjectEngine {
         }
         const target = tracks[p.trackIndex ?? -1];
         const clip = p.clip;
-        if (!target || target.locked || !clip || clip.duration <= 0.01) break;
+        if (!target || target.locked || !clip || clip.duration <= 0.01 || !fitsTrack(clip, target)) break;
+        const patched = p.sound ? tracks[p.sound.trackIndex] : undefined;
+        const sound = patched && patched !== target && !patched.locked && fitsTrack(p.sound!.clip, patched) ? p.sound!.clip : undefined;
         this.pushHistory();
         if (command === "edit.overwrite") {
-          const { kept, removed } = carveRange(target.clips, clip.start, clip.start + clip.duration);
-          target.clips = kept;
-          forget(removed);
+          const places = sound ? [{ track: target, placed: clip }, { track: patched!, placed: sound }] : [{ track: target, placed: clip }];
+          for (const { track, placed } of places) {
+            const { kept, removed } = carveRange(track.clips, placed.start, placed.start + placed.duration);
+            track.clips = kept;
+            forget(removed);
+          }
         } else {
           const at = clip.start;
           const length = clip.duration;
@@ -626,6 +631,10 @@ export class ProjectEngine {
         }
         target.clips.push(clip);
         target.clips.sort((a, b) => a.start - b.start);
+        if (sound) {
+          patched!.clips.push(sound);
+          patched!.clips.sort((a, b) => a.start - b.start);
+        }
         s.selectedClipId = clip.id;
         s.selection = [clip.id];
         s.saved = false;

@@ -1580,5 +1580,19 @@
   "seq.back": "Zurück zur äußeren Sequenz",
   "seq.duplicate": "Zeitleiste duplizieren",
   "seq.nest": "Verschachteln",
-  "seq.nest.tip": "Die ausgewählten Clips zu einer eigenen Sequenz machen, die ein einzelner Clip abspielt"
+  "seq.nest.tip": "Die ausgewählten Clips zu einer eigenen Sequenz machen, die ein einzelner Clip abspielt",
+  "layout.pane.scopes": "Messinstrumente",
+  "layout.slot.float": "schwebend",
+  "layout.dock": "Andocken",
+  "ws.title": "Arbeitsbereiche",
+  "ws.name": "Name des Arbeitsbereichs",
+  "ws.save": "Speichern",
+  "ws.delete": "Arbeitsbereich löschen",
+  "ws.edit": "Schnitt",
+  "ws.color": "Farbe",
+  "ws.audio": "Audio",
+  "ws.graphics": "Grafik",
+  "ws.effects": "Effekte",
+  "pro.soundto": "Ton auf",
+  "pro.withpicture": "Mit dem Bild"
 }

@@ -1993,5 +1993,19 @@
   "seq.nest": "Ugnijezdi",
   "seq.nest.tip": "Odabrane isječke pretvori u zasebnu sekvencu koju reproducira jedan isječak",
   "phrase:Sequence folder": "Mapa sekvence",
-  "phrase:Sequence folder saved": "Mapa sekvence spremljena"
+  "phrase:Sequence folder saved": "Mapa sekvence spremljena",
+  "layout.pane.scopes": "Mjerni prikazi",
+  "layout.slot.float": "plutajuće",
+  "layout.dock": "Usidri",
+  "ws.title": "Radni prostori",
+  "ws.name": "Naziv radnog prostora",
+  "ws.save": "Spremi",
+  "ws.delete": "Izbriši radni prostor",
+  "ws.edit": "Montaža",
+  "ws.color": "Boja",
+  "ws.audio": "Zvuk",
+  "ws.graphics": "Grafika",
+  "ws.effects": "Efekti",
+  "pro.soundto": "Zvuk na",
+  "pro.withpicture": "Uz sliku"
 }

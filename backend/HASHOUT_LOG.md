@@ -2,6 +2,13 @@
 
 Reasoning behind engine changes, newest first.
 
+## 2.27.0 · three-point edits for agents (`app/automation.py` `_tail`, `_carve`, `_place`, `edit.insert`, `edit.overwrite`; `app/agent_mcp.py` `formcut_place`)
+
+- **Why.** Insert and overwrite lived only in the window's engine, so an agent could not make the most common editor move. `_place` mirrors `engine/project.ts`: overwrite carves the range from the target track (a clip crossing an edge is cut, a clip inside is removed, one starting inside keeps its id as the tail does in the window), insert cuts every unlocked track at the edit point and moves the rest later.
+- **Sound to.** An optional `sound` puts the video's sound on an audio track as a linked clip of the same media (`detachedFrom` the picture, which goes muted), carved too for an overwrite. Both placements pass `fits_track`.
+- **Seen.** `apply_edit` on a V and an A track holding a 4 s clip each: overwrite of 1.5 s at 1 s with the sound on A left both tracks as head, new clip, tail with the tail's source moved to 2.5 s; insert moved the rest 1.5 s later on both; insert without `sound` cut and moved the audio track too; an overwrite of a picture on the A track was refused; every result passed `validate_document`.
+- **MCP.** `formcut_place`, 38 tools (20 read-only); the reference, manifest and the stated counts follow.
+
 ## 2.26.0 · nesting, sequences, and a nested sequence that is transparent where empty (`app/automation.py` `_nest`, `timeline.nest`, `timeline.duplicate`, `timeline.update`; `app/render_document.py` `fits_track`, the folder check; `app/renderer.py` `nested_frame`; `app/agent_mcp.py` `formcut_tracks`, `formcut_sequences`, `formcut_nest`)
 
 - **Why the renderer changed.** A nested clip was drawn from a whole frame of its sequence, which the compositor makes opaque (black, or the project's background), so nesting a title and a scaled clip over a background hid the background: the first parity check of a nest differed by 200 levels wherever the inner sequence was empty. `nested_frame` now renders the inner sequence with no background over black and over white and takes the alpha from their difference with `alpha_export.unmatte`, the method the transparent export already uses; the compositor itself still never carries alpha. A deep (HDR) timeline keeps the opaque frame, since `unmatte` is SDR.

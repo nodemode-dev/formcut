@@ -78,6 +78,7 @@
   --z-ruler: 300;
   --z-playhead: 400;
   --z-sticky: 500;
+  --z-float: 550; /* a floating panel, its bar and grip: above the grid's sticky parts, below menus */
   --z-dropdown: 600;
   --z-overlay: 700;
   --z-viewer: 750; /* a full-screen picture above an overlay such as Studio */

@@ -1993,5 +1993,19 @@
   "seq.nest": "تضمين",
   "seq.nest.tip": "اجعل المقاطع المحددة تسلسلًا خاصًا بها يشغّله مقطع واحد",
   "phrase:Sequence folder": "مجلد التسلسل",
-  "phrase:Sequence folder saved": "تم حفظ مجلد التسلسل"
+  "phrase:Sequence folder saved": "تم حفظ مجلد التسلسل",
+  "layout.pane.scopes": "المقاييس",
+  "layout.slot.float": "عائم",
+  "layout.dock": "إرساء",
+  "ws.title": "مساحات العمل",
+  "ws.name": "اسم مساحة العمل",
+  "ws.save": "حفظ",
+  "ws.delete": "حذف مساحة العمل",
+  "ws.edit": "التحرير",
+  "ws.color": "اللون",
+  "ws.audio": "الصوت",
+  "ws.graphics": "الرسومات",
+  "ws.effects": "المؤثرات",
+  "pro.soundto": "الصوت إلى",
+  "pro.withpicture": "مع الصورة"
 }

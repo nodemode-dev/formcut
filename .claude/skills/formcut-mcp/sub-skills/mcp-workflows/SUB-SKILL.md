@@ -94,6 +94,14 @@ A project holds up to thirteen sequences (timelines); a clip of kind `timeline` 
 2. `formcut_nest` with the clip ids from `formcut_get_project`, an optional `name`, and `follow` true to take linked pictures and sounds along. The clips move into a new sequence at the same places relative to each other, and one clip plays it where they began, so the cut looks and sounds the same.
 3. `formcut_edit` with `{"op": "timeline.duplicate", "index": 1}` copies a sequence, `{"op": "timeline.update", "index": 1, "patch": {"folder": "Openers"}}` files it in a folder (an empty folder removes it), and `{"op": "project.settings", "patch": {"activeTimeline": 1}}` opens one so edits apply to it.
 
+## Workflow 8: three-point edits from a source
+
+Trigger: "drop 4 seconds of the interview at 0:12", "insert this shot and push the rest later", "overwrite the middle with the B-roll", "put the sound on A2".
+
+1. `formcut_tracks` to choose the tracks: a picture goes on a V track, a sound on an A track.
+2. `formcut_place` with `media_id`, `at` on the sequence, `source_in` and `duration` in the source, `mode` (`overwrite` replaces that range on the track; `insert` makes room on every unlocked track, so the cut after it moves later), `track`, and for a video `sound_track` to put its sound on an audio track, linked and in sync, with the picture silent.
+3. `formcut_get_project` to confirm; an insert changes the times of everything after `at`, so read the clip ids again before further edits.
+
 ## When something goes wrong
 
 - **Stale revision.** The edit is refused and the reply carries the current revision. Call `formcut_get_project`, rebuild the command against what the project now contains (someone, or another agent, changed it), and retry once. Never retry with a guessed revision.

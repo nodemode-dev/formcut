@@ -1993,5 +1993,19 @@
   "seq.nest": "קינון",
   "seq.nest.tip": "הפיכת הקליפים הנבחרים לרצף משלהם, שקליפ אחד מנגן",
   "phrase:Sequence folder": "תיקיית רצף",
-  "phrase:Sequence folder saved": "תיקיית הרצף נשמרה"
+  "phrase:Sequence folder saved": "תיקיית הרצף נשמרה",
+  "layout.pane.scopes": "מכשירי מדידה",
+  "layout.slot.float": "צף",
+  "layout.dock": "עגינה",
+  "ws.title": "סביבות עבודה",
+  "ws.name": "שם סביבת העבודה",
+  "ws.save": "שמירה",
+  "ws.delete": "מחיקת סביבת העבודה",
+  "ws.edit": "עריכה",
+  "ws.color": "צבע",
+  "ws.audio": "שמע",
+  "ws.graphics": "גרפיקה",
+  "ws.effects": "אפקטים",
+  "pro.soundto": "הקול אל",
+  "pro.withpicture": "עם התמונה"
 }

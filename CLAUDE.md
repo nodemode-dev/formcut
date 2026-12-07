@@ -52,7 +52,7 @@ Anything outside the interface drives formcut through `POST /api/rpc`: the
 methods `capabilities` lists, optimistic concurrency on edits, jobs as handles. An external
 orchestrator registers a session and watches `/api/orchestration/events`; the
 engine's MCP server (`backend/app/agent_mcp.py`, run as `formcut-engine --mcp`,
-or from a checkout as `./formcut mcp`) is that surface packaged as 37 MCP tools
+or from a checkout as `./formcut mcp`) is that surface packaged as 38 MCP tools
 over stdio. Every write needs the per-launch window key, which only the
 window holds (`backend/app/window_key.py`, checked in `security.py`); the
 fixed `x-formcut-local` header alone is not enough. Outside agents (the MCP
