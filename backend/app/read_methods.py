@@ -13,6 +13,8 @@ READ_METHODS = frozenset(
         "media.music",
         "media.qc",
         "media.scenes",
+        "plugins.describe",
+        "plugins.list",
         "project.get",
         "project.list",
         "speech.range",

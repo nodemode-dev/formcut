@@ -1282,6 +1282,14 @@ def clip_audio(body: ClipAudioInput):
             samples = processed_clip_audio(clip, source)
         except Exception as exc:
             raise HTTPException(422, str(exc)) from exc
+        from .plugin_host import offline_in
+
+        if offline_in(clip.get("audioEffects")):
+            return Response(
+                np.ascontiguousarray(samples, dtype="<f4").tobytes(),
+                media_type="application/octet-stream",
+                headers={"x-formcut-rate": str(RATE), "x-formcut-signature": signature, "Cache-Control": "no-store"},
+            )
         staging = path.with_suffix(".part")
         staging.write_bytes(np.ascontiguousarray(samples, dtype="<f4").tobytes())
         staging.replace(path)

@@ -133,6 +133,11 @@ def _check_strip(strip: dict, where: str) -> None:
             amount = entry.get("amount", 1)
             if not isinstance(amount, (int, float)) or not 0 <= amount <= 1:
                 raise ValueError(f"{where} insert amount is from 0 to 1")
+            if entry["id"].startswith("plugin:"):
+                from .plugin_host import check_entry
+
+                check_entry(entry)
+                continue
             params = entry.get("params")
             if params is not None:
                 from .catalogue import AUDIO_PARAM_SPECS
