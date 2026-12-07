@@ -1643,7 +1643,22 @@ Delete workspace|Supprimer l'espace de travail|Elimina area di lavoro|ワーク�
 Editing|Montage|Montaggio|編集|편집|Edição|Монтаж|Kurgu|剪辑|剪輯
 Graphics|Graphismes|Grafica|グラフィック|그래픽|Gráficos|Графика|Grafikler|图形|圖形
 Sound to|Son vers|Audio su|音声の配置先|소리 보낼 곳|Som para|Звук на|Ses hedefi|声音放到|聲音放到
-With the picture|Avec l'image|Con l'immagine|映像と一緒|영상과 함께|Com a imagem|Вместе с изображением|Görüntüyle birlikte|随画面|隨畫面`;
+With the picture|Avec l'image|Con l'immagine|映像と一緒|영상과 함께|Com a imagem|Вместе с изображением|Görüntüyle birlikte|随画面|隨畫面
+Mixer|Mixeur|Mixer|ミキサー|믹서|Mixer|Микшер|Mikser|混音器|混音器
+Measure|Mesurer|Misura|測定|측정|Medir|Измерить|Ölç|测量|測量
+Add bus|Ajouter un bus|Aggiungi bus|バスを追加|버스 추가|Adicionar bus|Добавить шину|Veri yolu ekle|添加总线|新增匯流排
+Add insert|Ajouter un insert|Aggiungi insert|インサートを追加|인서트 추가|Adicionar insert|Добавить вставку|Ekleme ekle|添加插入效果|新增插入效果
+Remove insert|Retirer l'insert|Rimuovi insert|インサートを削除|인서트 제거|Remover insert|Удалить вставку|Eklemeyi kaldır|移除插入效果|移除插入效果
+Balance|Balance|Bilanciamento|バランス|밸런스|Balanço|Баланс|Denge|平衡|平衡
+Level|Niveau|Livello|レベル|레벨|Nível|Уровень|Seviye|电平|電平
+Mute|Couper le son|Silenzia|ミュート|음소거|Silenciar|Заглушить|Sessize al|静音|靜音
+Remove bus|Retirer le bus|Rimuovi bus|バスを削除|버스 제거|Remover bus|Удалить шину|Veri yolunu kaldır|移除总线|移除匯流排
+Output|Sortie|Uscita|出力|출력|Saída|Выход|Çıkış|输出|輸出
+Master|Master|Master|マスター|마스터|Master|Мастер|Ana çıkış|主输出|主輸出
+Send to|Envoi vers|Invia a|センド先|센드 대상|Enviar para|Посыл на|Gönder|发送到|傳送到
+Bus|Bus|Bus|バス|버스|Bus|Шина|Veri yolu|总线|匯流排
+Measuring|Mesure en cours|Misurazione|測定中|측정 중|Medindo|Измерение|Ölçülüyor|正在测量|正在測量
+Silent|Silence|Silenzio|無音|무음|Silêncio|Тишина|Sessiz|静音|靜音`;
 export const PHRASES: Record<string, Record<string, string>> = Object.fromEntries(codes.map(c => [c, {}]));
 for (const row of rows.split("\n")) {
   const [source, ...values] = row.split("|");

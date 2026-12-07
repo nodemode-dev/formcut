@@ -44,6 +44,9 @@ def validate_document(project: dict) -> dict:
         override = timelines[active].get(field)
         if override:
             result[field] = override if field == "fps" else int(override)
+    for timeline in timelines:
+        if isinstance(timeline, dict):
+            check_mixer(timeline)
     all_tracks = []
     for timeline in timelines:
         if not isinstance(timeline, dict) or not isinstance(timeline.get("tracks"), list):
@@ -105,6 +108,60 @@ def nested_project(project: dict, timeline_id: str, chain: tuple[str, ...] = (),
         chosen = tracks[angle] if 0 <= angle < len(tracks) else None
         nested["timelines"] = [{**tl, "tracks": [chosen] if chosen else []} if i == index else tl for i, tl in enumerate(timelines)]
     return nested
+
+
+def _check_strip(strip: dict, where: str) -> None:
+    for key, low, high in (("gain", -96, 24), ("pan", -1, 1)):
+        value = strip.get(key)
+        if value is not None and (
+            not isinstance(value, (int, float)) or isinstance(value, bool) or not math.isfinite(value) or not low <= value <= high
+        ):
+            raise ValueError(f"{where} {key} must be a number from {low} to {high}")
+    inserts = strip.get("inserts")
+    if inserts is not None:
+        if not isinstance(inserts, list) or len(inserts) > 8:
+            raise ValueError(f"{where} inserts are a list of at most 8")
+        for entry in inserts:
+            if not isinstance(entry, dict) or not isinstance(entry.get("id"), str):
+                raise ValueError(f"{where} insert needs an id")
+            amount = entry.get("amount", 1)
+            if not isinstance(amount, (int, float)) or not 0 <= amount <= 1:
+                raise ValueError(f"{where} insert amount is from 0 to 1")
+
+
+def check_mixer(timeline: dict) -> None:
+    """2.28.0: a sequence's mixer: track strips, buses fed by outputs and sends, and the master strip."""
+    buses = timeline.get("buses")
+    if buses is not None and (not isinstance(buses, list) or len(buses) > 16):
+        raise ValueError("A sequence has at most 16 buses")
+    ids = set()
+    for bus in buses or []:
+        if not isinstance(bus, dict) or not isinstance(bus.get("id"), str) or not bus["id"] or bus["id"] in ids:
+            raise ValueError("Every bus needs its own id")
+        ids.add(bus["id"])
+        _check_strip(bus, "Bus")
+    master = timeline.get("master")
+    if master is not None:
+        if not isinstance(master, dict):
+            raise ValueError("The master strip is an object")
+        _check_strip(master, "Master")
+    for track in timeline.get("tracks") or []:
+        if not isinstance(track, dict):
+            continue
+        _check_strip(track, "Track")
+        output = track.get("output")
+        if output is not None and output != "master" and output not in ids:
+            raise ValueError("A track's output is the master or one of the sequence's buses")
+        sends = track.get("sends")
+        if sends is not None:
+            if not isinstance(sends, list) or len(sends) > 16:
+                raise ValueError("A track has at most 16 sends")
+            for send in sends:
+                if not isinstance(send, dict) or send.get("bus") not in ids:
+                    raise ValueError("A send goes to one of the sequence's buses")
+                level = send.get("level", 0)
+                if not isinstance(level, (int, float)) or not -96 <= level <= 24:
+                    raise ValueError("A send level is from -96 to 24 dB")
 
 
 def track_kind(track: dict) -> str:

@@ -68,7 +68,7 @@ The rest is written by hand.
 | providers.py | /api/providers | 4 |
 | recovery.py | /api/recovery | 4 |
 | remote.py | /api/remote | 6 |
-| render_api.py | /api/render | 13 |
+| render_api.py | /api/render | 14 |
 | render_stream.py | /api/render | 1 |
 | stock.py | /api/stock | 7 |
 | storage.py | /api/storage | 3 |

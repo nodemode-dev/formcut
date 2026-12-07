@@ -23,8 +23,9 @@ const LEAD = 0.06;
 export function audioSignature(project: ProjectState): string {
   const parts: unknown[] = [];
   for (const timeline of project.timelines) {
+    parts.push([timeline.buses ?? null, timeline.master ?? null]);
     for (const track of timeline.tracks) {
-      parts.push([track.id, track.muted ?? false, track.solo ?? false]);
+      parts.push([track.id, track.muted ?? false, track.solo ?? false, track.gain ?? 0, track.pan ?? 0, track.inserts ?? null, track.sends ?? null, track.output ?? null]);
       for (const clip of track.clips) {
         if (clip.kind !== "audio" && clip.kind !== "video") continue;
         parts.push([
@@ -52,7 +53,34 @@ export class AudioPlayback {
   private running = false;
   private silent = false;
 
-  constructor(private readonly onStatus: (text: string) => void) {}
+  /** The playback the mixer's master meter reads; the window has one. */
+  static current: AudioPlayback | null = null;
+  private tap?: AnalyserNode;
+  private samples?: Float32Array<ArrayBuffer>;
+
+  constructor(private readonly onStatus: (text: string) => void) {
+    AudioPlayback.current = this;
+  }
+
+  /** The master's peak level of what is playing now, 0 to 1 and over; 0 when nothing plays. */
+  level(): number {
+    if (!this.running || !this.tap) return 0;
+    this.samples ??= new Float32Array(this.tap.fftSize);
+    this.tap.getFloatTimeDomainData(this.samples);
+    let peak = 0;
+    for (const value of this.samples) peak = Math.max(peak, Math.abs(value));
+    return peak;
+  }
+
+  private analyser(): AnalyserNode {
+    const ctx = this.context();
+    if (!this.tap) {
+      this.tap = ctx.createAnalyser();
+      this.tap.fftSize = 2048;
+      this.tap.connect(ctx.destination);
+    }
+    return this.tap;
+  }
 
   // A mix is needed when the audio signature moved, not when the project did.
   needsMix(project: ProjectState): boolean {
@@ -121,7 +149,7 @@ export class AudioPlayback {
     const offset = Math.max(0, Math.min(at, this.buffer.duration));
     const source = ctx.createBufferSource();
     source.buffer = this.buffer;
-    source.connect(ctx.destination);
+    source.connect(this.analyser());
     const startAt = ctx.currentTime + LEAD;
     source.start(startAt, offset);
     source.onended = () => {

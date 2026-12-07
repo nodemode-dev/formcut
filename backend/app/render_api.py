@@ -1200,6 +1200,34 @@ def audio(body: RenderInput):
     return jobs.submit("preview-audio", operation)
 
 
+def mix_meters(project: dict, cancelled=lambda: False) -> dict:
+    """2.28.0: the peak of every mixer strip (dBFS, None for silence) and the master's EBU R128 loudness, measured on
+    the same mix the export writes."""
+    import tempfile
+    import wave
+
+    from .audio_render import mix_audio
+
+    meters: dict = {}
+    mix = mix_audio(project, cancelled, meters)
+    with tempfile.TemporaryDirectory() as folder:
+        path = Path(folder) / "mix.wav"
+        with wave.open(str(path), "wb") as out:
+            out.setnchannels(2)
+            out.setsampwidth(2)
+            out.setframerate(RATE)
+            out.writeframes(np.round(np.clip(mix, -1, 1) * 32767).astype("<i2").tobytes())
+        meters["loudness"] = measure_loudness(path)
+    meters["tracks"] = {str(index): peak for index, peak in meters.get("tracks", {}).items()}
+    return meters
+
+
+@router.post("/meter", status_code=202)
+def meter(body: RenderInput):
+    project = checked(body)
+    return jobs.submit("mixer-meter", lambda job_id, report, cancelled: mix_meters(project, cancelled))
+
+
 class ClipAudioInput(BaseModel):
     clip: dict
 

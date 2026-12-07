@@ -2007,5 +2007,20 @@
   "ws.graphics": "גרפיקה",
   "ws.effects": "אפקטים",
   "pro.soundto": "הקול אל",
-  "pro.withpicture": "עם התמונה"
+  "pro.withpicture": "עם התמונה",
+  "layout.pane.mixer": "מיקסר",
+  "mix.measure": "מדידה",
+  "mix.addBus": "הוספת ערוץ משותף",
+  "mix.insert": "הוספת מעבד",
+  "mix.removeInsert": "הסרת מעבד",
+  "mix.pan": "איזון",
+  "mix.fader": "עוצמה",
+  "mix.mute": "השתקה",
+  "mix.removeBus": "הסרת ערוץ משותף",
+  "mix.output": "יציאה",
+  "mix.master": "מאסטר",
+  "mix.send": "שליחה אל",
+  "mix.bus": "ערוץ משותף",
+  "mix.measuring": "מודד",
+  "mix.silent": "שקט"
 }

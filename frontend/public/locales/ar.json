@@ -2007,5 +2007,20 @@
   "ws.graphics": "الرسومات",
   "ws.effects": "المؤثرات",
   "pro.soundto": "الصوت إلى",
-  "pro.withpicture": "مع الصورة"
+  "pro.withpicture": "مع الصورة",
+  "layout.pane.mixer": "المازج",
+  "mix.measure": "قياس",
+  "mix.addBus": "إضافة ناقل",
+  "mix.insert": "إضافة معالج",
+  "mix.removeInsert": "إزالة المعالج",
+  "mix.pan": "التوازن",
+  "mix.fader": "المستوى",
+  "mix.mute": "كتم",
+  "mix.removeBus": "إزالة الناقل",
+  "mix.output": "المخرج",
+  "mix.master": "الرئيسي",
+  "mix.send": "إرسال إلى",
+  "mix.bus": "ناقل",
+  "mix.measuring": "جارٍ القياس",
+  "mix.silent": "صامت"
 }

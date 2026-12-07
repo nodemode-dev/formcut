@@ -102,6 +102,14 @@ Trigger: "drop 4 seconds of the interview at 0:12", "insert this shot and push t
 2. `formcut_place` with `media_id`, `at` on the sequence, `source_in` and `duration` in the source, `mode` (`overwrite` replaces that range on the track; `insert` makes room on every unlocked track, so the cut after it moves later), `track`, and for a video `sound_track` to put its sound on an audio track, linked and in sync, with the picture silent.
 3. `formcut_get_project` to confirm; an insert changes the times of everything after `at`, so read the clip ids again before further edits.
 
+## Workflow 9: mix a sequence
+
+Trigger: "bring the music down under the dialogue", "add a reverb bus", "send the voice to the reverb", "what is the loudness", "make it -14 LUFS".
+
+1. `formcut_mixer`: every track's strip (fader in dB, balance, mute, solo, inserts, sends, output), the buses and the master.
+2. `formcut_edit` with `mixer.set`: `{"op": "mixer.set", "target": "track", "track": 1, "patch": {"gain": -8}}`. A track's patch takes `gain` (-96 to 24 dB, -96 is off), `pan` (-1 to 1), `inserts` (a list of `{"id", "amount"}` from `formcut_catalogue` kind `audio`, at most 8), `sends` (`[{"bus": id, "level": dB}]`, after the fader) and `output` (a bus id, or `"master"`); a bus's takes `name`, `gain`, `pan`, `inserts`, `muted`; the master's `gain`, `pan`, `inserts`. A value of null removes the setting. `{"op": "bus.add", "name": "Reverb"}` adds a bus (its id is in `formcut_mixer`), `{"op": "bus.remove", "bus": id}` removes it and any output or send to it.
+3. `formcut_meter`: every strip's peak and the master's loudness and true peak, measured on the mix the export writes. For a loudness target on the file itself, `formcut_render` takes one.
+
 ## When something goes wrong
 
 - **Stale revision.** The edit is refused and the reply carries the current revision. Call `formcut_get_project`, rebuild the command against what the project now contains (someone, or another agent, changed it), and retry once. Never retry with a guessed revision.

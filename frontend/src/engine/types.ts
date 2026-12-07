@@ -218,12 +218,41 @@ export interface Track {
   kind?: TrackKind;
   /** Only soloed tracks are heard while any track is soloed. */
   solo?: boolean;
+  /** The mixer strip (2.28.0): fader in dB, balance -1 to 1, inserts in order, sends after the fader, and the
+   * bus it feeds (absent: the master). */
+  gain?: number;
+  pan?: number;
+  inserts?: MixerInsert[];
+  sends?: Array<{ bus: string; level: number }>;
+  output?: string;
   id: string;
   name: string;
   clips: Clip[];
 }
 
 export type TrackKind = "video" | "audio";
+
+export interface MixerInsert {
+  id: string;
+  amount: number;
+  enabled?: boolean;
+  params?: Record<string, number>;
+}
+
+export interface MixerBus {
+  id: string;
+  name: string;
+  gain?: number;
+  pan?: number;
+  inserts?: MixerInsert[];
+  muted?: boolean;
+}
+
+export interface MixerMaster {
+  gain?: number;
+  pan?: number;
+  inserts?: MixerInsert[];
+}
 
 export interface Timeline {
   id: string;
@@ -234,6 +263,9 @@ export interface Timeline {
   tracks: Track[];
   /** The sequence folder it is listed under in the media pane, if any. */
   folder?: string;
+  /** The sequence's mixer buses and master strip (2.28.0). */
+  buses?: MixerBus[];
+  master?: MixerMaster;
   /** Notes at times: shown on the ruler, snapped to, left by people and agents alike. */
   markers?: TimelineMarker[];
 }

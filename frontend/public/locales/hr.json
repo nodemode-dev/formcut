@@ -2007,5 +2007,20 @@
   "ws.graphics": "Grafika",
   "ws.effects": "Efekti",
   "pro.soundto": "Zvuk na",
-  "pro.withpicture": "Uz sliku"
+  "pro.withpicture": "Uz sliku",
+  "layout.pane.mixer": "Mikser",
+  "mix.measure": "Izmjeri",
+  "mix.addBus": "Dodaj sabirnicu",
+  "mix.insert": "Dodaj obradu",
+  "mix.removeInsert": "Ukloni obradu",
+  "mix.pan": "Balans",
+  "mix.fader": "Razina",
+  "mix.mute": "Utišaj",
+  "mix.removeBus": "Ukloni sabirnicu",
+  "mix.output": "Izlaz",
+  "mix.master": "Master",
+  "mix.send": "Šalji na",
+  "mix.bus": "Sabirnica",
+  "mix.measuring": "Mjerenje",
+  "mix.silent": "Tišina"
 }

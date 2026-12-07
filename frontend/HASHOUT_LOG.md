@@ -2,6 +2,14 @@
 
 Reasoning behind interface changes, newest first.
 
+## 2.28.0 · the mixer panel, buses and a master, strip effects, a live master meter (`engine/mixer.ts` new, `ui/mixer-pane.ts` new; `engine/types.ts` `Track.gain`, `pan`, `inserts`, `sends`, `output`, `Timeline.buses`, `master`; `engine/creator-commands.ts` `mixer.set`, `bus.add`, `bus.remove`; `engine/audio-playback.ts` `level`, `audioSignature`; `ui/panels.ts`; `ui/workspace-layout.ts`; `ui/workspaces.ts`; `styles/app.css`)
+
+- **One mix.** Playback already plays the engine's own mix (`/api/render/audio`), so the panel only edits the document: every strip setting goes through `mixer.set` and `audioSignature` carries the track fields, the buses and the master, so a change re-renders the preview's sound the same way a clip edit does. Nothing is mixed twice in the browser.
+- **The commands mirror the engine.** `mixerCommand` checks the same ranges and references as `check_mixer` in Python (fader -96 to 24, balance -1 to 1, 8 effects, 16 buses, 16 sends, an output that exists), so the window refuses what the export would.
+- **Strips are keyed.** One strip per track, bus and master id, built once and patched on `timeline` events; a strip whose track or bus is gone is removed by itself and a new one appended. The fader commits on `change`, not `input`, so a drag is one undo step and one re-render; its dB text is updated on `input` in place.
+- **Meters.** A live peak per track would need a second graph per track in the browser; the master's is read from an analyser between the mix's source and the speakers (`AudioPlayback.level`) by rAF and drawn as a `scaleY` transform, so it moves no layout. Every strip's peak and the loudness come from Measure, the `mixer-meter` job, as text in a reserved box.
+- **Audio workspace** now shows the mixer on the right in front of the inspector.
+
 ## 2.27.0 · panels, floating and docking, workspaces, a Scopes panel, Sound to (`ui/panels.ts` new, `ui/workspaces.ts` new, `ui/scopes.ts` new; `ui/workspace-layout.ts`; `ui/color-section.ts` `drawScope`; `ui/pro-view.ts`; `engine/project.ts` `edit.insert`, `edit.overwrite`; `styles/tokens.css` `--z-float`; `styles/app.css`)
 
 - **Extended, not replaced.** The slot model of P7 (left, right, bottom, a front pane per slot) already did most of a dock. The hard-coded list of three panes became `PANE_IDS` in `panels.ts`, every loop in `workspace-layout.ts` reads it, and a pane that is not built by `main.ts` is built and mounted there before the layout first reads the workspace. Adding a panel is an entry and a build function.

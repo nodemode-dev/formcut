@@ -31,6 +31,7 @@ import { buildPreviewPane } from "./ui/render-preview";
 import { buildInspectorPane } from "./ui/inspector-pane";
 import { t } from "./i18n";
 import { buildTimelinePane } from "./ui/timeline-pane";
+import { buildMixerPane } from "./ui/mixer-pane";
 import { buildToolTray } from "./ui/tool-tray";
 import { buildStartScreen } from "./ui/start-screen";
 
@@ -52,6 +53,7 @@ workspace.append(
   buildPreviewPane(engine, bin),
   buildInspectorPane(engine, bin),
   timelinePane,
+  buildMixerPane(engine),
 );
 const mobileBar = document.createElement("nav");
 mobileBar.className = "mobile-bar";

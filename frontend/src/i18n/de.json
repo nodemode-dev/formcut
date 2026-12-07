@@ -1594,5 +1594,20 @@
   "ws.graphics": "Grafik",
   "ws.effects": "Effekte",
   "pro.soundto": "Ton auf",
-  "pro.withpicture": "Mit dem Bild"
+  "pro.withpicture": "Mit dem Bild",
+  "layout.pane.mixer": "Mischpult",
+  "mix.measure": "Messen",
+  "mix.addBus": "Bus hinzufügen",
+  "mix.insert": "Insert hinzufügen",
+  "mix.removeInsert": "Insert entfernen",
+  "mix.pan": "Balance",
+  "mix.fader": "Pegel",
+  "mix.mute": "Stummschalten",
+  "mix.removeBus": "Bus entfernen",
+  "mix.output": "Ausgang",
+  "mix.master": "Master",
+  "mix.send": "Send an",
+  "mix.bus": "Bus",
+  "mix.measuring": "Wird gemessen",
+  "mix.silent": "Stille"
 }

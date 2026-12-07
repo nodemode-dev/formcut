@@ -39,6 +39,9 @@ def _partner(timeline: dict, clip: dict) -> tuple[dict, dict] | None:
 
 
 TIMELINE_LIMIT = 13
+MIXER_TRACK = {"gain", "pan", "inserts", "sends", "output"}
+MIXER_BUS = {"name", "gain", "pan", "inserts", "muted"}
+MIXER_MASTER = {"gain", "pan", "inserts"}
 
 
 def _tail(clip: dict, offset: float) -> dict:
@@ -723,6 +726,49 @@ def apply_edit(project: dict, command: dict):
         )
     elif operation in ("edit.insert", "edit.overwrite"):
         return _place(project, timeline, command)
+    elif operation == "bus.add":
+        buses = timeline.setdefault("buses", [])
+        if len(buses) >= 16:
+            raise ValueError("A sequence has at most 16 buses")
+        bus = {"id": uuid.uuid4().hex, "name": str(command.get("name") or f"Bus {len(buses) + 1}")[:40]}
+        buses.append(bus)
+        return {"busId": bus["id"]}
+    elif operation == "bus.remove":
+        wanted = command.get("bus")
+        timeline["buses"] = [bus for bus in timeline.get("buses") or [] if bus.get("id") != wanted]
+        for track in timeline["tracks"]:
+            if track.get("output") == wanted:
+                track.pop("output", None)
+            if track.get("sends"):
+                track["sends"] = [send for send in track["sends"] if send.get("bus") != wanted] or None
+                if track["sends"] is None:
+                    track.pop("sends")
+        if not timeline["buses"]:
+            timeline.pop("buses")
+    elif operation == "mixer.set":
+        target = command.get("target", "track")
+        allowed = {"track": MIXER_TRACK, "bus": MIXER_BUS, "master": MIXER_MASTER}.get(target)
+        if allowed is None:
+            raise ValueError("The mixer target is track, bus or master")
+        if target == "track":
+            strip = timeline["tracks"][track_index] if 0 <= track_index < len(timeline["tracks"]) else None
+        elif target == "bus":
+            strip = next((bus for bus in timeline.get("buses") or [] if bus.get("id") == command.get("bus")), None)
+        else:
+            strip = timeline.setdefault("master", {})
+        if strip is None:
+            raise ValueError(f"No such {target}")
+        patch = command.get("patch") or {}
+        unknown = set(patch) - allowed
+        if unknown:
+            raise ValueError(f"Unknown {target} setting: {', '.join(sorted(unknown))}")
+        for key, value in patch.items():
+            if value is None or (key == "output" and value == "master"):
+                strip.pop(key, None)
+            else:
+                strip[key] = copy.deepcopy(value)
+        if target == "master" and not strip:
+            timeline.pop("master", None)
     elif operation == "timeline.nest":
         return _nest(project, timeline, list(command.get("clipIds") or []), command.get("name"), bool(command.get("follow")))
     elif operation == "timeline.duplicate":
@@ -1147,6 +1193,7 @@ def dispatch(method: str, params: dict):
                 "project.redo",
                 "project.export",
                 "project.export_audio",
+                "project.meter",
                 "job.result",
                 "job.status",
                 "job.cancel",
@@ -1225,6 +1272,9 @@ def dispatch(method: str, params: dict):
                 "timeline.update",
                 "edit.insert",
                 "edit.overwrite",
+                "bus.add",
+                "bus.remove",
+                "mixer.set",
                 "project.settings",
                 "project.background",
                 "marker.add",
@@ -1255,7 +1305,15 @@ def dispatch(method: str, params: dict):
         if not job_id:
             raise ValueError("Supply a job id as id or job_id")
         return jobs.status(job_id) if method == "job.status" else jobs.cancel(job_id)
-    if method not in ("project.get", "project.export", "project.export_audio", "project.edit", "project.undo", "project.redo"):
+    if method not in (
+        "project.get",
+        "project.export",
+        "project.export_audio",
+        "project.meter",
+        "project.edit",
+        "project.undo",
+        "project.redo",
+    ):
         raise ValueError("Unknown API method")
     with _lock:
         project_id = params.get("id")
@@ -1266,6 +1324,11 @@ def dispatch(method: str, params: dict):
             raise ValueError("Project not found")
         if method == "project.get":
             return project
+        if method == "project.meter":
+            from .render_api import mix_meters
+
+            measured = validate_document(project)
+            return jobs.submit("mixer-meter", lambda job_id, report, cancelled: mix_meters(measured, cancelled))
         if method in ("project.export", "project.export_audio"):
             keys = ("codec", "tenBit", "exact", "size", "rate", "audioBitrate", "loudness", "truePeak", "transparent")
             options = {k: params[k] for k in keys if params.get(k) is not None}

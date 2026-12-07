@@ -93,6 +93,16 @@ sends a video's sound to an audio track as a linked clip for Insert and
 Overwrite, with the picture silent on its own track; With the picture keeps the
 sound inside the clip as before.
 
+Mixer (2.28.0). Panels, Mixer, or the Audio workspace, which puts it on the
+right. Each track has a strip: its effects (add one from the list, click one to
+remove it), a send to each bus, balance, a fader from off to +12 dB, the peak
+from the last measure, mute, solo, and where it goes (the master or a bus). Add
+bus makes a bus with the same strip, which feeds the master; the master strip
+sits last. Measure plays the mix the export writes and shows every strip's peak
+and the master's loudness and true peak; the bar on the master moves while the
+sequence plays. A sequence with nothing set in its mixer sounds exactly as it
+did before.
+
 Project files and linked media. File > Save as project file writes the project to a `.fmc` file wherever you
 choose (for instance `~/Documents/Client/Launch.fmc`); from then on every save, the autosave included, writes that file
 too. File > Open project file reads one back. Import, on the computer formcut runs on, opens the system's own dialog

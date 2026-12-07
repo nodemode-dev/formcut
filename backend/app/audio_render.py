@@ -121,10 +121,79 @@ def _live_sound(clip: dict, duration: float, cancelled) -> np.ndarray | None:
         return np.zeros((max(0, round(duration * RATE)), 2), np.float32)
 
 
-def mix_audio(project: dict, cancelled=lambda: False) -> np.ndarray:
+MIXER_KEYS = ("gain", "pan", "inserts", "sends", "output")
+
+
+def uses_mixer(timeline: dict) -> bool:
+    """Whether the sequence's mixer changes anything; without it the mix is the plain sum it always was."""
+    return bool(timeline.get("buses") or timeline.get("master")) or any(
+        track.get(key) for track in timeline.get("tracks", []) for key in MIXER_KEYS
+    )
+
+
+def _level(db) -> float:
+    return 10 ** (max(-96.0, min(24.0, float(db or 0))) / 20) if float(db or 0) > -96 else 0.0
+
+
+def _strip(samples: np.ndarray, strip: dict, cancelled) -> np.ndarray:
+    """One mixer strip: its inserts in order, then its gain (dB), then its balance."""
+    inserts = [entry for entry in (strip.get("inserts") or []) if entry.get("enabled", True) is not False]
+    if inserts:
+        wet = apply_effects(samples, inserts, cancelled)
+        samples = np.pad(wet, ((0, max(0, len(samples) - len(wet))), (0, 0)))[: len(samples)].astype(np.float32)
+    gain = _level(strip.get("gain"))
+    if gain != 1.0:
+        samples = samples * np.float32(gain)
+    pan = max(-1.0, min(1.0, float(strip.get("pan") or 0)))
+    if pan:
+        samples = samples.copy()
+        samples[:, 0] *= min(1, 1 - pan)
+        samples[:, 1] *= min(1, 1 + pan)
+    return samples
+
+
+def _peak(samples: np.ndarray) -> float | None:
+    top = float(np.abs(samples).max()) if len(samples) else 0.0
+    return round(20 * math.log10(top), 2) if top > 0 else None
+
+
+def mix_graph(timeline: dict, stems: dict, total: int, cancelled=lambda: False, meters: dict | None = None) -> np.ndarray:
+    """2.28.0: each track's sound through its strip to its output (the master or a bus) and its sends (after the
+    fader, to buses), each bus through its strip to the master, and the master through its own strip."""
+    tracks = timeline.get("tracks", [])
+    buses = {bus["id"]: bus for bus in (timeline.get("buses") or []) if isinstance(bus, dict) and bus.get("id")}
+    inputs = {key: np.zeros((total, 2), np.float32) for key in buses}
+    master = np.zeros((total, 2), np.float32)
+    if meters is not None:
+        meters.update(tracks={}, buses={})
+    for index in sorted(stems):
+        track = tracks[index] if index < len(tracks) else {}
+        out = _strip(stems[index], track, cancelled)
+        if meters is not None:
+            meters["tracks"][index] = _peak(out)
+        destination = track.get("output")
+        inputs.get(destination, master)[:] += out
+        for send in track.get("sends") or []:
+            if isinstance(send, dict) and send.get("bus") in inputs:
+                inputs[send["bus"]] += out * np.float32(_level(send.get("level")))
+    for key, bus in buses.items():
+        out = np.zeros((total, 2), np.float32) if bus.get("muted") else _strip(inputs[key], bus, cancelled)
+        if meters is not None:
+            meters["buses"][key] = _peak(out)
+        master += out
+    master = _strip(master, timeline.get("master") or {}, cancelled)
+    if meters is not None:
+        meters["master"] = _peak(master)
+    return master
+
+
+def mix_audio(project: dict, cancelled=lambda: False, meters: dict | None = None) -> np.ndarray:
     """The project's stereo mix at RATE; a timeline clip contributes its own timeline's mix."""
     total = math.ceil(project["duration"] * RATE)
     mix = np.zeros((total, 2), np.float32)
+    timeline = project["timelines"][project.get("activeTimeline", 0)]
+    routed = meters is not None or uses_mixer(timeline)
+    stems: dict[int, np.ndarray] = {}
     for clip in flatten(project):
         if cancelled():
             raise InterruptedError("Cancelled")
@@ -165,7 +234,10 @@ def mix_audio(project: dict, cancelled=lambda: False) -> np.ndarray:
         offset = round(clip["start"] * RATE)
         count = min(count, total - offset)
         if count > 0:
-            mix[offset : offset + count] += samples[:count]
+            target = stems.setdefault(clip["trackIndex"], np.zeros((total, 2), np.float32)) if routed else mix
+            target[offset : offset + count] += samples[:count]
+    if routed:
+        return mix_graph(timeline, stems, total, cancelled, meters)
     return mix
 
 
@@ -225,6 +297,11 @@ def processed_clip_audio(clip: dict, path, cancelled=lambda: False) -> np.ndarra
     effects = [entry for entry in (clip.get("audioEffects") or []) if entry.get("enabled", True) is not False]
     if clip.get("audioFx"):
         effects.insert(0, {"id": clip["audioFx"], "amount": 1})
+    return apply_effects(samples, effects, cancelled)
+
+
+def apply_effects(samples: np.ndarray, effects: list[dict], cancelled=lambda: False) -> np.ndarray:
+    """A chain of audio processors, each mixed in by its amount; a clip's effects and a mixer strip's inserts alike."""
     for effect in effects:
         from .effect_packages import find as find_package
 

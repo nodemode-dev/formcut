@@ -2007,5 +2007,20 @@
   "ws.graphics": "گرافیک",
   "ws.effects": "جلوه‌ها",
   "pro.soundto": "صدا به",
-  "pro.withpicture": "همراه تصویر"
+  "pro.withpicture": "همراه تصویر",
+  "layout.pane.mixer": "میکسر",
+  "mix.measure": "اندازه‌گیری",
+  "mix.addBus": "افزودن باس",
+  "mix.insert": "افزودن پردازشگر",
+  "mix.removeInsert": "حذف پردازشگر",
+  "mix.pan": "تعادل",
+  "mix.fader": "سطح",
+  "mix.mute": "بی‌صدا",
+  "mix.removeBus": "حذف باس",
+  "mix.output": "خروجی",
+  "mix.master": "مستر",
+  "mix.send": "ارسال به",
+  "mix.bus": "باس",
+  "mix.measuring": "در حال اندازه‌گیری",
+  "mix.silent": "بی‌صدا"
 }
