@@ -2,6 +2,14 @@
 
 Reasoning behind engine changes, newest first.
 
+## 2.33.0 · AudioUnit effects on macOS (`native/plughost/src/au.rs` new; `main.rs` `--scan-au`; `app/plugin_host.py` `AU_KEY`, `_au_stamp`, `process`; `app/agent_mcp.py`)
+
+- **Components, not files.** AudioUnits are registered with the system and found by their component description; the scan asks for every effect in one pass and dates it by the component folders, and an entry's `uid` is the three four-character codes in hex, which say exactly which unit to ask for on another Mac. Listing them loads no unit's code, so one pass is safe where files are scanned one per process.
+- **Version 3 through the same door.** macOS answers `AudioComponentInstanceNew` for version 3 units too, running them out of process; the host talks to both through the version 2 interface, render callback, properties and parameters, so there is one code path for processing and state.
+- **Declared by hand, no new crate.** The AudioToolbox calls and structures the host uses are declared in `au.rs`, and Objective-C is reached through `objc_msgSend` cast to each method's own signature (a frame comes back in memory on Intel and in registers on Apple silicon), rather than through bindings generated at build time, which would need the macOS SDK on every machine that lints the code. The version 3 view arrives in a block; a global block with no captures is all it needs, written out by hand.
+- **Three kinds of window.** A version 2 unit's Cocoa view factory, a version 3 unit's view controller, or Apple's generic view for a unit with neither, so every unit can be edited in a window.
+- **Elsewhere, dry.** An AudioUnit entry on Windows or Linux is kept and plays dry with its reason, as a missing plugin does.
+
 ## 2.32.0 · LV2 audio and OFX video plugins in the same host (`native/plughost` `lv2.rs`, `ofx.rs`, `ofx_varargs.c`, `build.rs` new; `main.rs`; `app/plugin_host.py` `render_frame`, folders, `kind`; `app/pixel_effects.py` `apply_effects`; `app/renderer.py` `scaled_effects`; `app/validation.py`; `app/render_document.py`; `app/catalogue.py` `plugin_effects`; `app/effect_previews.py`; `app/agent_mcp.py`)
 
 - **LV2 without lilv.** The plan named lilv, a C library with four more beneath it (serd, sord, sratom, zix) to build for three systems. What a host needs of it here is the bundle's Turtle read into triples and a few questions asked of them (the plugin's binary, ports, required features, UIs), which oxttl answers in Rust with nothing to build. Features are offered by what plugins ask for most (URID map, options, fixed power-of-two blocks, the worker); anything else required is named in the scan as the reason the plugin cannot be used, rather than failing at load.
