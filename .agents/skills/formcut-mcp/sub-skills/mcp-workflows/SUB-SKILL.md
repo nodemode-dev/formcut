@@ -127,14 +127,14 @@ Trigger: "add a lower third for Dana Ortiz", "put a name title on the interview"
 3. To change one later, `formcut_graphic` with `clip_id` and `values_json`. For anything not exposed, `layers_json` patches a layer by id: places and sizes are percent of the frame (`x`, `y`, `w`, `h`; text `size` is percent of the frame's height), colours are `#rrggbb`, and null removes a setting. A value out of range or a colour in another form is refused by name.
 4. `formcut_frame_check` at a time inside the clip to look at it. The preview and the export draw graphics the same way.
 
-## Workflow 12: a CLAP or VST3 plugin on a clip or a strip
+## Workflow 12: a CLAP, VST3, LV2 or OFX plugin on a clip or a strip
 
-Trigger: "put my FabFilter EQ on the dialogue track", "use the Valhalla reverb on the music bus", "which plugins do I have", "set the plugin's mix to 30 percent", "take the plugin off".
+Trigger: "put my FabFilter EQ on the dialogue track", "use the Valhalla reverb on the music bus", "which plugins do I have", "set the plugin's mix to 30 percent", "add the OFX glow to the intro clip", "use my LV2 compressor", "take the plugin off".
 
-1. `formcut_plugins` (read-only): the plugins installed on this computer with their ids (`plugin:clap:[plugin id]` or `plugin:vst3:[class id]`), effects first, and the plugin files that could not be used with the reason. `rescan` looks again after a plugin was installed. If it says the plugin host is not installed, plugins cannot run here: say so and stop.
+1. `formcut_plugins` (read-only): the plugins installed on this computer with their ids (`plugin:clap:[plugin id]`, `plugin:vst3:[class id]`, `plugin:lv2:[plugin URI]` or `plugin:ofx:[identifier]`) and kind (audio, or video for OFX), effects first, and the plugin files that could not be used with the reason. `rescan` looks again after a plugin was installed. If it says the plugin host is not installed, plugins cannot run here: say so and stop.
 2. `formcut_plugins` with `plugin_id`: that plugin's parameters, each with its id, name, range and default. Read them before setting any; a VST3 parameter runs from 0 to 1 whatever it means.
-3. `formcut_plugin_insert` with `plugin_id` and either `clip_id`, or `target` track (with `track`), bus (with `bus`, from `formcut_mixer`) or master, and `params_json` by parameter id, for example `{"0": 0.5}`. `amount` mixes it in like any effect. The same call with the same plugin changes its values; `remove` takes it off.
-4. `formcut_meter` or `formcut_render_audio` to hear or measure the result. A plugin that is missing, refuses to load or crashes plays dry and does not stop a render; `formcut_plugins` then shows its last problem. The plugin's own window is opened from formcut's Mixer or Creator panel by the person, never by an agent.
+3. `formcut_plugin_insert` with `plugin_id` and either `clip_id`, or `target` track (with `track`), bus (with `bus`, from `formcut_mixer`) or master, and `params_json` by parameter id, for example `{"0": 0.5}`. `amount` mixes it in like any effect. The same call with the same plugin changes its values; `remove` takes it off. A video (OFX) plugin takes `clip_id` only: it draws on that clip's picture, and a mixer strip refuses it. Its parameters are numbered by parameter and component, so a colour's red, green and blue have three ids; read them from step 2.
+4. `formcut_meter` or `formcut_render_audio` to hear or measure an audio plugin, `formcut_frame_check` to look at a video one. A plugin that is missing, refuses to load or crashes plays dry and does not stop a render; `formcut_plugins` then shows its last problem. The plugin's own window is opened from formcut's Mixer or Creator panel by the person, never by an agent.
 
 ## When something goes wrong
 

@@ -951,8 +951,9 @@ def formcut_graphic(
 @mcp.tool(
     name="formcut_plugins",
     description=(
-        "List the CLAP and VST3 audio plugins installed on this computer, effects first, with each one's id, "
-        "vendor and file, and the plugin files that could not be used and why. Given plugin_id, load that plugin "
+        "List the plugins installed on this computer, effects first: CLAP, VST3 and LV2 audio effects and OFX video "
+        "effects, each with its id, kind (audio or video), vendor and file, and the plugin files that could not be used and "
+        "why. Given plugin_id, load that plugin "
         "and list its parameters (id, name, range, default). rescan looks through the plugin folders again, for a "
         "plugin installed since formcut started. Use it before formcut_plugin_insert."
     ),
@@ -984,7 +985,7 @@ def formcut_plugins(
         return "\n".join(lines)
     lines = [f"{len(plugins)} plugins:"]
     for plugin in plugins:
-        kind = "" if plugin["effect"] else ", instrument or other"
+        kind = f", {plugin.get('kind', 'audio')}" + ("" if plugin["effect"] else ", not usable as an effect")
         problem = f", last problem: {plugin['problem']}" if plugin.get("problem") else ""
         lines.append(f"  {plugin['id']}: {plugin['name']} by {plugin.get('vendor') or 'unknown'}{kind}{problem}")
     for skipped in listed.get("skipped") or []:
@@ -995,8 +996,9 @@ def formcut_plugins(
 @mcp.tool(
     name="formcut_plugin_insert",
     description=(
-        "Put a CLAP or VST3 plugin from formcut_plugins on a clip's audio effects or a mixer strip's inserts (a "
-        "track, a bus or the master), set its parameters by id, or take it off. Parameter values are in the ranges "
+        "Put a plugin from formcut_plugins on a clip or a mixer strip, set its parameters by id, or take it off. An audio "
+        "plugin (CLAP, VST3, LV2) goes on a clip's audio effects or a strip's inserts (a track, a bus or the master); a "
+        "video plugin (OFX) goes on a clip's effects, and only on a clip. Parameter values are in the ranges "
         "formcut_plugins lists for the plugin. The plugin's own state travels with the project; a plugin missing on "
         "another computer plays dry there. Returns the revision."
     ),
@@ -1022,6 +1024,10 @@ def formcut_plugin_insert(
         return "params_json is a JSON object of parameter id to number."
     if bool(clip_id) == bool(target):
         return "Give clip_id for a clip, or target (track, bus or master) for a mixer strip."
+    # 2.32.0: an OFX effect draws on the picture, so it goes in a clip's effects and on no mixer strip
+    field = "effects" if plugin_id.startswith("plugin:ofx:") else "audioEffects"
+    if field == "effects" and target:
+        return f"{plugin_id} is a video effect: give clip_id; mixer strips take audio plugins only."
     ok, project = _rpc("project.get", {"id": project_id})
     if not ok:
         return project
@@ -1033,7 +1039,7 @@ def formcut_plugin_insert(
         )
         if holder is None:
             return f"No clip {clip_id} in project {project_id}."
-        entries = [dict(entry) for entry in holder.get("audioEffects") or []]
+        entries = [dict(entry) for entry in holder.get(field) or []]
     elif target == "track":
         tracks = timeline.get("tracks", [])
         if track >= len(tracks):
@@ -1070,7 +1076,7 @@ def formcut_plugin_insert(
         if amount is not None:
             entry["amount"] = amount
     if clip_id:
-        command: dict[str, Any] = {"op": "clip.update", "clipId": clip_id, "patch": {"audioEffects": entries}}
+        command: dict[str, Any] = {"op": "clip.update", "clipId": clip_id, "patch": {field: entries}}
     else:
         command = {"op": "mixer.set", "target": target, "patch": {"inserts": entries or None}}
         if target == "track":
