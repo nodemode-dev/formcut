@@ -1,0 +1,8 @@
+Upstream licence files for this package, fetched from its source repository.
+Repository: https://github.com/oxigraph/oxigraph
+Ref: 14813bfd1d41926af97875692ca46c3f97ed6d80
+Package folder in the repository: lib/oxrdf
+Ref source: .cargo_vcs_info.json in the published crate
+Files:
+  LICENSE-MIT: https://github.com/oxigraph/oxigraph/blob/14813bfd1d41926af97875692ca46c3f97ed6d80/LICENSE-MIT
+  LICENSE-APACHE: https://github.com/oxigraph/oxigraph/blob/14813bfd1d41926af97875692ca46c3f97ed6d80/LICENSE-APACHE
