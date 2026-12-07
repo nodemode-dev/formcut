@@ -36,7 +36,9 @@ NAME = "formcut-plughost" + (".exe" if sys.platform == "win32" else "")
 CACHE = DATA_DIR / "plugins" / "scan.json"
 BLOCK = 4096
 CHUNK = 16384
-FORMATS = ("clap", "vst3")
+FORMATS = ("clap", "vst3", "lv2", "ofx")
+# 2.32.0: OFX image effects work on pictures, the rest on sound
+VIDEO_FORMATS = ("ofx",)
 _lock = threading.Lock()
 _problems: dict[str, str] = {}
 
@@ -60,24 +62,35 @@ def host_binary() -> Path | None:
 
 
 def plugin_dirs() -> list[Path]:
-    """The standard CLAP and VST3 folders of this platform, and any in FORMCUT_PLUGIN_PATH."""
+    """The standard CLAP, VST3, LV2 and OFX folders of this platform, those in LV2_PATH and OFX_PLUGIN_PATH, and any in
+    FORMCUT_PLUGIN_PATH."""
     home = Path.home()
     if sys.platform == "darwin":
         dirs = [home / "Library/Audio/Plug-Ins/CLAP", Path("/Library/Audio/Plug-Ins/CLAP")]
         dirs += [home / "Library/Audio/Plug-Ins/VST3", Path("/Library/Audio/Plug-Ins/VST3")]
+        dirs += [home / "Library/Audio/Plug-Ins/LV2", Path("/Library/Audio/Plug-Ins/LV2"), Path("/Library/OFX/Plugins")]
     elif sys.platform == "win32":
         common = Path(os.environ.get("COMMONPROGRAMFILES", r"C:\Program Files\Common Files"))
         local = Path(os.environ.get("LOCALAPPDATA", home / "AppData/Local"))
+        roaming = Path(os.environ.get("APPDATA", home / "AppData/Roaming"))
         dirs = [common / "CLAP", local / "Programs/Common/CLAP", common / "VST3", local / "Programs/Common/VST3"]
+        dirs += [roaming / "LV2", common / "LV2", common / "OFX/Plugins"]
     else:
         dirs = [home / ".clap", Path("/usr/lib/clap"), Path("/usr/local/lib/clap")]
         dirs += [home / ".vst3", Path("/usr/lib/vst3"), Path("/usr/local/lib/vst3")]
-    extra = [Path(p) for p in os.environ.get("FORMCUT_PLUGIN_PATH", "").split(os.pathsep) if p]
+        dirs += [home / ".lv2", Path("/usr/lib/lv2"), Path("/usr/local/lib/lv2"), Path("/usr/OFX/Plugins")]
+    named = [os.environ.get(key, "") for key in ("FORMCUT_PLUGIN_PATH", "LV2_PATH", "OFX_PLUGIN_PATH")]
+    extra = [Path(p) for value in named for p in value.split(os.pathsep) if p]
     return extra + dirs
 
 
+def _bundle(path: Path) -> bool:
+    name = path.name.lower()
+    return name.endswith((".clap", ".vst3", ".lv2", ".ofx.bundle"))
+
+
 def candidates() -> list[Path]:
-    """Every .clap and .vst3 under the plugin folders, a bundle counted once and not looked into."""
+    """Every .clap, .vst3, .lv2 and .ofx.bundle under the plugin folders, a bundle counted once and not looked into."""
     found: list[Path] = []
     for root in plugin_dirs():
         if not root.is_dir():
@@ -90,16 +103,22 @@ def candidates() -> list[Path]:
             except OSError:
                 continue
             for child in children:
-                if child.suffix.lower() in (".clap", ".vst3"):
-                    found.append(child)
+                if _bundle(child):
+                    if child not in found:
+                        found.append(child)
                 elif child.is_dir() and depth < 3:
                     stack.append((child, depth + 1))
     return found
 
 
 def _stamp(path: Path) -> float:
+    """When the plugin last changed: a bundle folder by the newest file in it, since editing a file inside leaves the
+    folder's own time as it was."""
     try:
-        return path.stat().st_mtime
+        if not path.is_dir():
+            return path.stat().st_mtime
+        inside = [p.stat().st_mtime for p in path.rglob("*") if p.is_file()][:2000]
+        return max([path.stat().st_mtime, *inside])
     except OSError:
         return 0.0
 
@@ -121,6 +140,7 @@ def _entry(record: dict) -> dict:
         "vendor": record.get("vendor", ""),
         "version": record.get("version", ""),
         "effect": bool(record.get("effect", True)),
+        "kind": "video" if record["format"] in VIDEO_FORMATS else "audio",
     }
 
 
@@ -180,7 +200,7 @@ def check_entry(entry: dict) -> None:
     if not isinstance(plugin, dict):
         raise ValueError("A plugin effect needs its plugin")
     if plugin.get("format") not in FORMATS:
-        raise ValueError("A plugin is CLAP or VST3")
+        raise ValueError("A plugin is CLAP, VST3, LV2 or OFX")
     for key, limit in (("path", 4096), ("uid", 256), ("name", 200)):
         if not isinstance(plugin.get(key, ""), str) or len(plugin.get(key, "")) > limit:
             raise ValueError(f"A plugin's {key} is text of at most {limit} characters")
@@ -260,7 +280,7 @@ def render_host() -> Host:
         return _render
 
 
-def _load_header(slot: str, plugin: dict, rate: int) -> dict:
+def _load_header(slot: str, plugin: dict, rate: int, size: tuple[int, int] = (1920, 1080)) -> dict:
     return {
         "op": "load",
         "slot": slot,
@@ -269,9 +289,78 @@ def _load_header(slot: str, plugin: dict, rate: int) -> dict:
         "uid": plugin["uid"],
         "rate": rate,
         "block": BLOCK,
+        # an image effect is told the size of the picture at full resolution, which normalised settings are shares of
+        "width": size[0],
+        "height": size[1],
         "state": plugin.get("state", ""),
         "params": {str(k): float(v) for k, v in (plugin.get("params") or {}).items()},
     }
+
+
+FRAMES = DATA_DIR / "plugins" / f"frames-{os.getpid()}.bin"
+EFFECT_SLOTS = 8
+_frame_lock = threading.Lock()
+_effects: dict[str, str] = {}
+_effects_host: list = [None]
+
+
+def render_frame(image: np.ndarray, entry: dict, time_at: float) -> np.ndarray:
+    """2.32.0: a picture through an OFX image effect. `image` is straight RGB or RGBA floats from 0 to 1, top row first;
+    the result has its shape. The frame goes to the host through a mapped file and comes back the same way. An effect is
+    loaded once per plugin, settings and full size, and kept for the next frames."""
+    plugin = entry.get("plugin") or {}
+    name = plugin.get("name") or plugin.get("uid") or "an effect"
+    if not Path(str(plugin.get("path", ""))).exists():
+        _problems[entry.get("id", "")] = "not installed here"
+        raise PluginOffline(f"{name} is not installed here")
+    height, width = image.shape[:2]
+    scale = max(0.01, min(1.0, float(entry.get("scale") or 1.0)))
+    full = (max(1, round(width / scale)), max(1, round(height / scale)))
+    key = json.dumps({k: plugin.get(k) for k in ("path", "uid", "state", "params")} | {"size": full}, sort_keys=True)
+    with _frame_lock:
+        host = render_host()
+        if _effects_host[0] is not host:
+            _effects.clear()
+            _effects_host[0] = host
+        try:
+            slot = _effects.pop(key, None)
+            if slot is None:
+                slot = uuid.uuid4().hex
+                loaded, _ = host.request(_load_header(slot, plugin, 48000, full))
+                if not loaded.get("ok"):
+                    _problems[entry.get("id", "")] = str(loaded.get("error"))
+                    raise PluginOffline(f"{name}: {loaded.get('error')}")
+            _effects[key] = slot
+            while len(_effects) > EFFECT_SLOTS:
+                old = next(iter(_effects))
+                host.request({"op": "unload", "slot": _effects.pop(old)})
+            rgba = np.empty((height, width, 4), np.float32)
+            rgba[..., : image.shape[2]] = image[..., :4]
+            if image.shape[2] < 4:
+                rgba[..., 3] = 1.0
+            size = rgba.nbytes * 2
+            FRAMES.parent.mkdir(parents=True, exist_ok=True)
+            with open(FRAMES, "a+b") as handle:
+                if os.fstat(handle.fileno()).st_size < size:
+                    handle.truncate(size)
+            shared = np.memmap(FRAMES, np.float32, "r+", shape=(2, height, width, 4))
+            # both sides map the same pages, so nothing is written back to the disk between them
+            shared[0] = rgba
+            done, _ = host.request(
+                {"op": "render", "slot": slot, "path": str(FRAMES), "width": width, "height": height, "time": time_at, "scale": scale}
+            )
+            if not done.get("ok"):
+                _problems[entry.get("id", "")] = str(done.get("error"))
+                raise PluginOffline(f"{name}: {done.get('error')}")
+            out = np.array(shared[1][..., : image.shape[2]])
+            del shared
+        except PluginOffline as offline:
+            if "stopped" in str(offline):
+                _problems[entry.get("id", "")] = "its host stopped while it drew"
+                _effects.clear()
+            raise
+    _problems.pop(entry.get("id", ""), None)
+    return out
 
 
 def process(samples: np.ndarray, entry: dict, rate: int, cancelled=lambda: False) -> np.ndarray:

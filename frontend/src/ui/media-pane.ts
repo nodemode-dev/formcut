@@ -7,7 +7,7 @@ import { thumbUrl, type MediaBin, type MediaItem } from "../engine/media";
 import { mediaView as viewOf, openViewer, type ViewItem } from "./viewer";
 import { formatTimecode, type ProjectEngine } from "../engine/project";
 import { sourceTime } from "../engine/timing";
-import type { MediaKind } from "../engine/types";
+import type { MediaKind, PluginRef } from "../engine/types";
 import { MASK_SHAPES, defaultTextStyle, defaultTransform, type Clip, type TextStyle } from "../engine/types";
 import { captionLook, transcribeClip, typedCaptions, wordTimes } from "../engine/captions";
 import { locale, t } from "../i18n";
@@ -44,7 +44,7 @@ const TABS: Array<[string, string]> = [
   ["Extensions", "tab.extensions"],
 ];
 const EFFECT_GROUPS: Array<[string, string[]]> = [
-  ["Video effects", ["Blur", "Stylize", "Distort", "Texture", "Layer", "Burn-in", "Looks", "Packages", "Mask", "Cutout"]],
+  ["Video effects", ["Blur", "Stylize", "Distort", "Texture", "Layer", "Burn-in", "Looks", "Packages", "Plugins", "Mask", "Cutout"]],
   ["Audio effects", ["Mix", "Voice", "Tone", "Space", "Clean"]],
 ];
 const FILTER_GROUPS = ["Adjust", "Film", "Warm", "Cool", "Split"];
@@ -341,7 +341,7 @@ export function buildMediaPane(bin: MediaBin, engine: ProjectEngine): HTMLElemen
     `<div class="effect-card fx-card${favourites.has(favKey(kind, id)) ? " is-fav" : ""}" data-mode="${mode}" data-kind="${kind}" data-cat="${escapeHtml(cat)}" data-id="${escapeHtml(id)}" data-label="${escapeHtml(label)}" data-name="${escapeHtml(label.toLowerCase())}" role="button" tabindex="0" aria-label="${escapeHtml(label)}" hidden><button class="fav-star" data-star aria-label="Favourite" aria-pressed="${favourites.has(favKey(kind, id))}">${"\u2605"}</button>${visual}<div class="effect-name">${escapeHtml(label)}</div></div>`;
   const transitionName = (type: string) =>
     type === "crossfade" ? t("trans.crossfade") : type === "dip" ? t("trans.dip") : text(type.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()));
-  type CatalogueEntry = { id: string; name: string; category?: string; group?: string; names?: Record<string, string> };
+  type CatalogueEntry = { id: string; name: string; category?: string; group?: string; names?: Record<string, string>; plugin?: PluginRef };
   // An effect's, look's or package's name comes from the catalogue, in every
   // language it has; a change of language relabels the cards from these, since
   // the general rewrite knows only the interface's own strings.
@@ -541,7 +541,8 @@ export function buildMediaPane(bin: MediaBin, engine: ProjectEngine): HTMLElemen
       const local = Math.min(Math.max(s.playhead - clip.start, 0), clip.duration - 0.01);
       const probe = structuredClone(clip);
       probe.start = 0;
-      probe.effects = [...(probe.effects ?? []), { id: card.dataset.id!, amount: 1 }];
+      const plugin = catalogueNames.get(`video:${card.dataset.id}`)?.plugin;
+      probe.effects = [...(probe.effects ?? []), plugin ? { id: card.dataset.id!, amount: 1, plugin } : { id: card.dataset.id!, amount: 1 }];
       const project = { title: "audition", width: s.width, height: s.height, fps: s.fps, duration: clip.duration, activeTimeline: 0,
         timelines: [{ id: "aud", name: "aud", tracks: [{ id: "t", name: "V", clips: [probe] }] }] };
       try {
@@ -634,7 +635,9 @@ export function buildMediaPane(bin: MediaBin, engine: ProjectEngine): HTMLElemen
         say(`${t("fx.added")}: ${label}`);
       } else {
         const on = (clip.effects ?? []).some((e) => e.id === value);
-        engine.dispatch("clip.creator", { clipId: clip.id, patch: { effects: toggle(clip.effects, { id: value, amount: 1 }) } });
+        // 2.32.0: an OFX effect's entry carries its plugin, so the project knows which file draws it
+        const plugin = catalogueNames.get(`video:${value}`)?.plugin;
+        engine.dispatch("clip.creator", { clipId: clip.id, patch: { effects: toggle(clip.effects, plugin ? { id: value, amount: 1, plugin } : { id: value, amount: 1 }) } });
         say(`${on ? t("fx.removed") : t("fx.added")}: ${label}`);
       }
     } catch (error) {

@@ -1,12 +1,14 @@
-//! formcut-plughost: CLAP and VST3 effects, run in a process of their own beside the engine, so a plugin that
-//! crashes or hangs takes down this process and nothing else.
+//! formcut-plughost: CLAP, VST3 and LV2 audio effects and OFX image effects, run in a process of their own beside
+//! the engine, so a plugin that crashes or hangs takes down this process and nothing else.
 //!
-//!   formcut-plughost --scan PATH   describe the plugins in one .clap or .vst3 as JSON and exit
+//!   formcut-plughost --scan PATH   describe the plugins in one .clap, .vst3, .lv2 or .ofx.bundle as JSON and exit
 //!   formcut-plughost               serve the engine's requests on standard input and output (proto.rs)
 //!   formcut-plughost --editor      the same, with plugin editors opened in windows of their own (editor.rs)
 
 mod clap;
 mod editor;
+mod lv2;
+mod ofx;
 mod plugin;
 mod proto;
 mod runloop;
@@ -34,7 +36,54 @@ pub struct Slot {
 #[derive(Default)]
 pub struct Slots {
     pub slots: HashMap<String, Slot>,
+    /// 2.32.0: OFX image effects, which render frames rather than process sound
+    pub effects: HashMap<String, ofx::OfxInstance>,
     pub runloop: RunLoop,
+}
+
+fn load_effect(slots: &mut Slots, slot: String, path: &Path, uid: &str, header: &Value) -> Result<Value, String> {
+    let width = header["width"].as_f64().unwrap_or(1920.0).clamp(1.0, 32768.0);
+    let height = header["height"].as_f64().unwrap_or(1080.0).clamp(1.0, 32768.0);
+    let mut effect = ofx::OfxInstance::load(path, uid, width, height)?;
+    let mut restored = true;
+    if let Some(state) = header["state"].as_str().filter(|s| !s.is_empty()) {
+        restored = effect.load_state(&STANDARD.decode(state).map_err(|e| e.to_string())?);
+    }
+    let given = values(&header["params"]);
+    if !given.is_empty() {
+        effect.set_params(&given);
+    }
+    let params: Vec<Value> = effect.params().iter().map(|p| p.json()).collect();
+    let reply = json!({"ok": true, "name": effect.name(), "params": params, "latency": 0, "restored": restored});
+    slots.effects.insert(slot, effect);
+    Ok(reply)
+}
+
+fn handle_effect(effect: &mut ofx::OfxInstance, op: &str, header: &Value) -> (Value, Vec<u8>) {
+    match op {
+        "render" => {
+            let (Some(path), Some(width), Some(height)) = (header["path"].as_str(), header["width"].as_u64(), header["height"].as_u64())
+            else {
+                return fail("render needs the frame file and its size");
+            };
+            let time = header["time"].as_f64().unwrap_or(0.0);
+            let scale = header["scale"].as_f64().unwrap_or(1.0);
+            match effect.render(Path::new(path), width as usize, height as usize, time, scale) {
+                Ok(()) => (json!({"ok": true}), Vec::new()),
+                Err(error) => fail(error),
+            }
+        }
+        "set" => {
+            effect.set_params(&values(&header["params"]));
+            (json!({"ok": true}), Vec::new())
+        }
+        "params" => {
+            let params: Vec<Value> = effect.params().iter().map(|p| p.json()).collect();
+            (json!({"ok": true, "params": params}), Vec::new())
+        }
+        "state" => (json!({"ok": true, "state": STANDARD.encode(effect.save_state())}), Vec::new()),
+        _ => fail(format!("unknown request {op} for an image effect")),
+    }
 }
 
 fn fail(message: impl Into<String>) -> (Value, Vec<u8>) {
@@ -54,9 +103,13 @@ fn load(slots: &mut Slots, header: &Value) -> Result<Value, String> {
     let uid = header["uid"].as_str().ok_or("load needs the plugin's uid")?;
     let rate = header["rate"].as_f64().unwrap_or(48000.0);
     let block = header["block"].as_u64().unwrap_or(4096).clamp(32, 65536) as u32;
+    if header["format"] == "ofx" {
+        return load_effect(slots, slot, path, uid, header);
+    }
     let mut plugin: Box<dyn Plugin> = match header["format"].as_str() {
         Some("clap") => Box::new(clap::ClapPlugin::load(path, uid, rate, block, slots.runloop.clone())?),
         Some("vst3") => Box::new(vst3::Vst3Plugin::load(path, uid, rate, block, slots.runloop.clone())?),
+        Some("lv2") => Box::new(lv2::Lv2Plugin::load(path, uid, rate, block)?),
         other => return Err(format!("no host for the format {other:?}")),
     };
     let mut restored = true;
@@ -79,7 +132,7 @@ pub fn handle(slots: &mut Slots, message: &Message) -> (Value, Vec<u8>) {
     let header = &message.header;
     let op = header["op"].as_str().unwrap_or("");
     if op == "hello" {
-        return (json!({"ok": true, "version": VERSION, "formats": ["clap", "vst3"]}), Vec::new());
+        return (json!({"ok": true, "version": VERSION, "formats": ["clap", "vst3", "lv2", "ofx"]}), Vec::new());
     }
     if op == "load" {
         return match load(slots, header) {
@@ -90,7 +143,11 @@ pub fn handle(slots: &mut Slots, message: &Message) -> (Value, Vec<u8>) {
     let name = header["slot"].as_str().unwrap_or("");
     if op == "unload" {
         slots.slots.remove(name);
+        slots.effects.remove(name);
         return (json!({"ok": true}), Vec::new());
+    }
+    if let Some(effect) = slots.effects.get_mut(name) {
+        return handle_effect(effect, op, header);
     }
     let Some(slot) = slots.slots.get_mut(name) else { return fail(format!("no plugin in slot {name}")) };
     match op {
@@ -136,7 +193,9 @@ fn scan(path: &str) -> i32 {
     let found = match path.extension().and_then(|e| e.to_str()).map(|e| e.to_ascii_lowercase()).as_deref() {
         Some("clap") => clap::describe(path),
         Some("vst3") => vst3::describe(path),
-        _ => Err("not a .clap or .vst3".to_string()),
+        Some("lv2") => lv2::describe(path),
+        Some("bundle") if path.to_string_lossy().to_ascii_lowercase().ends_with(".ofx.bundle") => ofx::describe(path),
+        _ => Err("not a .clap, .vst3, .lv2 or .ofx.bundle".to_string()),
     };
     match found {
         Ok(plugins) => {

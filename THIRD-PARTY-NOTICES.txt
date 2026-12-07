@@ -20171,6 +20171,55 @@ Source: https://github.com/alexheretic/owned-ttf-parser
 [[ file LICENSE: shared text T13 ]]
 
 ==============================================================================
+crate: oxilangtag 0.1.6
+Licence: MIT
+Source: https://github.com/oxigraph/oxilangtag
+[[ begin file LICENSE ]]
+Copyright (c) 2015-2021 Pyfisch Tpt
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
+[[ end file LICENSE ]]
+
+==============================================================================
+crate: oxiri 0.2.11
+Licence: MIT OR Apache-2.0
+Source: https://github.com/oxigraph/oxiri
+[[ file LICENSE-APACHE: shared text T16 ]]
+[[ file LICENSE-MIT: shared text T104 ]]
+
+==============================================================================
+crate: oxrdf 0.3.5
+Licence: MIT OR Apache-2.0
+Source: https://github.com/oxigraph/oxigraph/tree/main/lib/oxrdf
+Note: The published crate carries no licence file; the text below is from the upstream licence files, LICENSE-MIT from https://github.com/oxigraph/oxigraph/blob/14813bfd1d41926af97875692ca46c3f97ed6d80/LICENSE-MIT; LICENSE-APACHE from https://github.com/oxigraph/oxigraph/blob/14813bfd1d41926af97875692ca46c3f97ed6d80/LICENSE-APACHE, kept with its SOURCE.txt in setup/licence_texts/crate/oxrdf-0.3.5.
+[[ file LICENSE-APACHE: shared text T16 ]]
+[[ file LICENSE-MIT: shared text T104 ]]
+
+==============================================================================
+crate: oxttl 0.2.5
+Licence: MIT OR Apache-2.0
+Source: https://github.com/oxigraph/oxigraph/tree/master/lib/oxttl
+Note: The published crate carries no licence file; the text below is from the upstream licence files, LICENSE-MIT from https://github.com/oxigraph/oxigraph/blob/14813bfd1d41926af97875692ca46c3f97ed6d80/LICENSE-MIT; LICENSE-APACHE from https://github.com/oxigraph/oxigraph/blob/14813bfd1d41926af97875692ca46c3f97ed6d80/LICENSE-APACHE, kept with its SOURCE.txt in setup/licence_texts/crate/oxttl-0.2.5.
+[[ file LICENSE-APACHE: shared text T16 ]]
+[[ file LICENSE-MIT: shared text T104 ]]
+
+==============================================================================
 crate: pango 0.18.3
 Licence: MIT
 Source: https://github.com/gtk-rs/gtk-rs-core
@@ -20215,31 +20264,31 @@ Source: https://github.com/servo/rust-url/
 crate: phf 0.13.1
 Licence: MIT
 Source: https://github.com/rust-phf/rust-phf
-[[ file LICENSE: shared text T104 ]]
+[[ file LICENSE: shared text T105 ]]
 
 ==============================================================================
 crate: phf_codegen 0.13.1
 Licence: MIT
 Source: https://github.com/rust-phf/rust-phf
-[[ file LICENSE: shared text T104 ]]
+[[ file LICENSE: shared text T105 ]]
 
 ==============================================================================
 crate: phf_generator 0.13.1
 Licence: MIT
 Source: https://github.com/rust-phf/rust-phf
-[[ file LICENSE: shared text T104 ]]
+[[ file LICENSE: shared text T105 ]]
 
 ==============================================================================
 crate: phf_macros 0.13.1
 Licence: MIT
 Source: https://github.com/rust-phf/rust-phf
-[[ file LICENSE: shared text T104 ]]
+[[ file LICENSE: shared text T105 ]]
 
 ==============================================================================
 crate: phf_shared 0.13.1
 Licence: MIT
 Source: https://github.com/rust-phf/rust-phf
-[[ file LICENSE: shared text T104 ]]
+[[ file LICENSE: shared text T105 ]]
 
 ==============================================================================
 crate: pin-project 1.2.0
@@ -20333,14 +20382,14 @@ crate: png 0.17.16
 Licence: MIT OR Apache-2.0
 Source: https://github.com/image-rs/image-png
 [[ file LICENSE-APACHE: shared text T16 ]]
-[[ file LICENSE-MIT: shared text T105 ]]
+[[ file LICENSE-MIT: shared text T106 ]]
 
 ==============================================================================
 crate: png 0.18.1
 Licence: MIT OR Apache-2.0
 Source: https://github.com/image-rs/image-png
 [[ file LICENSE-APACHE: shared text T16 ]]
-[[ file LICENSE-MIT: shared text T105 ]]
+[[ file LICENSE-MIT: shared text T106 ]]
 
 ==============================================================================
 crate: polling 3.12.0
@@ -20633,6 +20682,241 @@ SOFTWARE.
 [[ end file LICENSE-MIT ]]
 
 ==============================================================================
+crate: ppv-lite86 0.2.21
+Licence: MIT OR Apache-2.0
+Source: https://github.com/cryptocorrosion/cryptocorrosion
+[[ begin file LICENSE-APACHE ]]
+                              Apache License
+                        Version 2.0, January 2004
+                     http://www.apache.org/licenses/
+
+TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+1. Definitions.
+
+   "License" shall mean the terms and conditions for use, reproduction,
+   and distribution as defined by Sections 1 through 9 of this document.
+
+   "Licensor" shall mean the copyright owner or entity authorized by
+   the copyright owner that is granting the License.
+
+   "Legal Entity" shall mean the union of the acting entity and all
+   other entities that control, are controlled by, or are under common
+   control with that entity. For the purposes of this definition,
+   "control" means (i) the power, direct or indirect, to cause the
+   direction or management of such entity, whether by contract or
+   otherwise, or (ii) ownership of fifty percent (50%) or more of the
+   outstanding shares, or (iii) beneficial ownership of such entity.
+
+   "You" (or "Your") shall mean an individual or Legal Entity
+   exercising permissions granted by this License.
+
+   "Source" form shall mean the preferred form for making modifications,
+   including but not limited to software source code, documentation
+   source, and configuration files.
+
+   "Object" form shall mean any form resulting from mechanical
+   transformation or translation of a Source form, including but
+   not limited to compiled object code, generated documentation,
+   and conversions to other media types.
+
+   "Work" shall mean the work of authorship, whether in Source or
+   Object form, made available under the License, as indicated by a
+   copyright notice that is included in or attached to the work
+   (an example is provided in the Appendix below).
+
+   "Derivative Works" shall mean any work, whether in Source or Object
+   form, that is based on (or derived from) the Work and for which the
+   editorial revisions, annotations, elaborations, or other modifications
+   represent, as a whole, an original work of authorship. For the purposes
+   of this License, Derivative Works shall not include works that remain
+   separable from, or merely link (or bind by name) to the interfaces of,
+   the Work and Derivative Works thereof.
+
+   "Contribution" shall mean any work of authorship, including
+   the original version of the Work and any modifications or additions
+   to that Work or Derivative Works thereof, that is intentionally
+   submitted to Licensor for inclusion in the Work by the copyright owner
+   or by an individual or Legal Entity authorized to submit on behalf of
+   the copyright owner. For the purposes of this definition, "submitted"
+   means any form of electronic, verbal, or written communication sent
+   to the Licensor or its representatives, including but not limited to
+   communication on electronic mailing lists, source code control systems,
+   and issue tracking systems that are managed by, or on behalf of, the
+   Licensor for the purpose of discussing and improving the Work, but
+   excluding communication that is conspicuously marked or otherwise
+   designated in writing by the copyright owner as "Not a Contribution."
+
+   "Contributor" shall mean Licensor and any individual or Legal Entity
+   on behalf of whom a Contribution has been received by Licensor and
+   subsequently incorporated within the Work.
+
+2. Grant of Copyright License. Subject to the terms and conditions of
+   this License, each Contributor hereby grants to You a perpetual,
+   worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+   copyright license to reproduce, prepare Derivative Works of,
+   publicly display, publicly perform, sublicense, and distribute the
+   Work and such Derivative Works in Source or Object form.
+
+3. Grant of Patent License. Subject to the terms and conditions of
+   this License, each Contributor hereby grants to You a perpetual,
+   worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+   (except as stated in this section) patent license to make, have made,
+   use, offer to sell, sell, import, and otherwise transfer the Work,
+   where such license applies only to those patent claims licensable
+   by such Contributor that are necessarily infringed by their
+   Contribution(s) alone or by combination of their Contribution(s)
+   with the Work to which such Contribution(s) was submitted. If You
+   institute patent litigation against any entity (including a
+   cross-claim or counterclaim in a lawsuit) alleging that the Work
+   or a Contribution incorporated within the Work constitutes direct
+   or contributory patent infringement, then any patent licenses
+   granted to You under this License for that Work shall terminate
+   as of the date such litigation is filed.
+
+4. Redistribution. You may reproduce and distribute copies of the
+   Work or Derivative Works thereof in any medium, with or without
+   modifications, and in Source or Object form, provided that You
+   meet the following conditions:
+
+   (a) You must give any other recipients of the Work or
+       Derivative Works a copy of this License; and
+
+   (b) You must cause any modified files to carry prominent notices
+       stating that You changed the files; and
+
+   (c) You must retain, in the Source form of any Derivative Works
+       that You distribute, all copyright, patent, trademark, and
+       attribution notices from the Source form of the Work,
+       excluding those notices that do not pertain to any part of
+       the Derivative Works; and
+
+   (d) If the Work includes a "NOTICE" text file as part of its
+       distribution, then any Derivative Works that You distribute must
+       include a readable copy of the attribution notices contained
+       within such NOTICE file, excluding those notices that do not
+       pertain to any part of the Derivative Works, in at least one
+       of the following places: within a NOTICE text file distributed
+       as part of the Derivative Works; within the Source form or
+       documentation, if provided along with the Derivative Works; or,
+       within a display generated by the Derivative Works, if and
+       wherever such third-party notices normally appear. The contents
+       of the NOTICE file are for informational purposes only and
+       do not modify the License. You may add Your own attribution
+       notices within Derivative Works that You distribute, alongside
+       or as an addendum to the NOTICE text from the Work, provided
+       that such additional attribution notices cannot be construed
+       as modifying the License.
+
+   You may add Your own copyright statement to Your modifications and
+   may provide additional or different license terms and conditions
+   for use, reproduction, or distribution of Your modifications, or
+   for any such Derivative Works as a whole, provided Your use,
+   reproduction, and distribution of the Work otherwise complies with
+   the conditions stated in this License.
+
+5. Submission of Contributions. Unless You explicitly state otherwise,
+   any Contribution intentionally submitted for inclusion in the Work
+   by You to the Licensor shall be under the terms and conditions of
+   this License, without any additional terms or conditions.
+   Notwithstanding the above, nothing herein shall supersede or modify
+   the terms of any separate license agreement you may have executed
+   with Licensor regarding such Contributions.
+
+6. Trademarks. This License does not grant permission to use the trade
+   names, trademarks, service marks, or product names of the Licensor,
+   except as required for reasonable and customary use in describing the
+   origin of the Work and reproducing the content of the NOTICE file.
+
+7. Disclaimer of Warranty. Unless required by applicable law or
+   agreed to in writing, Licensor provides the Work (and each
+   Contributor provides its Contributions) on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+   implied, including, without limitation, any warranties or conditions
+   of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+   PARTICULAR PURPOSE. You are solely responsible for determining the
+   appropriateness of using or redistributing the Work and assume any
+   risks associated with Your exercise of permissions under this License.
+
+8. Limitation of Liability. In no event and under no legal theory,
+   whether in tort (including negligence), contract, or otherwise,
+   unless required by applicable law (such as deliberate and grossly
+   negligent acts) or agreed to in writing, shall any Contributor be
+   liable to You for damages, including any direct, indirect, special,
+   incidental, or consequential damages of any character arising as a
+   result of this License or out of the use or inability to use the
+   Work (including but not limited to damages for loss of goodwill,
+   work stoppage, computer failure or malfunction, or any and all
+   other commercial damages or losses), even if such Contributor
+   has been advised of the possibility of such damages.
+
+9. Accepting Warranty or Additional Liability. While redistributing
+   the Work or Derivative Works thereof, You may choose to offer,
+   and charge a fee for, acceptance of support, warranty, indemnity,
+   or other liability obligations and/or rights consistent with this
+   License. However, in accepting such obligations, You may act only
+   on Your own behalf and on Your sole responsibility, not on behalf
+   of any other Contributor, and only if You agree to indemnify,
+   defend, and hold each Contributor harmless for any liability
+   incurred by, or claims asserted against, such Contributor by reason
+   of your accepting any such warranty or additional liability.
+
+END OF TERMS AND CONDITIONS
+
+APPENDIX: How to apply the Apache License to your work.
+
+   To apply the Apache License to your work, attach the following
+   boilerplate notice, with the fields enclosed by brackets "[]"
+   replaced with your own identifying information. (Don't include
+   the brackets!)  The text should be enclosed in the appropriate
+   comment syntax for the file format. We also recommend that a
+   file or class name and description of purpose be included on the
+   same "printed page" as the copyright notice for easier
+   identification within third-party archives.
+
+Copyright 2019 The CryptoCorrosion Contributors
+
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+   http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+[[ end file LICENSE-APACHE ]]
+[[ begin file LICENSE-MIT ]]
+Copyright (c) 2019 The CryptoCorrosion Contributors
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+[[ end file LICENSE-MIT ]]
+
+==============================================================================
 crate: precomputed-hash 0.1.1
 Licence: MIT
 Source: https://github.com/emilio/precomputed-hash
@@ -20692,15 +20976,15 @@ Source: https://github.com/bkchr/proc-macro-crate
 crate: proc-macro-error 1.0.4
 Licence: MIT OR Apache-2.0
 Source: https://gitlab.com/CreepySkeleton/proc-macro-error
-[[ file LICENSE-APACHE: shared text T106 ]]
-[[ file LICENSE-MIT: shared text T107 ]]
+[[ file LICENSE-APACHE: shared text T107 ]]
+[[ file LICENSE-MIT: shared text T108 ]]
 
 ==============================================================================
 crate: proc-macro-error-attr 1.0.4
 Licence: MIT OR Apache-2.0
 Source: https://gitlab.com/CreepySkeleton/proc-macro-error
-[[ file LICENSE-APACHE: shared text T106 ]]
-[[ file LICENSE-MIT: shared text T107 ]]
+[[ file LICENSE-APACHE: shared text T107 ]]
+[[ file LICENSE-MIT: shared text T108 ]]
 
 ==============================================================================
 crate: proc-macro2 1.0.107
@@ -20945,48 +21229,48 @@ SOFTWARE.
 crate: pyo3 0.22.6
 Licence: MIT OR Apache-2.0
 Source: https://github.com/pyo3/pyo3
-[[ file LICENSE-APACHE: shared text T108 ]]
-[[ file LICENSE-MIT: shared text T109 ]]
+[[ file LICENSE-APACHE: shared text T109 ]]
+[[ file LICENSE-MIT: shared text T110 ]]
 
 ==============================================================================
 crate: pyo3-build-config 0.22.6
 Licence: MIT OR Apache-2.0
 Source: https://github.com/pyo3/pyo3
-[[ file LICENSE-APACHE: shared text T108 ]]
-[[ file LICENSE-MIT: shared text T109 ]]
+[[ file LICENSE-APACHE: shared text T109 ]]
+[[ file LICENSE-MIT: shared text T110 ]]
 
 ==============================================================================
 crate: pyo3-ffi 0.22.6
 Licence: MIT OR Apache-2.0
 Source: https://github.com/pyo3/pyo3
-[[ file LICENSE-APACHE: shared text T108 ]]
-[[ file LICENSE-MIT: shared text T109 ]]
+[[ file LICENSE-APACHE: shared text T109 ]]
+[[ file LICENSE-MIT: shared text T110 ]]
 
 ==============================================================================
 crate: pyo3-macros 0.22.6
 Licence: MIT OR Apache-2.0
 Source: https://github.com/pyo3/pyo3
-[[ file LICENSE-APACHE: shared text T108 ]]
-[[ file LICENSE-MIT: shared text T109 ]]
+[[ file LICENSE-APACHE: shared text T109 ]]
+[[ file LICENSE-MIT: shared text T110 ]]
 
 ==============================================================================
 crate: pyo3-macros-backend 0.22.6
 Licence: MIT OR Apache-2.0
 Source: https://github.com/pyo3/pyo3
-[[ file LICENSE-APACHE: shared text T108 ]]
-[[ file LICENSE-MIT: shared text T109 ]]
+[[ file LICENSE-APACHE: shared text T109 ]]
+[[ file LICENSE-MIT: shared text T110 ]]
 
 ==============================================================================
 crate: quick-xml 0.41.0
 Licence: MIT
 Source: https://github.com/tafia/quick-xml
-[[ file LICENSE-MIT.md: shared text T110 ]]
+[[ file LICENSE-MIT.md: shared text T111 ]]
 
 ==============================================================================
 crate: quick-xml 0.42.0
 Licence: MIT
 Source: https://github.com/tafia/quick-xml
-[[ file LICENSE-MIT.md: shared text T110 ]]
+[[ file LICENSE-MIT.md: shared text T111 ]]
 
 ==============================================================================
 crate: quote 1.0.47
@@ -21159,6 +21443,218 @@ AUTHORS: (ordered alphabetically)
 [[ end file AUTHORS ]]
 
 ==============================================================================
+crate: rand 0.9.5
+Licence: MIT OR Apache-2.0
+Source: https://github.com/rust-random/rand
+[[ file COPYRIGHT: shared text T112 ]]
+[[ file LICENSE-APACHE: shared text T113 ]]
+[[ file LICENSE-MIT: shared text T114 ]]
+
+==============================================================================
+crate: rand_chacha 0.9.0
+Licence: MIT OR Apache-2.0
+Source: https://github.com/rust-random/rand
+[[ file COPYRIGHT: shared text T112 ]]
+[[ file LICENSE-APACHE: shared text T113 ]]
+[[ file LICENSE-MIT: shared text T114 ]]
+
+==============================================================================
+crate: rand_core 0.9.5
+Licence: MIT OR Apache-2.0
+Source: https://github.com/rust-random/rand
+[[ file COPYRIGHT: shared text T112 ]]
+[[ begin file LICENSE-APACHE ]]
+                              Apache License
+                        Version 2.0, January 2004
+                     https://www.apache.org/licenses/
+
+TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+1. Definitions.
+
+   "License" shall mean the terms and conditions for use, reproduction,
+   and distribution as defined by Sections 1 through 9 of this document.
+
+   "Licensor" shall mean the copyright owner or entity authorized by
+   the copyright owner that is granting the License.
+
+   "Legal Entity" shall mean the union of the acting entity and all
+   other entities that control, are controlled by, or are under common
+   control with that entity. For the purposes of this definition,
+   "control" means (i) the power, direct or indirect, to cause the
+   direction or management of such entity, whether by contract or
+   otherwise, or (ii) ownership of fifty percent (50%) or more of the
+   outstanding shares, or (iii) beneficial ownership of such entity.
+
+   "You" (or "Your") shall mean an individual or Legal Entity
+   exercising permissions granted by this License.
+
+   "Source" form shall mean the preferred form for making modifications,
+   including but not limited to software source code, documentation
+   source, and configuration files.
+
+   "Object" form shall mean any form resulting from mechanical
+   transformation or translation of a Source form, including but
+   not limited to compiled object code, generated documentation,
+   and conversions to other media types.
+
+   "Work" shall mean the work of authorship, whether in Source or
+   Object form, made available under the License, as indicated by a
+   copyright notice that is included in or attached to the work
+   (an example is provided in the Appendix below).
+
+   "Derivative Works" shall mean any work, whether in Source or Object
+   form, that is based on (or derived from) the Work and for which the
+   editorial revisions, annotations, elaborations, or other modifications
+   represent, as a whole, an original work of authorship. For the purposes
+   of this License, Derivative Works shall not include works that remain
+   separable from, or merely link (or bind by name) to the interfaces of,
+   the Work and Derivative Works thereof.
+
+   "Contribution" shall mean any work of authorship, including
+   the original version of the Work and any modifications or additions
+   to that Work or Derivative Works thereof, that is intentionally
+   submitted to Licensor for inclusion in the Work by the copyright owner
+   or by an individual or Legal Entity authorized to submit on behalf of
+   the copyright owner. For the purposes of this definition, "submitted"
+   means any form of electronic, verbal, or written communication sent
+   to the Licensor or its representatives, including but not limited to
+   communication on electronic mailing lists, source code control systems,
+   and issue tracking systems that are managed by, or on behalf of, the
+   Licensor for the purpose of discussing and improving the Work, but
+   excluding communication that is conspicuously marked or otherwise
+   designated in writing by the copyright owner as "Not a Contribution."
+
+   "Contributor" shall mean Licensor and any individual or Legal Entity
+   on behalf of whom a Contribution has been received by Licensor and
+   subsequently incorporated within the Work.
+
+2. Grant of Copyright License. Subject to the terms and conditions of
+   this License, each Contributor hereby grants to You a perpetual,
+   worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+   copyright license to reproduce, prepare Derivative Works of,
+   publicly display, publicly perform, sublicense, and distribute the
+   Work and such Derivative Works in Source or Object form.
+
+3. Grant of Patent License. Subject to the terms and conditions of
+   this License, each Contributor hereby grants to You a perpetual,
+   worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+   (except as stated in this section) patent license to make, have made,
+   use, offer to sell, sell, import, and otherwise transfer the Work,
+   where such license applies only to those patent claims licensable
+   by such Contributor that are necessarily infringed by their
+   Contribution(s) alone or by combination of their Contribution(s)
+   with the Work to which such Contribution(s) was submitted. If You
+   institute patent litigation against any entity (including a
+   cross-claim or counterclaim in a lawsuit) alleging that the Work
+   or a Contribution incorporated within the Work constitutes direct
+   or contributory patent infringement, then any patent licenses
+   granted to You under this License for that Work shall terminate
+   as of the date such litigation is filed.
+
+4. Redistribution. You may reproduce and distribute copies of the
+   Work or Derivative Works thereof in any medium, with or without
+   modifications, and in Source or Object form, provided that You
+   meet the following conditions:
+
+   (a) You must give any other recipients of the Work or
+       Derivative Works a copy of this License; and
+
+   (b) You must cause any modified files to carry prominent notices
+       stating that You changed the files; and
+
+   (c) You must retain, in the Source form of any Derivative Works
+       that You distribute, all copyright, patent, trademark, and
+       attribution notices from the Source form of the Work,
+       excluding those notices that do not pertain to any part of
+       the Derivative Works; and
+
+   (d) If the Work includes a "NOTICE" text file as part of its
+       distribution, then any Derivative Works that You distribute must
+       include a readable copy of the attribution notices contained
+       within such NOTICE file, excluding those notices that do not
+       pertain to any part of the Derivative Works, in at least one
+       of the following places: within a NOTICE text file distributed
+       as part of the Derivative Works; within the Source form or
+       documentation, if provided along with the Derivative Works; or,
+       within a display generated by the Derivative Works, if and
+       wherever such third-party notices normally appear. The contents
+       of the NOTICE file are for informational purposes only and
+       do not modify the License. You may add Your own attribution
+       notices within Derivative Works that You distribute, alongside
+       or as an addendum to the NOTICE text from the Work, provided
+       that such additional attribution notices cannot be construed
+       as modifying the License.
+
+   You may add Your own copyright statement to Your modifications and
+   may provide additional or different license terms and conditions
+   for use, reproduction, or distribution of Your modifications, or
+   for any such Derivative Works as a whole, provided Your use,
+   reproduction, and distribution of the Work otherwise complies with
+   the conditions stated in this License.
+
+5. Submission of Contributions. Unless You explicitly state otherwise,
+   any Contribution intentionally submitted for inclusion in the Work
+   by You to the Licensor shall be under the terms and conditions of
+   this License, without any additional terms or conditions.
+   Notwithstanding the above, nothing herein shall supersede or modify
+   the terms of any separate license agreement you may have executed
+   with Licensor regarding such Contributions.
+
+6. Trademarks. This License does not grant permission to use the trade
+   names, trademarks, service marks, or product names of the Licensor,
+   except as required for reasonable and customary use in describing the
+   origin of the Work and reproducing the content of the NOTICE file.
+
+7. Disclaimer of Warranty. Unless required by applicable law or
+   agreed to in writing, Licensor provides the Work (and each
+   Contributor provides its Contributions) on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+   implied, including, without limitation, any warranties or conditions
+   of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+   PARTICULAR PURPOSE. You are solely responsible for determining the
+   appropriateness of using or redistributing the Work and assume any
+   risks associated with Your exercise of permissions under this License.
+
+8. Limitation of Liability. In no event and under no legal theory,
+   whether in tort (including negligence), contract, or otherwise,
+   unless required by applicable law (such as deliberate and grossly
+   negligent acts) or agreed to in writing, shall any Contributor be
+   liable to You for damages, including any direct, indirect, special,
+   incidental, or consequential damages of any character arising as a
+   result of this License or out of the use or inability to use the
+   Work (including but not limited to damages for loss of goodwill,
+   work stoppage, computer failure or malfunction, or any and all
+   other commercial damages or losses), even if such Contributor
+   has been advised of the possibility of such damages.
+
+9. Accepting Warranty or Additional Liability. While redistributing
+   the Work or Derivative Works thereof, You may choose to offer,
+   and charge a fee for, acceptance of support, warranty, indemnity,
+   or other liability obligations and/or rights consistent with this
+   License. However, in accepting such obligations, You may act only
+   on Your own behalf and on Your sole responsibility, not on behalf
+   of any other Contributor, and only if You agree to indemnify,
+   defend, and hold each Contributor harmless for any liability
+   incurred by, or claims asserted against, such Contributor by reason
+   of your accepting any such warranty or additional liability.
+
+END OF TERMS AND CONDITIONS
+
+APPENDIX: How to apply the Apache License to your work.
+
+   To apply the Apache License to your work, attach the following
+   boilerplate notice, with the fields enclosed by brackets "[]"
+   replaced with your own identifying information. (Don't include
+   the brackets!)  The text should be enclosed in the appropriate
+   comment syntax for the file format. We also recommend that a
+   file or class name and description of purpose be included on the
+   same "printed page" as the copyright notice for easier
+   identification within third-party archives.
+[[ end file LICENSE-APACHE ]]
+[[ file LICENSE-MIT: shared text T114 ]]
+
+==============================================================================
 crate: range-alloc 0.1.5
 Licence: MIT OR Apache-2.0
 Source: https://github.com/gfx-rs/range-alloc
@@ -21254,19 +21750,19 @@ Source: https://github.com/rayon-rs/rayon
 crate: redox_syscall 0.4.1
 Licence: MIT
 Source: https://gitlab.redox-os.org/redox-os/syscall
-[[ file LICENSE: shared text T111 ]]
+[[ file LICENSE: shared text T115 ]]
 
 ==============================================================================
 crate: redox_syscall 0.5.18
 Licence: MIT
 Source: https://gitlab.redox-os.org/redox-os/syscall
-[[ file LICENSE: shared text T111 ]]
+[[ file LICENSE: shared text T115 ]]
 
 ==============================================================================
 crate: redox_syscall 0.9.5
 Licence: MIT
 Source: https://gitlab.redox-os.org/redox-os/kernel
-[[ file LICENSE: shared text T111 ]]
+[[ file LICENSE: shared text T115 ]]
 
 ==============================================================================
 crate: redox_users 0.5.3
@@ -21597,7 +22093,7 @@ THE SOFTWARE.
 crate: rfd 0.16.0
 Licence: MIT
 Source: https://github.com/PolyMeilex/rfd
-[[ file LICENSE: shared text T112 ]]
+[[ file LICENSE: shared text T116 ]]
 
 ==============================================================================
 crate: rustc-hash 1.1.0
@@ -21624,7 +22120,7 @@ Source: https://github.com/djc/rustc-version-rs
 crate: rustix 0.38.44
 Licence: Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
 Source: https://github.com/bytecodealliance/rustix
-[[ file COPYRIGHT: shared text T113 ]]
+[[ file COPYRIGHT: shared text T117 ]]
 [[ file LICENSE-APACHE: shared text T16 ]]
 [[ file LICENSE-Apache-2.0_WITH_LLVM-exception: shared text T93 ]]
 [[ file LICENSE-MIT: shared text T15 ]]
@@ -21633,7 +22129,7 @@ Source: https://github.com/bytecodealliance/rustix
 crate: rustix 1.1.6
 Licence: Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT
 Source: https://github.com/bytecodealliance/rustix
-[[ file COPYRIGHT: shared text T113 ]]
+[[ file COPYRIGHT: shared text T117 ]]
 [[ file LICENSE-APACHE: shared text T16 ]]
 [[ file LICENSE-Apache-2.0_WITH_LLVM-exception: shared text T93 ]]
 [[ file LICENSE-MIT: shared text T15 ]]
@@ -21650,32 +22146,32 @@ crate: same-file 1.0.6
 Licence: Unlicense/MIT
 Source: https://github.com/BurntSushi/same-file
 [[ file COPYING: shared text T17 ]]
-[[ file LICENSE-MIT: shared text T114 ]]
+[[ file LICENSE-MIT: shared text T118 ]]
 [[ file UNLICENSE: shared text T10 ]]
 
 ==============================================================================
 crate: schemars 0.8.22
 Licence: MIT
 Source: https://github.com/GREsau/schemars
-[[ file LICENSE: shared text T115 ]]
+[[ file LICENSE: shared text T119 ]]
 
 ==============================================================================
 crate: schemars 0.9.0
 Licence: MIT
 Source: https://github.com/GREsau/schemars
-[[ file LICENSE: shared text T115 ]]
+[[ file LICENSE: shared text T119 ]]
 
 ==============================================================================
 crate: schemars 1.2.2
 Licence: MIT
 Source: https://github.com/GREsau/schemars
-[[ file LICENSE: shared text T115 ]]
+[[ file LICENSE: shared text T119 ]]
 
 ==============================================================================
 crate: schemars_derive 0.8.22
 Licence: MIT
 Source: https://github.com/GREsau/schemars
-[[ file LICENSE: shared text T115 ]]
+[[ file LICENSE: shared text T119 ]]
 
 ==============================================================================
 crate: scoped-tls 1.0.1
@@ -21721,7 +22217,7 @@ DEALINGS IN THE SOFTWARE.
 crate: sctk-adwaita 0.10.1
 Licence: MIT
 Source: https://github.com/PolyMeilex/sctk-adwaita
-[[ file LICENSE: shared text T112 ]]
+[[ file LICENSE: shared text T116 ]]
 
 ==============================================================================
 crate: selectors 0.36.1
@@ -21798,14 +22294,14 @@ crate: serde_spanned 0.6.9
 Licence: MIT OR Apache-2.0
 Source: https://github.com/toml-rs/toml
 [[ file LICENSE-APACHE: shared text T43 ]]
-[[ file LICENSE-MIT: shared text T116 ]]
+[[ file LICENSE-MIT: shared text T120 ]]
 
 ==============================================================================
 crate: serde_spanned 1.1.1
 Licence: MIT OR Apache-2.0
 Source: https://github.com/toml-rs/toml
 [[ file LICENSE-APACHE: shared text T43 ]]
-[[ file LICENSE-MIT: shared text T116 ]]
+[[ file LICENSE-MIT: shared text T120 ]]
 
 ==============================================================================
 crate: serde_with 3.23.0
@@ -21826,14 +22322,14 @@ crate: serialize-to-javascript 0.1.2
 Licence: MIT OR Apache-2.0
 Source: https://github.com/chippers/serialize-to-javascript
 [[ file LICENSE-APACHE: shared text T7 ]]
-[[ file LICENSE-MIT: shared text T117 ]]
+[[ file LICENSE-MIT: shared text T121 ]]
 
 ==============================================================================
 crate: serialize-to-javascript-impl 0.1.2
 Licence: MIT OR Apache-2.0
 Source: https://github.com/chippers/serialize-to-javascript
 [[ file LICENSE-APACHE: shared text T7 ]]
-[[ file LICENSE-MIT: shared text T117 ]]
+[[ file LICENSE-MIT: shared text T121 ]]
 
 ==============================================================================
 crate: servo_arc 0.4.3
@@ -21957,14 +22453,14 @@ crate: signal-hook 0.4.4
 Licence: MIT OR Apache-2.0
 Source: https://github.com/vorner/signal-hook
 [[ file LICENSE-APACHE: shared text T16 ]]
-[[ file LICENSE-MIT: shared text T118 ]]
+[[ file LICENSE-MIT: shared text T122 ]]
 
 ==============================================================================
 crate: signal-hook-registry 1.4.8
 Licence: MIT OR Apache-2.0
 Source: https://github.com/vorner/signal-hook
 [[ file LICENSE-APACHE: shared text T16 ]]
-[[ file LICENSE-MIT: shared text T118 ]]
+[[ file LICENSE-MIT: shared text T122 ]]
 
 ==============================================================================
 crate: simd-adler32 0.3.10
@@ -22085,14 +22581,14 @@ crate: smallvec 1.16.1
 Licence: MIT OR Apache-2.0
 Source: https://github.com/servo/rust-smallvec
 [[ file LICENSE-APACHE: shared text T16 ]]
-[[ file LICENSE-MIT: shared text T119 ]]
+[[ file LICENSE-MIT: shared text T123 ]]
 
 ==============================================================================
 crate: smallvec 1.16.2
 Licence: MIT OR Apache-2.0
 Source: https://github.com/servo/rust-smallvec
 [[ file LICENSE-APACHE: shared text T16 ]]
-[[ file LICENSE-MIT: shared text T119 ]]
+[[ file LICENSE-MIT: shared text T123 ]]
 
 ==============================================================================
 crate: smithay-client-toolkit 0.19.2
@@ -22656,28 +23152,28 @@ crate: tauri 2.11.5
 Licence: Apache-2.0 OR MIT
 Source: https://github.com/tauri-apps/tauri
 [[ file LICENSE_APACHE-2.0: shared text T8 ]]
-[[ file LICENSE_MIT: shared text T120 ]]
+[[ file LICENSE_MIT: shared text T124 ]]
 
 ==============================================================================
 crate: tauri-build 2.6.3
 Licence: Apache-2.0 OR MIT
 Source: https://github.com/tauri-apps/tauri
 [[ file LICENSE_APACHE-2.0: shared text T8 ]]
-[[ file LICENSE_MIT: shared text T120 ]]
+[[ file LICENSE_MIT: shared text T124 ]]
 
 ==============================================================================
 crate: tauri-codegen 2.6.3
 Licence: Apache-2.0 OR MIT
 Source: https://github.com/tauri-apps/tauri
 [[ file LICENSE_APACHE-2.0: shared text T8 ]]
-[[ file LICENSE_MIT: shared text T120 ]]
+[[ file LICENSE_MIT: shared text T124 ]]
 
 ==============================================================================
 crate: tauri-macros 2.6.3
 Licence: Apache-2.0 OR MIT
 Source: https://github.com/tauri-apps/tauri
 [[ file LICENSE_APACHE-2.0: shared text T8 ]]
-[[ file LICENSE_MIT: shared text T120 ]]
+[[ file LICENSE_MIT: shared text T124 ]]
 
 ==============================================================================
 crate: tauri-plugin 2.6.3
@@ -22707,52 +23203,52 @@ PackageDownloadLocation: git+ssh://github.com/tauri-apps/tauri.git
 Creator: Person: Daniel Thompson-Yvetot
 [[ end file LICENSE.spdx ]]
 [[ file LICENSE_APACHE-2.0: shared text T8 ]]
-[[ file LICENSE_MIT: shared text T120 ]]
+[[ file LICENSE_MIT: shared text T124 ]]
 
 ==============================================================================
 crate: tauri-plugin-dialog 2.7.3
 Licence: Apache-2.0 OR MIT
 Source: https://github.com/tauri-apps/plugins-workspace
-[[ file LICENSE.spdx: shared text T121 ]]
+[[ file LICENSE.spdx: shared text T125 ]]
 [[ file LICENSE_APACHE-2.0: shared text T8 ]]
-[[ file LICENSE_MIT: shared text T120 ]]
+[[ file LICENSE_MIT: shared text T124 ]]
 
 ==============================================================================
 crate: tauri-plugin-fs 2.5.2
 Licence: Apache-2.0 OR MIT
 Source: https://github.com/tauri-apps/plugins-workspace
-[[ file LICENSE.spdx: shared text T121 ]]
+[[ file LICENSE.spdx: shared text T125 ]]
 [[ file LICENSE_APACHE-2.0: shared text T8 ]]
-[[ file LICENSE_MIT: shared text T120 ]]
+[[ file LICENSE_MIT: shared text T124 ]]
 
 ==============================================================================
 crate: tauri-plugin-shell 2.3.6
 Licence: Apache-2.0 OR MIT
 Source: https://github.com/tauri-apps/plugins-workspace
-[[ file LICENSE.spdx: shared text T121 ]]
+[[ file LICENSE.spdx: shared text T125 ]]
 [[ file LICENSE_APACHE-2.0: shared text T8 ]]
-[[ file LICENSE_MIT: shared text T120 ]]
+[[ file LICENSE_MIT: shared text T124 ]]
 
 ==============================================================================
 crate: tauri-runtime 2.11.3
 Licence: Apache-2.0 OR MIT
 Source: https://github.com/tauri-apps/tauri
 [[ file LICENSE_APACHE-2.0: shared text T8 ]]
-[[ file LICENSE_MIT: shared text T120 ]]
+[[ file LICENSE_MIT: shared text T124 ]]
 
 ==============================================================================
 crate: tauri-runtime-wry 2.11.4
 Licence: Apache-2.0 OR MIT
 Source: https://github.com/tauri-apps/tauri
 [[ file LICENSE_APACHE-2.0: shared text T8 ]]
-[[ file LICENSE_MIT: shared text T120 ]]
+[[ file LICENSE_MIT: shared text T124 ]]
 
 ==============================================================================
 crate: tauri-utils 2.9.3
 Licence: Apache-2.0 OR MIT
 Source: https://github.com/tauri-apps/tauri
 [[ file LICENSE_APACHE-2.0: shared text T8 ]]
-[[ file LICENSE_MIT: shared text T120 ]]
+[[ file LICENSE_MIT: shared text T124 ]]
 
 ==============================================================================
 crate: tauri-winres 0.3.6
@@ -22877,33 +23373,33 @@ crate: time 0.3.55
 Licence: MIT OR Apache-2.0
 Source: https://github.com/time-rs/time
 [[ file LICENSE-Apache: shared text T8 ]]
-[[ file LICENSE-MIT: shared text T122 ]]
+[[ file LICENSE-MIT: shared text T126 ]]
 
 ==============================================================================
 crate: time-core 0.1.9
 Licence: MIT OR Apache-2.0
 Source: https://github.com/time-rs/time
 [[ file LICENSE-Apache: shared text T8 ]]
-[[ file LICENSE-MIT: shared text T122 ]]
+[[ file LICENSE-MIT: shared text T126 ]]
 
 ==============================================================================
 crate: time-macros 0.2.32
 Licence: MIT OR Apache-2.0
 Source: https://github.com/time-rs/time
 [[ file LICENSE-Apache: shared text T8 ]]
-[[ file LICENSE-MIT: shared text T122 ]]
+[[ file LICENSE-MIT: shared text T126 ]]
 
 ==============================================================================
 crate: tiny-skia 0.11.4
 Licence: BSD-3-Clause
 Source: https://github.com/RazrFalcon/tiny-skia
-[[ file LICENSE: shared text T123 ]]
+[[ file LICENSE: shared text T127 ]]
 
 ==============================================================================
 crate: tiny-skia-path 0.11.4
 Licence: BSD-3-Clause
 Source: https://github.com/RazrFalcon/tiny-skia/tree/master/path
-[[ file LICENSE: shared text T123 ]]
+[[ file LICENSE: shared text T127 ]]
 
 ==============================================================================
 crate: tinystr 0.8.4
@@ -22923,34 +23419,34 @@ Source: https://github.com/Lokathor/tinyvec
 crate: tokio 1.53.1
 Licence: MIT
 Source: https://github.com/tokio-rs/tokio
-[[ file LICENSE: shared text T124 ]]
+[[ file LICENSE: shared text T128 ]]
 
 ==============================================================================
 crate: tokio-util 0.7.19
 Licence: MIT
 Source: https://github.com/tokio-rs/tokio
-[[ file LICENSE: shared text T124 ]]
+[[ file LICENSE: shared text T128 ]]
 
 ==============================================================================
 crate: toml 0.8.2
 Licence: MIT OR Apache-2.0
 Source: https://github.com/toml-rs/toml
 [[ file LICENSE-APACHE: shared text T43 ]]
-[[ file LICENSE-MIT: shared text T116 ]]
+[[ file LICENSE-MIT: shared text T120 ]]
 
 ==============================================================================
 crate: toml 0.9.12+spec-1.1.0
 Licence: MIT OR Apache-2.0
 Source: https://github.com/toml-rs/toml
 [[ file LICENSE-APACHE: shared text T43 ]]
-[[ file LICENSE-MIT: shared text T116 ]]
+[[ file LICENSE-MIT: shared text T120 ]]
 
 ==============================================================================
 crate: toml 1.1.6+spec-1.1.0
 Licence: MIT OR Apache-2.0
 Source: https://github.com/toml-rs/toml
 [[ file LICENSE-APACHE: shared text T43 ]]
-[[ file LICENSE-MIT: shared text T116 ]]
+[[ file LICENSE-MIT: shared text T120 ]]
 
 ==============================================================================
 crate: toml_datetime 0.6.3
@@ -22964,76 +23460,76 @@ crate: toml_datetime 0.7.5+spec-1.1.0
 Licence: MIT OR Apache-2.0
 Source: https://github.com/toml-rs/toml
 [[ file LICENSE-APACHE: shared text T43 ]]
-[[ file LICENSE-MIT: shared text T116 ]]
+[[ file LICENSE-MIT: shared text T120 ]]
 
 ==============================================================================
 crate: toml_datetime 1.1.1+spec-1.1.0
 Licence: MIT OR Apache-2.0
 Source: https://github.com/toml-rs/toml
 [[ file LICENSE-APACHE: shared text T43 ]]
-[[ file LICENSE-MIT: shared text T116 ]]
+[[ file LICENSE-MIT: shared text T120 ]]
 
 ==============================================================================
 crate: toml_datetime 1.1.3+spec-1.1.0
 Licence: MIT OR Apache-2.0
 Source: https://github.com/toml-rs/toml
-[[ file LICENSE-APACHE: shared text T125 ]]
-[[ file LICENSE-MIT: shared text T116 ]]
+[[ file LICENSE-APACHE: shared text T129 ]]
+[[ file LICENSE-MIT: shared text T120 ]]
 
 ==============================================================================
 crate: toml_edit 0.19.15
 Licence: MIT OR Apache-2.0
 Source: https://github.com/toml-rs/toml
 [[ file LICENSE-APACHE: shared text T43 ]]
-[[ file LICENSE-MIT: shared text T116 ]]
+[[ file LICENSE-MIT: shared text T120 ]]
 
 ==============================================================================
 crate: toml_edit 0.20.2
 Licence: MIT OR Apache-2.0
 Source: https://github.com/toml-rs/toml
 [[ file LICENSE-APACHE: shared text T43 ]]
-[[ file LICENSE-MIT: shared text T116 ]]
+[[ file LICENSE-MIT: shared text T120 ]]
 
 ==============================================================================
 crate: toml_edit 0.25.15+spec-1.1.0
 Licence: MIT OR Apache-2.0
 Source: https://github.com/toml-rs/toml
 [[ file LICENSE-APACHE: shared text T43 ]]
-[[ file LICENSE-MIT: shared text T116 ]]
+[[ file LICENSE-MIT: shared text T120 ]]
 
 ==============================================================================
 crate: toml_edit 0.25.21+spec-1.1.0
 Licence: MIT OR Apache-2.0
 Source: https://github.com/toml-rs/toml
-[[ file LICENSE-APACHE: shared text T125 ]]
-[[ file LICENSE-MIT: shared text T116 ]]
+[[ file LICENSE-APACHE: shared text T129 ]]
+[[ file LICENSE-MIT: shared text T120 ]]
 
 ==============================================================================
 crate: toml_parser 1.1.3+spec-1.1.0
 Licence: MIT OR Apache-2.0
 Source: https://github.com/toml-rs/toml
 [[ file LICENSE-APACHE: shared text T43 ]]
-[[ file LICENSE-MIT: shared text T116 ]]
+[[ file LICENSE-MIT: shared text T120 ]]
 
 ==============================================================================
 crate: toml_parser 1.1.7+spec-1.1.0
 Licence: MIT OR Apache-2.0
 Source: https://github.com/toml-rs/toml
-[[ file LICENSE-APACHE: shared text T125 ]]
-[[ file LICENSE-MIT: shared text T116 ]]
+[[ file LICENSE-APACHE: shared text T129 ]]
+[[ file LICENSE-MIT: shared text T120 ]]
 
 ==============================================================================
 crate: toml_writer 1.1.2+spec-1.1.0
 Licence: MIT OR Apache-2.0
 Source: https://github.com/toml-rs/toml
 [[ file LICENSE-APACHE: shared text T43 ]]
-[[ file LICENSE-MIT: shared text T116 ]]
+[[ file LICENSE-MIT: shared text T120 ]]
 
 ==============================================================================
 crate: tower 0.5.3
 Licence: MIT
 Source: https://github.com/tower-rs/tower
-[[ file LICENSE: shared text T126 ]]
+[[ file LICENSE: shared text T130 ]]
 
 ==============================================================================
 crate: tower-http 0.6.11
@@ -23071,25 +23567,25 @@ DEALINGS IN THE SOFTWARE.
 crate: tower-layer 0.3.3
 Licence: MIT
 Source: https://github.com/tower-rs/tower
-[[ file LICENSE: shared text T126 ]]
+[[ file LICENSE: shared text T130 ]]
 
 ==============================================================================
 crate: tower-service 0.3.3
 Licence: MIT
 Source: https://github.com/tower-rs/tower
-[[ file LICENSE: shared text T126 ]]
+[[ file LICENSE: shared text T130 ]]
 
 ==============================================================================
 crate: tracing 0.1.44
 Licence: MIT
 Source: https://github.com/tokio-rs/tracing
-[[ file LICENSE: shared text T127 ]]
+[[ file LICENSE: shared text T131 ]]
 
 ==============================================================================
 crate: tracing-core 0.1.36
 Licence: MIT
 Source: https://github.com/tokio-rs/tracing
-[[ file LICENSE: shared text T127 ]]
+[[ file LICENSE: shared text T131 ]]
 
 ==============================================================================
 crate: tray-icon 0.24.2
@@ -23419,7 +23915,7 @@ crate: unic-char-property 0.9.0
 Licence: MIT/Apache-2.0
 Source: https://github.com/open-i18n/rust-unic/
 Note: The published crate carries no licence file; the text below is from the upstream licence files, COPYRIGHT.md from https://github.com/open-i18n/rust-unic/blob/5878605364af97a3358368a6eaef02104af2e016/COPYRIGHT.md; LICENSE-APACHE from https://github.com/open-i18n/rust-unic/blob/5878605364af97a3358368a6eaef02104af2e016/LICENSE-APACHE; LICENSE-MIT from https://github.com/open-i18n/rust-unic/blob/5878605364af97a3358368a6eaef02104af2e016/LICENSE-MIT, kept with its SOURCE.txt in setup/licence_texts/crate/unic-char-property-0.9.0.
-[[ file COPYRIGHT.md: shared text T128 ]]
+[[ file COPYRIGHT.md: shared text T132 ]]
 [[ file LICENSE-APACHE: shared text T16 ]]
 [[ file LICENSE-MIT: shared text T15 ]]
 
@@ -23428,7 +23924,7 @@ crate: unic-char-range 0.9.0
 Licence: MIT/Apache-2.0
 Source: https://github.com/open-i18n/rust-unic/
 Note: The published crate carries no licence file; the text below is from the upstream licence files, COPYRIGHT.md from https://github.com/open-i18n/rust-unic/blob/5878605364af97a3358368a6eaef02104af2e016/COPYRIGHT.md; LICENSE-APACHE from https://github.com/open-i18n/rust-unic/blob/5878605364af97a3358368a6eaef02104af2e016/LICENSE-APACHE; LICENSE-MIT from https://github.com/open-i18n/rust-unic/blob/5878605364af97a3358368a6eaef02104af2e016/LICENSE-MIT, kept with its SOURCE.txt in setup/licence_texts/crate/unic-char-range-0.9.0.
-[[ file COPYRIGHT.md: shared text T128 ]]
+[[ file COPYRIGHT.md: shared text T132 ]]
 [[ file LICENSE-APACHE: shared text T16 ]]
 [[ file LICENSE-MIT: shared text T15 ]]
 
@@ -23437,7 +23933,7 @@ crate: unic-common 0.9.0
 Licence: MIT/Apache-2.0
 Source: https://github.com/open-i18n/rust-unic/
 Note: The published crate carries no licence file; the text below is from the upstream licence files, COPYRIGHT.md from https://github.com/open-i18n/rust-unic/blob/5878605364af97a3358368a6eaef02104af2e016/COPYRIGHT.md; LICENSE-APACHE from https://github.com/open-i18n/rust-unic/blob/5878605364af97a3358368a6eaef02104af2e016/LICENSE-APACHE; LICENSE-MIT from https://github.com/open-i18n/rust-unic/blob/5878605364af97a3358368a6eaef02104af2e016/LICENSE-MIT, kept with its SOURCE.txt in setup/licence_texts/crate/unic-common-0.9.0.
-[[ file COPYRIGHT.md: shared text T128 ]]
+[[ file COPYRIGHT.md: shared text T132 ]]
 [[ file LICENSE-APACHE: shared text T16 ]]
 [[ file LICENSE-MIT: shared text T15 ]]
 
@@ -23446,7 +23942,7 @@ crate: unic-ucd-ident 0.9.0
 Licence: MIT/Apache-2.0
 Source: https://github.com/open-i18n/rust-unic/
 Note: The published crate carries no licence file; the text below is from the upstream licence files, COPYRIGHT.md from https://github.com/open-i18n/rust-unic/blob/8a6ce83063d90b91ae2ce59eddb803edd393fca9/COPYRIGHT.md; LICENSE-APACHE from https://github.com/open-i18n/rust-unic/blob/8a6ce83063d90b91ae2ce59eddb803edd393fca9/LICENSE-APACHE; LICENSE-MIT from https://github.com/open-i18n/rust-unic/blob/8a6ce83063d90b91ae2ce59eddb803edd393fca9/LICENSE-MIT, kept with its SOURCE.txt in setup/licence_texts/crate/unic-ucd-ident-0.9.0.
-[[ file COPYRIGHT.md: shared text T128 ]]
+[[ file COPYRIGHT.md: shared text T132 ]]
 [[ file LICENSE-APACHE: shared text T16 ]]
 [[ file LICENSE-MIT: shared text T15 ]]
 
@@ -23455,7 +23951,7 @@ crate: unic-ucd-version 0.9.0
 Licence: MIT/Apache-2.0
 Source: https://github.com/open-i18n/rust-unic/
 Note: The published crate carries no licence file; the text below is from the upstream licence files, COPYRIGHT.md from https://github.com/open-i18n/rust-unic/blob/5878605364af97a3358368a6eaef02104af2e016/COPYRIGHT.md; LICENSE-APACHE from https://github.com/open-i18n/rust-unic/blob/5878605364af97a3358368a6eaef02104af2e016/LICENSE-APACHE; LICENSE-MIT from https://github.com/open-i18n/rust-unic/blob/5878605364af97a3358368a6eaef02104af2e016/LICENSE-MIT, kept with its SOURCE.txt in setup/licence_texts/crate/unic-ucd-version-0.9.0.
-[[ file COPYRIGHT.md: shared text T128 ]]
+[[ file COPYRIGHT.md: shared text T132 ]]
 [[ file LICENSE-APACHE: shared text T16 ]]
 [[ file LICENSE-MIT: shared text T15 ]]
 
@@ -23511,7 +24007,7 @@ authorization of the copyright holder.
 crate: unicode-segmentation 1.13.3
 Licence: MIT OR Apache-2.0
 Source: https://github.com/unicode-rs/unicode-segmentation
-[[ file COPYRIGHT: shared text T129 ]]
+[[ file COPYRIGHT: shared text T133 ]]
 [[ file LICENSE-APACHE: shared text T16 ]]
 [[ file LICENSE-MIT: shared text T77 ]]
 
@@ -23519,7 +24015,7 @@ Source: https://github.com/unicode-rs/unicode-segmentation
 crate: unicode-width 0.1.14
 Licence: MIT OR Apache-2.0
 Source: https://github.com/unicode-rs/unicode-width
-[[ file COPYRIGHT: shared text T129 ]]
+[[ file COPYRIGHT: shared text T133 ]]
 [[ file LICENSE-APACHE: shared text T16 ]]
 [[ file LICENSE-MIT: shared text T77 ]]
 
@@ -23527,7 +24023,7 @@ Source: https://github.com/unicode-rs/unicode-width
 crate: unicode-xid 0.2.6
 Licence: MIT OR Apache-2.0
 Source: https://github.com/unicode-rs/unicode-xid
-[[ file COPYRIGHT: shared text T129 ]]
+[[ file COPYRIGHT: shared text T133 ]]
 [[ file LICENSE-APACHE: shared text T16 ]]
 [[ file LICENSE-MIT: shared text T77 ]]
 
@@ -23722,13 +24218,13 @@ Source: https://github.com/coupler-rs/vst3-rs
 crate: vswhom 0.1.0
 Licence: MIT
 Source: https://github.com/nabijaczleweli/vswhom.rs
-[[ file LICENSE: shared text T130 ]]
+[[ file LICENSE: shared text T134 ]]
 
 ==============================================================================
 crate: vswhom-sys 0.1.3
 Licence: MIT
 Source: https://github.com/nabijaczleweli/vswhom-sys.rs
-[[ file LICENSE: shared text T130 ]]
+[[ file LICENSE: shared text T134 ]]
 
 ==============================================================================
 crate: walkdir 2.5.0
@@ -23869,13 +24365,13 @@ Source: https://github.com/MattiasBuelens/wasm-streams/
 crate: wayland-backend 0.3.17
 Licence: MIT
 Source: https://github.com/smithay/wayland-rs
-[[ file LICENSE.txt: shared text T131 ]]
+[[ file LICENSE.txt: shared text T135 ]]
 
 ==============================================================================
 crate: wayland-client 0.31.15
 Licence: MIT
 Source: https://github.com/smithay/wayland-rs
-[[ file LICENSE.txt: shared text T131 ]]
+[[ file LICENSE.txt: shared text T135 ]]
 
 ==============================================================================
 crate: wayland-csd-frame 0.3.0
@@ -23887,37 +24383,37 @@ Source: https://github.com/rust-windowing/wayland-csd-frame
 crate: wayland-cursor 0.31.14
 Licence: MIT
 Source: https://github.com/smithay/wayland-rs
-[[ file LICENSE.txt: shared text T131 ]]
+[[ file LICENSE.txt: shared text T135 ]]
 
 ==============================================================================
 crate: wayland-protocols 0.32.13
 Licence: MIT
 Source: https://github.com/smithay/wayland-rs
-[[ file LICENSE.txt: shared text T131 ]]
+[[ file LICENSE.txt: shared text T135 ]]
 
 ==============================================================================
 crate: wayland-protocols-plasma 0.3.12
 Licence: MIT
 Source: https://github.com/smithay/wayland-rs
-[[ file LICENSE.txt: shared text T131 ]]
+[[ file LICENSE.txt: shared text T135 ]]
 
 ==============================================================================
 crate: wayland-protocols-wlr 0.3.12
 Licence: MIT
 Source: https://github.com/smithay/wayland-rs
-[[ file LICENSE.txt: shared text T131 ]]
+[[ file LICENSE.txt: shared text T135 ]]
 
 ==============================================================================
 crate: wayland-scanner 0.31.11
 Licence: MIT
 Source: https://github.com/smithay/wayland-rs
-[[ file LICENSE.txt: shared text T131 ]]
+[[ file LICENSE.txt: shared text T135 ]]
 
 ==============================================================================
 crate: wayland-sys 0.31.11
 Licence: MIT
 Source: https://github.com/smithay/wayland-rs
-[[ file LICENSE.txt: shared text T131 ]]
+[[ file LICENSE.txt: shared text T135 ]]
 
 ==============================================================================
 crate: web-sys 0.3.105
@@ -24228,21 +24724,21 @@ crate: webview2-com 0.38.2
 Licence: MIT
 Source: https://github.com/wravery/webview2-rs
 Note: The published crate carries no licence file; the text below is from the upstream licence file, LICENSE from https://github.com/wravery/webview2-rs/blob/b74dc5e2b394044bea5191052868ce7a106c202c/LICENSE, kept with its SOURCE.txt in setup/licence_texts/crate/webview2-com-0.38.2.
-[[ file LICENSE: shared text T132 ]]
+[[ file LICENSE: shared text T136 ]]
 
 ==============================================================================
 crate: webview2-com-macros 0.8.1
 Licence: MIT
 Source: https://github.com/wravery/webview2-rs
 Note: The published crate carries no licence file; the text below is from the upstream licence file, LICENSE from https://github.com/wravery/webview2-rs/blob/dffa41a8a46d3f5565eefbff2de57d38d399f158/LICENSE, kept with its SOURCE.txt in setup/licence_texts/crate/webview2-com-macros-0.8.1.
-[[ file LICENSE: shared text T132 ]]
+[[ file LICENSE: shared text T136 ]]
 
 ==============================================================================
 crate: webview2-com-sys 0.38.2
 Licence: MIT
 Source: https://github.com/wravery/webview2-rs
 Note: The published crate carries no licence file; the text below is from the upstream licence file, LICENSE from https://github.com/wravery/webview2-rs/blob/b74dc5e2b394044bea5191052868ce7a106c202c/LICENSE, kept with its SOURCE.txt in setup/licence_texts/crate/webview2-com-sys-0.38.2.
-[[ file LICENSE: shared text T132 ]]
+[[ file LICENSE: shared text T136 ]]
 
 ==============================================================================
 crate: wgpu 22.1.0
@@ -24312,14 +24808,14 @@ Licence: MIT/Apache-2.0
 Source: https://github.com/retep998/winapi-rs
 Note: The published crate carries no licence file; the text below is from the upstream licence files, LICENSE-APACHE from https://github.com/retep998/winapi-rs/blob/9497609ef44cc9bcd16cd2411c0ee6ccaf5483aa/LICENSE-APACHE; LICENSE-MIT from https://github.com/retep998/winapi-rs/blob/9497609ef44cc9bcd16cd2411c0ee6ccaf5483aa/LICENSE-MIT, kept with its SOURCE.txt in setup/licence_texts/crate/winapi-i686-pc-windows-gnu-0.4.0.
 [[ file LICENSE-APACHE: shared text T43 ]]
-[[ file LICENSE-MIT: shared text T133 ]]
+[[ file LICENSE-MIT: shared text T137 ]]
 
 ==============================================================================
 crate: winapi-util 0.1.11
 Licence: Unlicense OR MIT
 Source: https://github.com/BurntSushi/winapi-util
 [[ file COPYING: shared text T17 ]]
-[[ file LICENSE-MIT: shared text T114 ]]
+[[ file LICENSE-MIT: shared text T118 ]]
 [[ file UNLICENSE: shared text T10 ]]
 
 ==============================================================================
@@ -24328,7 +24824,7 @@ Licence: MIT/Apache-2.0
 Source: https://github.com/retep998/winapi-rs
 Note: The published crate carries no licence file; the text below is from the upstream licence files, LICENSE-APACHE from https://github.com/retep998/winapi-rs/blob/9497609ef44cc9bcd16cd2411c0ee6ccaf5483aa/LICENSE-APACHE; LICENSE-MIT from https://github.com/retep998/winapi-rs/blob/9497609ef44cc9bcd16cd2411c0ee6ccaf5483aa/LICENSE-MIT, kept with its SOURCE.txt in setup/licence_texts/crate/winapi-x86_64-pc-windows-gnu-0.4.0.
 [[ file LICENSE-APACHE: shared text T43 ]]
-[[ file LICENSE-MIT: shared text T133 ]]
+[[ file LICENSE-MIT: shared text T137 ]]
 
 ==============================================================================
 crate: window-vibrancy 0.6.0
@@ -24384,357 +24880,357 @@ Creator: Person: Daniel Thompson-Yvetot
 crate: windows 0.52.0
 Licence: MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-[[ file license-apache-2.0: shared text T134 ]]
+[[ file license-apache-2.0: shared text T138 ]]
 [[ file license-mit: shared text T12 ]]
 
 ==============================================================================
 crate: windows 0.61.3
 Licence: MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-[[ file license-apache-2.0: shared text T134 ]]
+[[ file license-apache-2.0: shared text T138 ]]
 [[ file license-mit: shared text T12 ]]
 
 ==============================================================================
 crate: windows-collections 0.2.0
 Licence: MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-[[ file license-apache-2.0: shared text T134 ]]
+[[ file license-apache-2.0: shared text T138 ]]
 [[ file license-mit: shared text T12 ]]
 
 ==============================================================================
 crate: windows-core 0.52.0
 Licence: MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-[[ file license-apache-2.0: shared text T134 ]]
+[[ file license-apache-2.0: shared text T138 ]]
 [[ file license-mit: shared text T12 ]]
 
 ==============================================================================
 crate: windows-core 0.61.2
 Licence: MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-[[ file license-apache-2.0: shared text T134 ]]
+[[ file license-apache-2.0: shared text T138 ]]
 [[ file license-mit: shared text T12 ]]
 
 ==============================================================================
 crate: windows-core 0.62.2
 Licence: MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-[[ file license-apache-2.0: shared text T134 ]]
+[[ file license-apache-2.0: shared text T138 ]]
 [[ file license-mit: shared text T12 ]]
 
 ==============================================================================
 crate: windows-future 0.2.1
 Licence: MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-[[ file license-apache-2.0: shared text T134 ]]
+[[ file license-apache-2.0: shared text T138 ]]
 [[ file license-mit: shared text T12 ]]
 
 ==============================================================================
 crate: windows-implement 0.60.2
 Licence: MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-[[ file license-apache-2.0: shared text T134 ]]
+[[ file license-apache-2.0: shared text T138 ]]
 [[ file license-mit: shared text T12 ]]
 
 ==============================================================================
 crate: windows-interface 0.59.3
 Licence: MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-[[ file license-apache-2.0: shared text T134 ]]
+[[ file license-apache-2.0: shared text T138 ]]
 [[ file license-mit: shared text T12 ]]
 
 ==============================================================================
 crate: windows-link 0.1.3
 Licence: MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-[[ file license-apache-2.0: shared text T134 ]]
+[[ file license-apache-2.0: shared text T138 ]]
 [[ file license-mit: shared text T12 ]]
 
 ==============================================================================
 crate: windows-link 0.101.0
 Licence: MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-[[ file license-apache-2.0: shared text T134 ]]
+[[ file license-apache-2.0: shared text T138 ]]
 [[ file license-mit: shared text T12 ]]
 
 ==============================================================================
 crate: windows-link 0.2.1
 Licence: MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-[[ file license-apache-2.0: shared text T134 ]]
+[[ file license-apache-2.0: shared text T138 ]]
 [[ file license-mit: shared text T12 ]]
 
 ==============================================================================
 crate: windows-numerics 0.2.0
 Licence: MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-[[ file license-apache-2.0: shared text T134 ]]
+[[ file license-apache-2.0: shared text T138 ]]
 [[ file license-mit: shared text T12 ]]
 
 ==============================================================================
 crate: windows-result 0.3.4
 Licence: MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-[[ file license-apache-2.0: shared text T134 ]]
+[[ file license-apache-2.0: shared text T138 ]]
 [[ file license-mit: shared text T12 ]]
 
 ==============================================================================
 crate: windows-result 0.4.1
 Licence: MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-[[ file license-apache-2.0: shared text T134 ]]
+[[ file license-apache-2.0: shared text T138 ]]
 [[ file license-mit: shared text T12 ]]
 
 ==============================================================================
 crate: windows-strings 0.4.2
 Licence: MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-[[ file license-apache-2.0: shared text T134 ]]
+[[ file license-apache-2.0: shared text T138 ]]
 [[ file license-mit: shared text T12 ]]
 
 ==============================================================================
 crate: windows-strings 0.5.1
 Licence: MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-[[ file license-apache-2.0: shared text T134 ]]
+[[ file license-apache-2.0: shared text T138 ]]
 [[ file license-mit: shared text T12 ]]
 
 ==============================================================================
 crate: windows-sys 0.101.0
 Licence: MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-[[ file license-apache-2.0: shared text T134 ]]
+[[ file license-apache-2.0: shared text T138 ]]
 [[ file license-mit: shared text T12 ]]
 
 ==============================================================================
 crate: windows-sys 0.45.0
 Licence: MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-[[ file license-apache-2.0: shared text T134 ]]
+[[ file license-apache-2.0: shared text T138 ]]
 [[ file license-mit: shared text T12 ]]
 
 ==============================================================================
 crate: windows-sys 0.52.0
 Licence: MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-[[ file license-apache-2.0: shared text T134 ]]
+[[ file license-apache-2.0: shared text T138 ]]
 [[ file license-mit: shared text T12 ]]
 
 ==============================================================================
 crate: windows-sys 0.59.0
 Licence: MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-[[ file license-apache-2.0: shared text T134 ]]
+[[ file license-apache-2.0: shared text T138 ]]
 [[ file license-mit: shared text T12 ]]
 
 ==============================================================================
 crate: windows-sys 0.60.2
 Licence: MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-[[ file license-apache-2.0: shared text T134 ]]
+[[ file license-apache-2.0: shared text T138 ]]
 [[ file license-mit: shared text T12 ]]
 
 ==============================================================================
 crate: windows-sys 0.61.2
 Licence: MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-[[ file license-apache-2.0: shared text T134 ]]
+[[ file license-apache-2.0: shared text T138 ]]
 [[ file license-mit: shared text T12 ]]
 
 ==============================================================================
 crate: windows-targets 0.42.2
 Licence: MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-[[ file license-apache-2.0: shared text T134 ]]
+[[ file license-apache-2.0: shared text T138 ]]
 [[ file license-mit: shared text T12 ]]
 
 ==============================================================================
 crate: windows-targets 0.52.6
 Licence: MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-[[ file license-apache-2.0: shared text T134 ]]
+[[ file license-apache-2.0: shared text T138 ]]
 [[ file license-mit: shared text T12 ]]
 
 ==============================================================================
 crate: windows-targets 0.53.5
 Licence: MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-[[ file license-apache-2.0: shared text T134 ]]
+[[ file license-apache-2.0: shared text T138 ]]
 [[ file license-mit: shared text T12 ]]
 
 ==============================================================================
 crate: windows-threading 0.1.0
 Licence: MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-[[ file license-apache-2.0: shared text T134 ]]
+[[ file license-apache-2.0: shared text T138 ]]
 [[ file license-mit: shared text T12 ]]
 
 ==============================================================================
 crate: windows-version 0.1.7
 Licence: MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-[[ file license-apache-2.0: shared text T134 ]]
+[[ file license-apache-2.0: shared text T138 ]]
 [[ file license-mit: shared text T12 ]]
 
 ==============================================================================
 crate: windows_aarch64_gnullvm 0.42.2
 Licence: MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-[[ file license-apache-2.0: shared text T134 ]]
+[[ file license-apache-2.0: shared text T138 ]]
 [[ file license-mit: shared text T12 ]]
 
 ==============================================================================
 crate: windows_aarch64_gnullvm 0.52.6
 Licence: MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-[[ file license-apache-2.0: shared text T134 ]]
+[[ file license-apache-2.0: shared text T138 ]]
 [[ file license-mit: shared text T12 ]]
 
 ==============================================================================
 crate: windows_aarch64_gnullvm 0.53.1
 Licence: MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-[[ file license-apache-2.0: shared text T134 ]]
+[[ file license-apache-2.0: shared text T138 ]]
 [[ file license-mit: shared text T12 ]]
 
 ==============================================================================
 crate: windows_aarch64_msvc 0.42.2
 Licence: MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-[[ file license-apache-2.0: shared text T134 ]]
+[[ file license-apache-2.0: shared text T138 ]]
 [[ file license-mit: shared text T12 ]]
 
 ==============================================================================
 crate: windows_aarch64_msvc 0.52.6
 Licence: MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-[[ file license-apache-2.0: shared text T134 ]]
+[[ file license-apache-2.0: shared text T138 ]]
 [[ file license-mit: shared text T12 ]]
 
 ==============================================================================
 crate: windows_aarch64_msvc 0.53.1
 Licence: MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-[[ file license-apache-2.0: shared text T134 ]]
+[[ file license-apache-2.0: shared text T138 ]]
 [[ file license-mit: shared text T12 ]]
 
 ==============================================================================
 crate: windows_i686_gnu 0.42.2
 Licence: MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-[[ file license-apache-2.0: shared text T134 ]]
+[[ file license-apache-2.0: shared text T138 ]]
 [[ file license-mit: shared text T12 ]]
 
 ==============================================================================
 crate: windows_i686_gnu 0.52.6
 Licence: MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-[[ file license-apache-2.0: shared text T134 ]]
+[[ file license-apache-2.0: shared text T138 ]]
 [[ file license-mit: shared text T12 ]]
 
 ==============================================================================
 crate: windows_i686_gnu 0.53.1
 Licence: MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-[[ file license-apache-2.0: shared text T134 ]]
+[[ file license-apache-2.0: shared text T138 ]]
 [[ file license-mit: shared text T12 ]]
 
 ==============================================================================
 crate: windows_i686_gnullvm 0.52.6
 Licence: MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-[[ file license-apache-2.0: shared text T134 ]]
+[[ file license-apache-2.0: shared text T138 ]]
 [[ file license-mit: shared text T12 ]]
 
 ==============================================================================
 crate: windows_i686_gnullvm 0.53.1
 Licence: MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-[[ file license-apache-2.0: shared text T134 ]]
+[[ file license-apache-2.0: shared text T138 ]]
 [[ file license-mit: shared text T12 ]]
 
 ==============================================================================
 crate: windows_i686_msvc 0.42.2
 Licence: MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-[[ file license-apache-2.0: shared text T134 ]]
+[[ file license-apache-2.0: shared text T138 ]]
 [[ file license-mit: shared text T12 ]]
 
 ==============================================================================
 crate: windows_i686_msvc 0.52.6
 Licence: MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-[[ file license-apache-2.0: shared text T134 ]]
+[[ file license-apache-2.0: shared text T138 ]]
 [[ file license-mit: shared text T12 ]]
 
 ==============================================================================
 crate: windows_i686_msvc 0.53.1
 Licence: MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-[[ file license-apache-2.0: shared text T134 ]]
+[[ file license-apache-2.0: shared text T138 ]]
 [[ file license-mit: shared text T12 ]]
 
 ==============================================================================
 crate: windows_x86_64_gnu 0.42.2
 Licence: MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-[[ file license-apache-2.0: shared text T134 ]]
+[[ file license-apache-2.0: shared text T138 ]]
 [[ file license-mit: shared text T12 ]]
 
 ==============================================================================
 crate: windows_x86_64_gnu 0.52.6
 Licence: MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-[[ file license-apache-2.0: shared text T134 ]]
+[[ file license-apache-2.0: shared text T138 ]]
 [[ file license-mit: shared text T12 ]]
 
 ==============================================================================
 crate: windows_x86_64_gnu 0.53.1
 Licence: MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-[[ file license-apache-2.0: shared text T134 ]]
+[[ file license-apache-2.0: shared text T138 ]]
 [[ file license-mit: shared text T12 ]]
 
 ==============================================================================
 crate: windows_x86_64_gnullvm 0.42.2
 Licence: MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-[[ file license-apache-2.0: shared text T134 ]]
+[[ file license-apache-2.0: shared text T138 ]]
 [[ file license-mit: shared text T12 ]]
 
 ==============================================================================
 crate: windows_x86_64_gnullvm 0.52.6
 Licence: MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-[[ file license-apache-2.0: shared text T134 ]]
+[[ file license-apache-2.0: shared text T138 ]]
 [[ file license-mit: shared text T12 ]]
 
 ==============================================================================
 crate: windows_x86_64_gnullvm 0.53.1
 Licence: MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-[[ file license-apache-2.0: shared text T134 ]]
+[[ file license-apache-2.0: shared text T138 ]]
 [[ file license-mit: shared text T12 ]]
 
 ==============================================================================
 crate: windows_x86_64_msvc 0.42.2
 Licence: MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-[[ file license-apache-2.0: shared text T134 ]]
+[[ file license-apache-2.0: shared text T138 ]]
 [[ file license-mit: shared text T12 ]]
 
 ==============================================================================
 crate: windows_x86_64_msvc 0.52.6
 Licence: MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-[[ file license-apache-2.0: shared text T134 ]]
+[[ file license-apache-2.0: shared text T138 ]]
 [[ file license-mit: shared text T12 ]]
 
 ==============================================================================
 crate: windows_x86_64_msvc 0.53.1
 Licence: MIT OR Apache-2.0
 Source: https://github.com/microsoft/windows-rs
-[[ file license-apache-2.0: shared text T134 ]]
+[[ file license-apache-2.0: shared text T138 ]]
 [[ file license-mit: shared text T12 ]]
 
 ==============================================================================
@@ -24747,25 +25243,25 @@ Source: https://github.com/rust-windowing/winit
 crate: winnow 0.5.40
 Licence: MIT
 Source: https://github.com/winnow-rs/winnow
-[[ file LICENSE-MIT: shared text T135 ]]
+[[ file LICENSE-MIT: shared text T139 ]]
 
 ==============================================================================
 crate: winnow 0.7.15
 Licence: MIT
 Source: https://github.com/winnow-rs/winnow
-[[ file LICENSE-MIT: shared text T135 ]]
+[[ file LICENSE-MIT: shared text T139 ]]
 
 ==============================================================================
 crate: winnow 1.0.4
 Licence: MIT
 Source: https://github.com/winnow-rs/winnow
-[[ file LICENSE-MIT: shared text T135 ]]
+[[ file LICENSE-MIT: shared text T139 ]]
 
 ==============================================================================
 crate: winnow 1.0.5
 Licence: MIT
 Source: https://github.com/winnow-rs/winnow
-[[ file LICENSE-MIT: shared text T135 ]]
+[[ file LICENSE-MIT: shared text T139 ]]
 
 ==============================================================================
 crate: winreg 0.55.0
@@ -24875,14 +25371,14 @@ crate: x11rb 0.13.2
 Licence: MIT OR Apache-2.0
 Source: https://github.com/psychon/x11rb
 [[ file LICENSE-APACHE: shared text T2 ]]
-[[ file LICENSE-MIT: shared text T136 ]]
+[[ file LICENSE-MIT: shared text T140 ]]
 
 ==============================================================================
 crate: x11rb-protocol 0.13.2
 Licence: MIT OR Apache-2.0
 Source: https://github.com/psychon/x11rb
 [[ file LICENSE-APACHE: shared text T2 ]]
-[[ file LICENSE-MIT: shared text T136 ]]
+[[ file LICENSE-MIT: shared text T140 ]]
 
 ==============================================================================
 crate: xcursor 0.3.12
@@ -25227,17 +25723,17 @@ Source: https://github.com/unicode-org/icu4x
 crate: zerocopy 0.8.66
 Licence: BSD-2-Clause OR Apache-2.0 OR MIT
 Source: https://github.com/google/zerocopy
-[[ file LICENSE-APACHE: shared text T137 ]]
-[[ file LICENSE-BSD: shared text T138 ]]
-[[ file LICENSE-MIT: shared text T139 ]]
+[[ file LICENSE-APACHE: shared text T141 ]]
+[[ file LICENSE-BSD: shared text T142 ]]
+[[ file LICENSE-MIT: shared text T143 ]]
 
 ==============================================================================
 crate: zerocopy-derive 0.8.66
 Licence: BSD-2-Clause OR Apache-2.0 OR MIT
 Source: https://github.com/google/zerocopy
-[[ file LICENSE-APACHE: shared text T137 ]]
-[[ file LICENSE-BSD: shared text T138 ]]
-[[ file LICENSE-MIT: shared text T139 ]]
+[[ file LICENSE-APACHE: shared text T141 ]]
+[[ file LICENSE-BSD: shared text T142 ]]
+[[ file LICENSE-MIT: shared text T143 ]]
 
 ==============================================================================
 crate: zerofrom 0.1.8
@@ -25536,14 +26032,14 @@ License: public-domain
  This file has no copyright assigned and is placed in the Public
  Domain.
 [[ end file THIRD-PARTY-NOTICES.txt ]]
-[[ file LGPL-2.1.txt: shared text T140 ]]
+[[ file LGPL-2.1.txt: shared text T144 ]]
 
 ==============================================================================
 binary: ffmpeg-libraries-for-pyav 8.0.3
 Licence: LGPL-2.1-or-later
 Source: https://ffmpeg.org/releases/ffmpeg-8.0.3.tar.xz
 Note: FFmpeg 8.0.3's shared libraries, built from the unmodified https://ffmpeg.org/releases/ffmpeg-8.0.3.tar.xz with --disable-gpl --disable-nonfree --disable-version3 by setup/build_lgpl_av, inside the frozen engine beside PyAV. Every release attaches that source tarball.
-[[ file LGPL-2.1.txt: shared text T140 ]]
+[[ file LGPL-2.1.txt: shared text T144 ]]
 
 ==============================================================================
 binary: openh264 2.6.0
@@ -32448,6 +32944,34 @@ THE SOFTWARE.
 [[ end shared text T103 ]]
 
 [[ begin shared text T104 ]]
+Copyright (c) 2018 Oxigraph developers
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+[[ end shared text T104 ]]
+
+[[ begin shared text T105 ]]
 The MIT License (MIT)
 
 Copyright (c) 2014-2022 Steven Fackler, Yuki Okushi
@@ -32468,9 +32992,9 @@ FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
 COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
 IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-[[ end shared text T104 ]]
+[[ end shared text T105 ]]
 
-[[ begin shared text T105 ]]
+[[ begin shared text T106 ]]
 Copyright (c) 2015 nwin
 
 Permission is hereby granted, free of charge, to any
@@ -32496,9 +33020,9 @@ CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
-[[ end shared text T105 ]]
+[[ end shared text T106 ]]
 
-[[ begin shared text T106 ]]
+[[ begin shared text T107 ]]
                               Apache License
                         Version 2.0, January 2004
                      http://www.apache.org/licenses/
@@ -32700,9 +33224,9 @@ distributed under the License is distributed on an "AS IS" BASIS,
 WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
-[[ end shared text T106 ]]
+[[ end shared text T107 ]]
 
-[[ begin shared text T107 ]]
+[[ begin shared text T108 ]]
 MIT License
 
 Copyright (c) 2019-2020 CreepySkeleton
@@ -32724,9 +33248,9 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-[[ end shared text T107 ]]
+[[ end shared text T108 ]]
 
-[[ begin shared text T108 ]]
+[[ begin shared text T109 ]]
    Copyright (c) 2017-present PyO3 Project and Contributors.  https://github.com/PyO3
 
    Licensed under the Apache License, Version 2.0 (the "License");
@@ -32916,9 +33440,9 @@ SOFTWARE.
       defend, and hold each Contributor harmless for any liability
       incurred by, or claims asserted against, such Contributor by reason
       of your accepting any such warranty or additional liability.
-[[ end shared text T108 ]]
+[[ end shared text T109 ]]
 
-[[ begin shared text T109 ]]
+[[ begin shared text T110 ]]
 Copyright (c) 2023-present PyO3 Project and Contributors.  https://github.com/PyO3
 
 Permission is hereby granted, free of charge, to any
@@ -32944,9 +33468,9 @@ CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
-[[ end shared text T109 ]]
+[[ end shared text T110 ]]
 
-[[ begin shared text T110 ]]
+[[ begin shared text T111 ]]
 The MIT License (MIT)
 
 Copyright (c) 2016 Johann Tuffe
@@ -32970,9 +33494,232 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
-[[ end shared text T110 ]]
+[[ end shared text T111 ]]
 
-[[ begin shared text T111 ]]
+[[ begin shared text T112 ]]
+Copyrights in the Rand project are retained by their contributors. No
+copyright assignment is required to contribute to the Rand project.
+
+For full authorship information, see the version control history.
+
+Except as otherwise noted (below and/or in individual files), Rand is
+licensed under the Apache License, Version 2.0 <LICENSE-APACHE> or
+<http://www.apache.org/licenses/LICENSE-2.0> or the MIT license
+<LICENSE-MIT> or <http://opensource.org/licenses/MIT>, at your option.
+
+The Rand project includes code from the Rust project
+published under these same licenses.
+[[ end shared text T112 ]]
+
+[[ begin shared text T113 ]]
+                              Apache License
+                        Version 2.0, January 2004
+                     https://www.apache.org/licenses/
+
+TERMS AND CONDITIONS FOR USE, REPRODUCTION, AND DISTRIBUTION
+
+1. Definitions.
+
+   "License" shall mean the terms and conditions for use, reproduction,
+   and distribution as defined by Sections 1 through 9 of this document.
+
+   "Licensor" shall mean the copyright owner or entity authorized by
+   the copyright owner that is granting the License.
+
+   "Legal Entity" shall mean the union of the acting entity and all
+   other entities that control, are controlled by, or are under common
+   control with that entity. For the purposes of this definition,
+   "control" means (i) the power, direct or indirect, to cause the
+   direction or management of such entity, whether by contract or
+   otherwise, or (ii) ownership of fifty percent (50%) or more of the
+   outstanding shares, or (iii) beneficial ownership of such entity.
+
+   "You" (or "Your") shall mean an individual or Legal Entity
+   exercising permissions granted by this License.
+
+   "Source" form shall mean the preferred form for making modifications,
+   including but not limited to software source code, documentation
+   source, and configuration files.
+
+   "Object" form shall mean any form resulting from mechanical
+   transformation or translation of a Source form, including but
+   not limited to compiled object code, generated documentation,
+   and conversions to other media types.
+
+   "Work" shall mean the work of authorship, whether in Source or
+   Object form, made available under the License, as indicated by a
+   copyright notice that is included in or attached to the work
+   (an example is provided in the Appendix below).
+
+   "Derivative Works" shall mean any work, whether in Source or Object
+   form, that is based on (or derived from) the Work and for which the
+   editorial revisions, annotations, elaborations, or other modifications
+   represent, as a whole, an original work of authorship. For the purposes
+   of this License, Derivative Works shall not include works that remain
+   separable from, or merely link (or bind by name) to the interfaces of,
+   the Work and Derivative Works thereof.
+
+   "Contribution" shall mean any work of authorship, including
+   the original version of the Work and any modifications or additions
+   to that Work or Derivative Works thereof, that is intentionally
+   submitted to Licensor for inclusion in the Work by the copyright owner
+   or by an individual or Legal Entity authorized to submit on behalf of
+   the copyright owner. For the purposes of this definition, "submitted"
+   means any form of electronic, verbal, or written communication sent
+   to the Licensor or its representatives, including but not limited to
+   communication on electronic mailing lists, source code control systems,
+   and issue tracking systems that are managed by, or on behalf of, the
+   Licensor for the purpose of discussing and improving the Work, but
+   excluding communication that is conspicuously marked or otherwise
+   designated in writing by the copyright owner as "Not a Contribution."
+
+   "Contributor" shall mean Licensor and any individual or Legal Entity
+   on behalf of whom a Contribution has been received by Licensor and
+   subsequently incorporated within the Work.
+
+2. Grant of Copyright License. Subject to the terms and conditions of
+   this License, each Contributor hereby grants to You a perpetual,
+   worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+   copyright license to reproduce, prepare Derivative Works of,
+   publicly display, publicly perform, sublicense, and distribute the
+   Work and such Derivative Works in Source or Object form.
+
+3. Grant of Patent License. Subject to the terms and conditions of
+   this License, each Contributor hereby grants to You a perpetual,
+   worldwide, non-exclusive, no-charge, royalty-free, irrevocable
+   (except as stated in this section) patent license to make, have made,
+   use, offer to sell, sell, import, and otherwise transfer the Work,
+   where such license applies only to those patent claims licensable
+   by such Contributor that are necessarily infringed by their
+   Contribution(s) alone or by combination of their Contribution(s)
+   with the Work to which such Contribution(s) was submitted. If You
+   institute patent litigation against any entity (including a
+   cross-claim or counterclaim in a lawsuit) alleging that the Work
+   or a Contribution incorporated within the Work constitutes direct
+   or contributory patent infringement, then any patent licenses
+   granted to You under this License for that Work shall terminate
+   as of the date such litigation is filed.
+
+4. Redistribution. You may reproduce and distribute copies of the
+   Work or Derivative Works thereof in any medium, with or without
+   modifications, and in Source or Object form, provided that You
+   meet the following conditions:
+
+   (a) You must give any other recipients of the Work or
+       Derivative Works a copy of this License; and
+
+   (b) You must cause any modified files to carry prominent notices
+       stating that You changed the files; and
+
+   (c) You must retain, in the Source form of any Derivative Works
+       that You distribute, all copyright, patent, trademark, and
+       attribution notices from the Source form of the Work,
+       excluding those notices that do not pertain to any part of
+       the Derivative Works; and
+
+   (d) If the Work includes a "NOTICE" text file as part of its
+       distribution, then any Derivative Works that You distribute must
+       include a readable copy of the attribution notices contained
+       within such NOTICE file, excluding those notices that do not
+       pertain to any part of the Derivative Works, in at least one
+       of the following places: within a NOTICE text file distributed
+       as part of the Derivative Works; within the Source form or
+       documentation, if provided along with the Derivative Works; or,
+       within a display generated by the Derivative Works, if and
+       wherever such third-party notices normally appear. The contents
+       of the NOTICE file are for informational purposes only and
+       do not modify the License. You may add Your own attribution
+       notices within Derivative Works that You distribute, alongside
+       or as an addendum to the NOTICE text from the Work, provided
+       that such additional attribution notices cannot be construed
+       as modifying the License.
+
+   You may add Your own copyright statement to Your modifications and
+   may provide additional or different license terms and conditions
+   for use, reproduction, or distribution of Your modifications, or
+   for any such Derivative Works as a whole, provided Your use,
+   reproduction, and distribution of the Work otherwise complies with
+   the conditions stated in this License.
+
+5. Submission of Contributions. Unless You explicitly state otherwise,
+   any Contribution intentionally submitted for inclusion in the Work
+   by You to the Licensor shall be under the terms and conditions of
+   this License, without any additional terms or conditions.
+   Notwithstanding the above, nothing herein shall supersede or modify
+   the terms of any separate license agreement you may have executed
+   with Licensor regarding such Contributions.
+
+6. Trademarks. This License does not grant permission to use the trade
+   names, trademarks, service marks, or product names of the Licensor,
+   except as required for reasonable and customary use in describing the
+   origin of the Work and reproducing the content of the NOTICE file.
+
+7. Disclaimer of Warranty. Unless required by applicable law or
+   agreed to in writing, Licensor provides the Work (and each
+   Contributor provides its Contributions) on an "AS IS" BASIS,
+   WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or
+   implied, including, without limitation, any warranties or conditions
+   of TITLE, NON-INFRINGEMENT, MERCHANTABILITY, or FITNESS FOR A
+   PARTICULAR PURPOSE. You are solely responsible for determining the
+   appropriateness of using or redistributing the Work and assume any
+   risks associated with Your exercise of permissions under this License.
+
+8. Limitation of Liability. In no event and under no legal theory,
+   whether in tort (including negligence), contract, or otherwise,
+   unless required by applicable law (such as deliberate and grossly
+   negligent acts) or agreed to in writing, shall any Contributor be
+   liable to You for damages, including any direct, indirect, special,
+   incidental, or consequential damages of any character arising as a
+   result of this License or out of the use or inability to use the
+   Work (including but not limited to damages for loss of goodwill,
+   work stoppage, computer failure or malfunction, or any and all
+   other commercial damages or losses), even if such Contributor
+   has been advised of the possibility of such damages.
+
+9. Accepting Warranty or Additional Liability. While redistributing
+   the Work or Derivative Works thereof, You may choose to offer,
+   and charge a fee for, acceptance of support, warranty, indemnity,
+   or other liability obligations and/or rights consistent with this
+   License. However, in accepting such obligations, You may act only
+   on Your own behalf and on Your sole responsibility, not on behalf
+   of any other Contributor, and only if You agree to indemnify,
+   defend, and hold each Contributor harmless for any liability
+   incurred by, or claims asserted against, such Contributor by reason
+   of your accepting any such warranty or additional liability.
+
+END OF TERMS AND CONDITIONS
+[[ end shared text T113 ]]
+
+[[ begin shared text T114 ]]
+Copyright 2018 Developers of the Rand project
+Copyright (c) 2014 The Rust Project Developers
+
+Permission is hereby granted, free of charge, to any
+person obtaining a copy of this software and associated
+documentation files (the "Software"), to deal in the
+Software without restriction, including without
+limitation the rights to use, copy, modify, merge,
+publish, distribute, sublicense, and/or sell copies of
+the Software, and to permit persons to whom the Software
+is furnished to do so, subject to the following
+conditions:
+
+The above copyright notice and this permission notice
+shall be included in all copies or substantial portions
+of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF
+ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED
+TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A
+PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT
+SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
+OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
+IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
+DEALINGS IN THE SOFTWARE.
+[[ end shared text T114 ]]
+
+[[ begin shared text T115 ]]
 Copyright (c) 2017 Redox OS Developers
 
 MIT License
@@ -32995,9 +33742,9 @@ NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
 LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-[[ end shared text T111 ]]
+[[ end shared text T115 ]]
 
-[[ begin shared text T112 ]]
+[[ begin shared text T116 ]]
 MIT License
 
 Copyright (c) 2022 Bartłomiej Maryńczak
@@ -33019,9 +33766,9 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-[[ end shared text T112 ]]
+[[ end shared text T116 ]]
 
-[[ begin shared text T113 ]]
+[[ begin shared text T117 ]]
 Short version for non-lawyers:
 
 `rustix` is triple-licensed under Apache 2.0 with the LLVM Exception,
@@ -33051,9 +33798,9 @@ is licensed under:
    <http://opensource.org/licenses/MIT>,
 
 at your option.
-[[ end shared text T113 ]]
+[[ end shared text T117 ]]
 
-[[ begin shared text T114 ]]
+[[ begin shared text T118 ]]
 The MIT License (MIT)
 
 Copyright (c) 2017 Andrew Gallant
@@ -33075,9 +33822,9 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
-[[ end shared text T114 ]]
+[[ end shared text T118 ]]
 
-[[ begin shared text T115 ]]
+[[ begin shared text T119 ]]
 MIT License
 
 Copyright (c) 2019 Graham Esau
@@ -33099,9 +33846,9 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-[[ end shared text T115 ]]
+[[ end shared text T119 ]]
 
-[[ begin shared text T116 ]]
+[[ begin shared text T120 ]]
 Copyright (c) Individual contributors
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -33121,9 +33868,9 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-[[ end shared text T116 ]]
+[[ end shared text T120 ]]
 
-[[ begin shared text T117 ]]
+[[ begin shared text T121 ]]
 MIT License
 
 Copyright (c) 2021 Chip Reed
@@ -33145,9 +33892,9 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-[[ end shared text T117 ]]
+[[ end shared text T121 ]]
 
-[[ begin shared text T118 ]]
+[[ begin shared text T122 ]]
 Copyright (c) 2017 tokio-jsonrpc developers
 
 Permission is hereby granted, free of charge, to any
@@ -33173,9 +33920,9 @@ CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
-[[ end shared text T118 ]]
+[[ end shared text T122 ]]
 
-[[ begin shared text T119 ]]
+[[ begin shared text T123 ]]
 Copyright (c) 2018 The Servo Project Developers
 
 Permission is hereby granted, free of charge, to any
@@ -33201,9 +33948,9 @@ CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
-[[ end shared text T119 ]]
+[[ end shared text T123 ]]
 
-[[ begin shared text T120 ]]
+[[ begin shared text T124 ]]
 MIT License
 
 Copyright (c) 2017 - Present Tauri Apps Contributors
@@ -33225,9 +33972,9 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-[[ end shared text T120 ]]
+[[ end shared text T124 ]]
 
-[[ begin shared text T121 ]]
+[[ begin shared text T125 ]]
 SPDXVersion: SPDX-2.1
 DataLicense: CC0-1.0
 PackageName: tauri
@@ -33248,9 +33995,9 @@ PackageDownloadLocation: git://github.com/tauri-apps/tauri
 PackageDownloadLocation: git+https://github.com/tauri-apps/tauri.git
 PackageDownloadLocation: git+ssh://github.com/tauri-apps/tauri.git
 Creator: Person: Daniel Thompson-Yvetot
-[[ end shared text T121 ]]
+[[ end shared text T125 ]]
 
-[[ begin shared text T122 ]]
+[[ begin shared text T126 ]]
 Copyright (c) Jacob Pratt et al.
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -33270,9 +34017,9 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-[[ end shared text T122 ]]
+[[ end shared text T126 ]]
 
-[[ begin shared text T123 ]]
+[[ begin shared text T127 ]]
 Copyright (c) 2011 Google Inc. All rights reserved.
 Copyright (c) 2020 Yevhenii Reizner All rights reserved.
 
@@ -33303,9 +34050,9 @@ DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
 THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-[[ end shared text T123 ]]
+[[ end shared text T127 ]]
 
-[[ begin shared text T124 ]]
+[[ begin shared text T128 ]]
 MIT License
 
 Copyright (c) Tokio Contributors
@@ -33327,9 +34074,9 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-[[ end shared text T124 ]]
+[[ end shared text T128 ]]
 
-[[ begin shared text T125 ]]
+[[ begin shared text T129 ]]
                                  Apache License
                            Version 2.0, January 2004
                         http://www.apache.org/licenses/
@@ -33531,9 +34278,9 @@ SOFTWARE.
    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
    See the License for the specific language governing permissions and
    limitations under the License.
-[[ end shared text T125 ]]
+[[ end shared text T129 ]]
 
-[[ begin shared text T126 ]]
+[[ begin shared text T130 ]]
 Copyright (c) 2019 Tower Contributors
 
 Permission is hereby granted, free of charge, to any
@@ -33559,9 +34306,9 @@ CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
-[[ end shared text T126 ]]
+[[ end shared text T130 ]]
 
-[[ begin shared text T127 ]]
+[[ begin shared text T131 ]]
 Copyright (c) 2019 Tokio Contributors
 
 Permission is hereby granted, free of charge, to any
@@ -33587,9 +34334,9 @@ CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
-[[ end shared text T127 ]]
+[[ end shared text T131 ]]
 
-[[ begin shared text T128 ]]
+[[ begin shared text T132 ]]
 * Copyright 2011-2015 The Rust Project developers.
 * Copyright 2013-2016 The rust-url developers.
 * Copyright 2015-2017 The Servo Project developers.
@@ -33603,9 +34350,9 @@ Licensed under the Apache License, Version 2.0
 ([LICENSE-MIT](LICENSE-MIT) or <http://opensource.org/licenses/MIT>), at your
 option.  All files in the project carrying such notice may not be copied,
 modified, or distributed except according to those terms.
-[[ end shared text T128 ]]
+[[ end shared text T132 ]]
 
-[[ begin shared text T129 ]]
+[[ begin shared text T133 ]]
 Licensed under the Apache License, Version 2.0
 <LICENSE-APACHE or
 http://www.apache.org/licenses/LICENSE-2.0> or the MIT
@@ -33613,9 +34360,9 @@ license <LICENSE-MIT or http://opensource.org/licenses/MIT>,
 at your option. All files in the project carrying such
 notice may not be copied, modified, or distributed except
 according to those terms.
-[[ end shared text T129 ]]
+[[ end shared text T133 ]]
 
-[[ begin shared text T130 ]]
+[[ begin shared text T134 ]]
 The MIT License (MIT)
 
 Copyright (c) 2019 nabijaczleweli
@@ -33637,9 +34384,9 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-[[ end shared text T130 ]]
+[[ end shared text T134 ]]
 
-[[ begin shared text T131 ]]
+[[ begin shared text T135 ]]
 Copyright (c) 2015 Elinor Berger
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -33659,9 +34406,9 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
-[[ end shared text T131 ]]
+[[ end shared text T135 ]]
 
-[[ begin shared text T132 ]]
+[[ begin shared text T136 ]]
 MIT License
 
 Copyright (c) 2021 Bill Avery
@@ -33683,9 +34430,9 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-[[ end shared text T132 ]]
+[[ end shared text T136 ]]
 
-[[ begin shared text T133 ]]
+[[ begin shared text T137 ]]
 Copyright (c) 2015 The winapi-rs Developers
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
@@ -33705,9 +34452,9 @@ AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
 LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
 OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
 SOFTWARE.
-[[ end shared text T133 ]]
+[[ end shared text T137 ]]
 
-[[ begin shared text T134 ]]
+[[ begin shared text T138 ]]
                                  Apache License
                            Version 2.0, January 2004
                         http://www.apache.org/licenses/
@@ -33909,9 +34656,9 @@ SOFTWARE.
    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
    See the License for the specific language governing permissions and
    limitations under the License.
-[[ end shared text T134 ]]
+[[ end shared text T138 ]]
 
-[[ begin shared text T135 ]]
+[[ begin shared text T139 ]]
 Permission is hereby granted, free of charge, to any person obtaining
 a copy of this software and associated documentation files (the
 "Software"), to deal in the Software without restriction, including
@@ -33930,9 +34677,9 @@ NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE
 LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION
 WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
-[[ end shared text T135 ]]
+[[ end shared text T139 ]]
 
-[[ begin shared text T136 ]]
+[[ begin shared text T140 ]]
 Copyright 2019 x11rb Contributers
 
 Permission is hereby granted, free of charge, to any
@@ -33958,9 +34705,9 @@ CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
-[[ end shared text T136 ]]
+[[ end shared text T140 ]]
 
-[[ begin shared text T137 ]]
+[[ begin shared text T141 ]]
                                  Apache License
                            Version 2.0, January 2004
                         http://www.apache.org/licenses/
@@ -34162,9 +34909,9 @@ DEALINGS IN THE SOFTWARE.
    WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
    See the License for the specific language governing permissions and
    limitations under the License.
-[[ end shared text T137 ]]
+[[ end shared text T141 ]]
 
-[[ begin shared text T138 ]]
+[[ begin shared text T142 ]]
 Copyright 2019 The Fuchsia Authors.
 
 Redistribution and use in source and binary forms, with or without
@@ -34189,9 +34936,9 @@ DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON ANY
 THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
 (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE
 OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
-[[ end shared text T138 ]]
+[[ end shared text T142 ]]
 
-[[ begin shared text T139 ]]
+[[ begin shared text T143 ]]
 Copyright 2023 The Fuchsia Authors
 
 Permission is hereby granted, free of charge, to any
@@ -34217,9 +34964,9 @@ CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION
 OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR
 IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 DEALINGS IN THE SOFTWARE.
-[[ end shared text T139 ]]
+[[ end shared text T143 ]]
 
-[[ begin shared text T140 ]]
+[[ begin shared text T144 ]]
                   GNU LESSER GENERAL PUBLIC LICENSE
                        Version 2.1, February 1999
 
@@ -34722,4 +35469,4 @@ necessary.  Here is a sample; alter the names:
   Ty Coon, President of Vice
 
 That's all there is to it!
-[[ end shared text T140 ]]
+[[ end shared text T144 ]]

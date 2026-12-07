@@ -1,5 +1,8 @@
+import hashlib
 import io
+import json
 import threading
+from pathlib import Path
 
 import cv2
 import numpy as np
@@ -119,6 +122,10 @@ def known(kind: str, item: str) -> bool:
         from .text_templates import IDS
 
         return item in IDS
+    if kind == "effect" and item.startswith("plugin:ofx:"):
+        from .plugin_host import find
+
+        return find(item) is not None
     return (
         (kind == "effect" and (item in GRADES or item in VIDEO_EFFECTS or _is_stack(item)))
         or (kind == "audio" and (item in AUDIO_CHAINS or _is_audio_package(item)))
@@ -297,6 +304,13 @@ def render(kind: str, item: str) -> np.ndarray:
     if kind == "graphic":
         return graphic_card(item)
     if kind == "effect":
+        if item.startswith("plugin:ofx:"):
+            # 2.32.0: an OFX effect's card is drawn by the plugin itself, at its defaults
+            from .plugin_host import find
+
+            found = find(item) or {}
+            entry = {"id": item, "amount": 1, "plugin": {k: found.get(k) for k in ("format", "path", "uid", "name")}}
+            return over(apply_effects(image, [entry], 0.5), dark)
         if item in LAYER_CARDS:
             # The layer effects shown on the picture they act on: shrunk for the shadow to fall, cropped in, or
             # with a sample of what a burn-in writes, through the same functions the renderer calls.
@@ -340,11 +354,25 @@ def render(kind: str, item: str) -> np.ndarray:
     return over(image, dark)
 
 
+def _plugin_card_key(item: str) -> list:
+    """What a plugin's card depends on: its id, its file and when that file last changed."""
+    from .plugin_host import _stamp, find
+
+    found = find(item) or {}
+    return [item, found.get("path"), _stamp(Path(found["path"])) if found.get("path") else 0]
+
+
 @router.get("/{kind}/{item}")
 def preview(kind: str, item: str) -> Response:
     if not known(kind, item):
         raise HTTPException(404, "Unknown preview")
-    path = CACHE / f"{PREVIEW_VERSION}-{kind}-{item}.png"
+    # a plugin's id holds characters no file name may on Windows, and its card changes with the plugin's file
+    stem = (
+        item
+        if not item.startswith("plugin:")
+        else "plugin-" + hashlib.sha1(json.dumps(_plugin_card_key(item)).encode(), usedforsecurity=False).hexdigest()[:16]
+    )
+    path = CACHE / f"{PREVIEW_VERSION}-{kind}-{stem}.png"
     if path.is_file():
         data = path.read_bytes()
     else:

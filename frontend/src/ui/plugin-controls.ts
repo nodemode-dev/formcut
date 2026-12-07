@@ -23,7 +23,7 @@ const declarations = (list: PluginParam[]): ParamDeclaration[] =>
 
 /** Plugins to offer beside the built-in processors, as an option group for a processor select. */
 export function pluginOptions(list: PluginInfo[]): HTMLOptGroupElement | null {
-  const effects = list.filter((plugin) => plugin.effect);
+  const effects = list.filter((plugin) => plugin.effect && plugin.kind !== "video");
   if (!effects.length) return null;
   const group = document.createElement("optgroup");
   group.label = t("plug.group");
@@ -74,6 +74,9 @@ export function pluginControls(
   const open = box.querySelector<HTMLButtonElement>(".plugin-open")!;
   const label = windows.has(key) ? t("plug.close") : t("plug.open");
   if (open.textContent !== label) open.textContent = label;
+  // 2.32.0: an OFX effect has no window of its own here; its settings are the sliders
+  const windowless = plugin.format === "ofx";
+  if (open.hidden !== windowless) open.hidden = windowless;
   if (open.disabled !== !found) open.disabled = !found;
   open.onclick = () => void (async () => {
     const close = windows.get(key);

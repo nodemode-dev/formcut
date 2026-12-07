@@ -2,6 +2,12 @@
 
 Reasoning behind interface changes, newest first.
 
+## 2.32.0 · OFX effects in the effects browser, LV2 beside CLAP and VST3 (`ui/media-pane.ts`; `ui/creator-panel.ts`; `ui/plugin-controls.ts`; `engine/plugins.ts`; `engine/types.ts`; `ui/category-icons.ts`; `i18n/*`)
+
+- **Plugins as a category.** OFX effects come from the catalogue like any effect, in a Plugins group, so the browser makes their cards, the search finds them and the hover preview shows them without a second list; each catalogue entry carries the plugin, which the card, the Creator panel and the preview copy into the effect entry.
+- **One control set again.** A plugin's row on a clip's picture uses the same `pluginControls` as a sound plugin's, minus the window button, since an OFX effect has no window here; a row that held a built-in effect hides its declared settings while a plugin is in it, rather than being rebuilt.
+- **Kinds kept apart.** The plugin list says whether each plugin works on sound or on the picture; the mixer and the audio processor list offer the sound ones only.
+
 ## 2.31.0 · CLAP and VST3 plugins in the Mixer and Creator panels (`engine/plugins.ts` new, `ui/plugin-controls.ts` new; `engine/types.ts` `PluginRef`; `ui/mixer-pane.ts`; `ui/creator-panel.ts`; `styles/app.css`; `i18n/*`)
 
 - **Plugins follow the built-in processors** in a Plugins group of the same select, in the mixer's insert list and the Creator panel's processor list, so there is one way to add an effect whoever made it. The list is asked for once; the insert select is rebuilt only when the number of effects or plugins changes.

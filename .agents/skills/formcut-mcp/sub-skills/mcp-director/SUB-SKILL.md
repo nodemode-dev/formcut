@@ -20,7 +20,7 @@ Route a formcut MCP request to the right specialist, and make sure the ground is
 | remove, cut out or delete a sentence, line, mistake or filler word by what is said | `../remove-speech/SUB-SKILL.md` |
 | make, cut, assemble, edit, trim, add effects, find scenes, render, export, where is my file | `../mcp-workflows/SUB-SKILL.md` |
 | make or design a look, filter, preset or effect package; list or remove packages | `../mcp-workflows/SUB-SKILL.md` (workflow 4) |
-| a CLAP or VST3 plugin: which are installed, put one on a clip, track, bus or the master, set its parameters | `../mcp-workflows/SUB-SKILL.md` (workflow 12) |
+| a CLAP, VST3, LV2 or OFX plugin: which are installed, put one on a clip, track, bus or the master, set its parameters | `../mcp-workflows/SUB-SKILL.md` (workflow 12) |
 | add a tool, change a tool, rename, parameter, SDK, formcut_mcp.py itself | `../mcp-development/SUB-SKILL.md` |
 
 A request can span two. Setup always comes first: if the tools are not reachable, no workflow can run.
