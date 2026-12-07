@@ -87,6 +87,9 @@ LV2 audio effects and OFX video effects join CLAP and VST3, in the same host. An
 ### v2.33.0
 On macOS, AudioUnit effects (types `aufx` and `aumf`, version 2 and version 3) join the other audio plugins, in the same host. An AudioUnit has no file: its entry's `plugin.format` is `au`, its `path` is `audiounit`, and its `uid` is the component's type, subtype and manufacturer codes as 24 hexadecimal digits (AUDelay is `6175667864656c796170706c`). The scan asks the system for every registered AudioUnit effect in one pass (`formcut-plughost --scan-au`), again when a component folder changes. A unit processes through its render callback, in stereo where it takes stereo and mono where it does not; its parameters are its global parameters by id in their own ranges; its latency property is taken out; its state is its ClassInfo, kept as a binary property list. Its window is its own Cocoa view (version 2), the view controller it hands back (version 3), or Apple's generic AudioUnit view when it has neither. On Windows and Linux an AudioUnit entry plays dry and says AudioUnits run on macOS only. MCP: `formcut_plugins` and `formcut_plugin_insert` take AudioUnits like the other audio plugins.
 
+### Next release: trims, fit to fill and interchange over the RPC
+`project.edit` adds the Pro tab's trims, `edit.roll`, `edit.slip`, `edit.slide` and `edit.ripple` (`clipId`, `delta` in seconds, and for ripple `edge` `in` or `out`), computed by `trim_edits.py`, the window's `trim-edits.ts` twin: roll moves the edit point after the clip, slip its source In, slide the clip between its neighbours, ripple one edge and everything after it on the track. A trim that would leave a clip under 0.05 s, read before its source or run into another clip is refused with the reason. An audio clip's start, duration and source In land on the 48 kHz sample grid, every other clip's on the millisecond grid. `edit.lift` (`start`, `end`, optional `tracks`) empties the range on every unlocked track, leaving the gap. `edit.fit` (`track`, `clip` with `start` and `sourceIn`, `sourceOut`, `end`, `mode` `overwrite` or `insert`, optional `sound`) is a four-point edit: the clip's speed is set so its source range fills `[start, end)`, within 0.05 to 16. `timeline.export` (read-only: `id`, `format` `otio`, `edl`, `fcp7` or `fcpxml`, optional `timeline`, and `track` for an EDL) answers the file's `text`, `name`, `mediaType` and `report`; `timeline.import` (`id`, `revision`, `format`, `text`, `fps` for an EDL) adds the file's timeline as one undoable edit, opened, and answers `revision`, `timelineId`, `index`, `clips` and `report`. The window's Interchange and these methods share `interchange.export_document` and `import_document`. MCP: `formcut_trim`, `formcut_timeline_export` and `formcut_timeline_import`.
+
 
 ### v0.57.0
 Title styles ride `clip.text` patches like any other style field, so the full property set is scriptable; `/api/presets/titles` lists the built-ins.
@@ -100,7 +103,7 @@ Title styles ride `clip.text` patches like any other style field, so the full pr
 
 ## MCP server
 
-The app carries an MCP server (`formcut-engine --mcp`, module `backend/app/agent_mcp.py`) with 45 tools over stdio,
+The app carries an MCP server (`formcut-engine --mcp`, module `backend/app/agent_mcp.py`) with 48 tools over stdio,
 each a thin, documented wrapper over the RPC above; the full listing is generated into
 `.claude/skills/formcut-mcp/sub-skills/mcp-workflows/references/tools.md`. By purpose:
 

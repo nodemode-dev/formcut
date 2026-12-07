@@ -93,6 +93,19 @@ sends a video's sound to an audio track as a linked clip for Insert and
 Overwrite, with the picture silent on its own track; With the picture keeps the
 sound inside the clip as before.
 
+Trims and three-point editing (the Pro tab). Beside Roll, Slip and Slide, Ripple
+In and Ripple Out move one edge of the selected clip and everything after it on
+its track, so no gap opens and nothing is covered. The step can be one sample
+(1/48000 s) for an audio clip, whose times land on the sample grid; a picture
+stays on the millisecond grid and refuses the sample step. Insert and Overwrite
+place by any three of the source In and Out and the timeline In and Out: no
+timeline marks puts the source's range at the playhead, both timeline marks set
+the length (from the source In, or backtimed from the source Out when only that
+is marked), and a timeline Out alone backtimes the edit on the timeline. With all
+four marked, Fit to fill retimes the source's In to Out to fill the timeline's
+In to Out, setting the clip's speed (0.05 to 16). A placement that does not fit
+is refused with a line under the buttons, and nothing changes.
+
 Mixer (2.28.0). Panels, Mixer, or the Audio workspace, which puts it on the
 right. Each track has a strip: its effects (add one from the list, click one to
 remove it), a send to each bus, balance, a fader from off to +12 dB, the peak
