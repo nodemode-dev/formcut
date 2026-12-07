@@ -39,7 +39,7 @@ mimetypes.add_type("text/css", ".css")
 
 prefer_bundled()
 
-APP_VERSION = "2.29.0"
+APP_VERSION = "2.30.0"
 
 app = FastAPI(title="formcut engine", version=APP_VERSION)
 
@@ -119,6 +119,7 @@ from .dock_tabs import router as dock_tabs_router
 from .engine_report import router as engine_router
 from .focus_motion import router as focus_motion_router
 from .generative import router as generative_router
+from .graphics import router as graphics_router
 from .interchange import router as interchange_router
 from .klein import router as klein_router
 from .krea2 import router as krea2_router
@@ -138,6 +139,7 @@ app.include_router(window_key_router)
 app.include_router(agent_access_router)
 app.include_router(codecs_router)
 app.include_router(project_packages_router)
+app.include_router(graphics_router)
 app.include_router(subtitles_router)
 app.include_router(terminal_router)
 app.include_router(dock_tabs_router)

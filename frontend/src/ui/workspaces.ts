@@ -27,7 +27,7 @@ const BUILT_IN: Array<{ id: string; tab?: string; group?: string; shape: (base: 
     shape: (base) => ({ ...base, media: false, scopes: true, height: 30, slots: { ...base.slots, scopes: "left" }, front: { ...base.front, left: "scopes" } }),
   },
   { id: "audio", tab: "Media", group: "audio", shape: (base) => ({ ...base, mixer: true, height: 55, front: { ...base.front, right: "mixer" } }) },
-  { id: "graphics", tab: "Text", group: "video", shape: (base) => ({ ...base, height: 30 }) },
+  { id: "graphics", tab: "Text", group: "video", shape: (base) => ({ ...base, graphics: true, height: 30, front: { ...base.front, right: "graphics" } }) },
   { id: "effects", tab: "Effects", group: "effects", shape: (base) => base },
 ];
 

@@ -664,7 +664,7 @@ def _preview_version() -> str:
     try:
         source = b"".join(
             Path(__file__).with_name(name).read_bytes()
-            for name in ("catalogue.py", "effect_previews.py", "pixel_effects.py", "renderer.py", "audio_render.py")
+            for name in ("catalogue.py", "effect_previews.py", "pixel_effects.py", "renderer.py", "audio_render.py", "graphics.py")
         )
     except OSError:
         source = str(Path(sys.executable).stat().st_mtime_ns).encode()

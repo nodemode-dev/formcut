@@ -219,6 +219,66 @@ def apply_edit(project: dict, command: dict):
             else:
                 merged[key] = value
         located[1]["device"] = normalised(merged)
+    elif operation == "graphic.add":
+        # 2.30.0: a graphic clip from a template (or a graphic given whole), its controls set, on a track or on a new
+        # video track at the top
+        from .graphics import check_graphic, from_template, set_values
+
+        graphic = from_template(str(command["template"])) if command.get("template") else copy.deepcopy(command.get("graphic"))
+        check_graphic(graphic)
+        if command.get("values"):
+            graphic = set_values(graphic, command["values"])
+        if command.get("newTrack"):
+            track = {"id": uuid.uuid4().hex, "name": str(command.get("trackName") or "Graphics")[:40], "clips": []}
+            if any(t.get("kind") for t in timeline["tracks"]):
+                track["kind"] = "video"
+            timeline["tracks"].insert(0, track)
+            track_index = 0
+        clip = {
+            "id": str(command.get("id") or uuid.uuid4().hex),
+            "kind": "graphic",
+            "label": str(graphic.get("name") or "Graphic")[:80],
+            "start": float(command.get("start", 0)),
+            "duration": float(command.get("duration", 5)),
+            "graphic": graphic,
+        }
+        if not fits_track(clip, timeline["tracks"][track_index]):
+            raise ValueError("A graphic goes on a video track")
+        timeline["tracks"][track_index]["clips"].append(clip)
+        return {"clipId": clip["id"], "track": track_index}
+    elif operation == "graphic.set":
+        if not located or located[1].get("kind") != "graphic":
+            raise ValueError("Graphic clip not found")
+        from .graphics import check_graphic, set_values
+
+        graphic = copy.deepcopy(located[1].get("graphic") or {})
+        layers = {layer["id"]: layer for layer in graphic.get("layers") or []}
+        for layer_id, patch in (command.get("layers") or {}).items():
+            if layer_id not in layers:
+                raise ValueError(f"The graphic has no layer {layer_id}")
+            for key, value in (patch or {}).items():
+                if key in ("id", "type"):
+                    raise ValueError("A layer's id and type stay as they are")
+                if value is None:
+                    layers[layer_id].pop(key, None)
+                else:
+                    layers[layer_id][key] = copy.deepcopy(value)
+        if command.get("addLayer"):
+            graphic["layers"].append(copy.deepcopy(command["addLayer"]))
+        if command.get("removeLayer"):
+            gone = command["removeLayer"]
+            graphic["layers"] = [layer for layer in graphic["layers"] if layer["id"] != gone]
+            graphic["controls"] = [c for c in graphic.get("controls") or [] if c.get("layer") != gone]
+            for layer in graphic["layers"]:
+                pin = layer.get("pin")
+                if pin and gone in ([pin.get("to")] if isinstance(pin.get("to"), str) else pin.get("to") or []):
+                    layer.pop("pin")
+        if "controls" in command:
+            graphic["controls"] = copy.deepcopy(command["controls"] or [])
+        if command.get("values"):
+            graphic = set_values(graphic, command["values"])
+        check_graphic(graphic)
+        located[1]["graphic"] = graphic
     elif operation == "clip.focus-motion":
         if not located:
             raise ValueError("Clip not found")
@@ -1168,6 +1228,7 @@ def dispatch(method: str, params: dict):
             "methods": [
                 "capabilities",
                 "catalogue",
+                "graphics.templates",
                 "session.hello",
                 "media.list",
                 "media.import",
@@ -1235,6 +1296,7 @@ def dispatch(method: str, params: dict):
                 "label",
                 "stabilise",
                 "smoothSlow",
+                "graphic",
             ],
             "edit_commands": [
                 "clip.add",
@@ -1275,6 +1337,8 @@ def dispatch(method: str, params: dict):
                 "bus.add",
                 "bus.remove",
                 "mixer.set",
+                "graphic.add",
+                "graphic.set",
                 "project.settings",
                 "project.background",
                 "marker.add",
@@ -1284,6 +1348,10 @@ def dispatch(method: str, params: dict):
         }
     if method == "catalogue":
         return catalogue()
+    if method == "graphics.templates":
+        from .graphics import templates
+
+        return templates()
     if method == "project.list":
         return store.list_projects()
     if method == "project.create":

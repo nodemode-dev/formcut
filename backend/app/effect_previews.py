@@ -80,6 +80,21 @@ def _is_stack(item: str) -> bool:
     return bool(entry and entry["kind"] == "video" and entry["backend"]["type"] == "stack")
 
 
+def _graphic(item: str) -> dict | None:
+    from .graphics import template
+
+    return template(item)
+
+
+def graphic_card(item: str) -> np.ndarray:
+    """A graphics template drawn by graphics.draw over the card picture, darkened, at the card's size."""
+    from .graphics import draw
+
+    ground = base_image()
+    ground[:, :, :3] = (ground[:, :, :3].astype(np.float32) * 0.55).astype(np.uint8)
+    return over(draw(_graphic(item)["graphic"], WIDTH, HEIGHT), ground)
+
+
 def _is_audio_package(item: str) -> bool:
     from .effect_packages import find
 
@@ -107,6 +122,7 @@ def known(kind: str, item: str) -> bool:
     return (
         (kind == "effect" and (item in GRADES or item in VIDEO_EFFECTS or _is_stack(item)))
         or (kind == "audio" and (item in AUDIO_CHAINS or _is_audio_package(item)))
+        or (kind == "graphic" and _graphic(item) is not None)
         or (kind == "transition" and item in TRANSITIONS)
         or (kind == "mask" and item in MASKS)
         or (kind == "source" and item == "cutout")
@@ -278,6 +294,8 @@ def render(kind: str, item: str) -> np.ndarray:
     dark[:, :, :3] = 28
     if kind == "audio":
         return audio_card(item)
+    if kind == "graphic":
+        return graphic_card(item)
     if kind == "effect":
         if item in LAYER_CARDS:
             # The layer effects shown on the picture they act on: shrunk for the shadow to fall, cropped in, or

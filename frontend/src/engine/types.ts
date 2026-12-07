@@ -1,7 +1,23 @@
 export type InputColour = "canon-log3" | "canon-log2" | "slog3" | "vlog" | "logc3";
 export const INPUT_COLOURS: InputColour[] = ["canon-log3", "canon-log2", "slog3", "vlog", "logc3"];
 
-export type MediaKind = "video" | "audio" | "image" | "text" | "filter" | "timeline" | "device";
+export type MediaKind = "video" | "audio" | "image" | "text" | "filter" | "timeline" | "device" | "graphic";
+
+/** 2.30.0: one layer of a graphic clip (backend/app/graphics.py); places and sizes are percent of the frame. */
+export interface GraphicLayer {
+  id: string;
+  type: "text" | "shape" | "image";
+  [setting: string]: unknown;
+}
+
+export interface GraphicControl { id: string; label: string; layer: string; prop: string }
+
+export interface GraphicSpec {
+  layers: GraphicLayer[];
+  controls?: GraphicControl[];
+  template?: string;
+  name?: string;
+}
 
 export interface TextStyle {
   fontId?: string;
@@ -159,6 +175,7 @@ export interface Clip {
   timelineId?: string;
   /** For a device clip: the library device, its finish, what its screens show, its pose, camera and light. */
   device?: DeviceSettings;
+  graphic?: GraphicSpec;
   /** Multicam: the index of the one track of that timeline this cut shows; absent, the compound shows every track. */
   angle?: number;
   /** Multicam: the track whose sound this cut carries; absent, the picture's angle sounds. */

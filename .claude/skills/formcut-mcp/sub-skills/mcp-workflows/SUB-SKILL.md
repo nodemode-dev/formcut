@@ -118,6 +118,15 @@ Trigger: "EQ the voice", "cut the low end", "compress the dialogue", "limit the 
 2. `formcut_effect` with the clip, the effect id and `settings_json`, for example `{"lowGain": -6, "mid2Gain": 3}` for the EQ, `{"threshold": -24, "ratio": 4}` for the compressor, `{"ceiling": -1}` for the limiter, `{"left": 10, "right": 10}` for the crop. A setting outside its range or a name the effect does not have is refused with the full list of its settings and ranges, so one call shows them. `text` is the words `text-burn` writes; `timecode` writes the sequence's time and `clip-name` the clip's name by themselves. `remove` takes one off. To set a bus's or the master's insert, use `mixer.set` (Workflow 9) with `{"id", "amount", "params"}` entries.
 3. `formcut_render` or `formcut_frame_check` to see the result: the preview and the export draw these the same way.
 
+## Workflow 11: a lower third or other graphic from a template
+
+Trigger: "add a lower third for Dana Ortiz", "put a name title on the interview", "a headline card", "a LIVE badge in the corner", "change the bar to blue", "make the name bigger".
+
+1. `formcut_graphics` (read-only): the templates (`lower-third`, `headline`, `callout`, `badge`, and the user's own, whose ids start `own-`) with the controls each exposes; with `project_id`, every graphic clip already on the sequences with its controls' values and its layers.
+2. `formcut_graphic` with `template`, `start`, `duration` and `values_json`, for example `{"name": "Dana Ortiz", "title": "Producer", "bar": "#1f3a93"}`. It lands on a new top track unless `track` is given. The bar of a lower third follows the name and title it carries, so a longer name widens it by itself.
+3. To change one later, `formcut_graphic` with `clip_id` and `values_json`. For anything not exposed, `layers_json` patches a layer by id: places and sizes are percent of the frame (`x`, `y`, `w`, `h`; text `size` is percent of the frame's height), colours are `#rrggbb`, and null removes a setting. A value out of range or a colour in another form is refused by name.
+4. `formcut_frame_check` at a time inside the clip to look at it. The preview and the export draw graphics the same way.
+
 ## When something goes wrong
 
 - **Stale revision.** The edit is refused and the reply carries the current revision. Call `formcut_get_project`, rebuild the command against what the project now contains (someone, or another agent, changed it), and retry once. Never retry with a guessed revision.

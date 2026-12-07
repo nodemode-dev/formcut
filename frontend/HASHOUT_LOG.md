@@ -2,6 +2,14 @@
 
 Reasoning behind interface changes, newest first.
 
+## 2.30.0 · the Essential Graphics panel (`ui/graphics-pane.ts` new, `engine/graphics.ts` new; `engine/types.ts` `GraphicSpec`; `engine/creator-commands.ts` `graphic.set`; `ui/panels.ts`; `ui/workspace-layout.ts`; `ui/workspaces.ts`; `ui/timeline-pane.ts`; `ui/titlebar.ts`; `main.ts`; `styles/app.css`; `i18n/*`)
+
+- **A panel, not an inspector section.** Essential Graphics is a panel of its own (the registry of 2.27.0 takes it as an entry), so the Graphics workspace can show it beside the preview while the inspector keeps the clip's transform and timing.
+- **Two levels.** Edit shows only what the template's author exposed, which is the whole point of a template for the person filling it in; Layers, folded by default, is for the author: every layer, every setting, and an eye that exposes one. Both write through `graphic.set`, which the engine applies the same way (`apply_edit`), so the window and agents edit the same document.
+- **Rows made by shape.** The control rows are made when the set of controls changes, the layer rows when the layers change, the setting rows when the chosen layer changes; every other paint writes values into the existing inputs, and an input with focus is never written. A text control commits on change, so a name is one undo step.
+- **Adding** puts the graphic on a new top track at the playhead, as a device mockup does, so it draws above the footage.
+- **Seen.** The built window in Chrome at 4x CPU and slow network: the Graphics workspace showed the panel on the right; the four template cards loaded as engine images; the lower third added with its five controls; its name typed as Dana Ortiz and its bar set to blue showed in the preview; a rectangle layer added and its fill exposed added a sixth control; Save as template listed it as yours. No layout shift beyond the known load-time one; the first run found a selector matching the inputs as well as the setting rows (a console error when a layer was chosen), fixed by selecting the rows alone.
+
 ## 2.29.0 · audio effect settings, insert settings in the mixer, text burn-in, audio cards (`ui/creator-panel.ts`; `ui/mixer-pane.ts` the insert editor; `ui/media-pane.ts` the Layer, Burn-in and Mix groups, audio cards; `ui/category-icons.ts`; `engine/types.ts`; `styles/app.css`; `i18n/*`)
 
 - **One control row for both.** The audio stack now passes its catalogue declarations to `effectParameters`, the same rows the video stack has, without keying (audio parameters are not keyed yet). An audio change re-renders the sound, so a drag is committed 250 ms after it rests rather than at every step.

@@ -75,6 +75,9 @@ Each sequence has a mixer. A track carries `gain` (dB, -96 to 24; -96 is silence
 ### v2.29.0
 An audio effect entry (a clip's `audioEffects` or a strip's `inserts`) carries `params`, checked against the ranges the catalogue declares for it: the catalogue's `audio` entries now have `parameters` (the defaults) and `declarations` (key, label key, min, max, step, unit), as the video entries do. Six new audio effects build their chain from them: `parametric-eq` (low shelf, two peaking bands with Q, high shelf), `compressor` (threshold, ratio, attack, release, knee, makeup), `limiter` (input gain, ceiling, release), `gate` (threshold, range, attack, release), `multiband-compressor` (two crossovers, a threshold per band, ratio) and `delay` (time, feedback, wet level); the strength of the older adjustable ones is declared the same way. Five new video effects: `drop-shadow` (distance, angle clockwise from up, softness, opacity), cast from the placed layer in the frame so it falls beyond the layer's own edges; `crop-edges` (each edge and a feather, the edges made transparent); and the burn-ins `timecode` (the sequence's time at the project's rate), `clip-name` (the clip's label) and `text-burn` (the entry's own `text`, up to 200 characters), each with text size, place and a backdrop. Distances are shares of the frame, so a preview and its export draw them alike. `GET /api/catalogue/preview/audio/{id}` is a card for an audio effect: a test signal before and after the engine's own chain. `lowshelf` and `highshelf` join the package filter allowlist. MCP: `formcut_effect`.
 
+### v2.30.0
+A clip of kind `graphic` carries `graphic`: `layers` (1 to 32, drawn in order, the first at the back), `controls` (up to 24 exposed settings, each `{"id", "label", "layer", "prop"}`), and the `template` and `name` it came from. A layer has an `id` and a `type`: `text` (`content`, `x`, `y`, `size`, `weight`, `italic`, `color`, `align`, `wrapWidth`, `lineHeight`, `fontId`), `shape` (`shape` rect, ellipse, line, polygon or path, `x`, `y`, `w`, `h`, `fill`, `fillOpacity`, `stroke`, `strokeWidth`, `radius`, `sides`, `points`, `closed`) or `image` (`mediaId`, `x`, `y`, `w`, `h`, `fit` contain or cover); any layer may carry `opacity`, `hidden`, a `shadow` (`color`, `opacity`, `distance`, `angle`, `softness`) and a `pin` (`to` one layer id or several, `padX`, `padY`, `axes` both, x or y), which makes its box follow the measured bounds of the layers it names. Places and sizes are percent of the frame (x and w of its width, the rest of its height); a text box is measured at a 1080-line reference and scaled, so every size of render wraps and pins alike. `validate_document` holds every range and reference. `project.edit` adds `graphic.add` (`template` or `graphic`, `values`, `start`, `duration`, `track` or `newTrack`, optional `id`) and `graphic.set` (`clipId`, then `layers` patches with null removing a setting, `addLayer`, `removeLayer`, `controls`, and `values` by control id). `graphics.templates` (a read method) and `GET /api/graphics/templates` list the built-in templates (lower-third, headline, callout, badge) and saved ones; `POST /api/graphics/templates` with `name` and `graphic` saves one as a FormCut graphics template (`format` `formcut-graphic`, version 1, in the data folder's `graphics`), `DELETE /api/graphics/templates/{id}` removes a saved one, and `GET /api/catalogue/preview/graphic/{id}` is its card. Project packages carry an image layer's media and a text layer's font. MCP: `formcut_graphics` (read-only) and `formcut_graphic`.
+
 
 ### v0.57.0
 Title styles ride `clip.text` patches like any other style field, so the full property set is scriptable; `/api/presets/titles` lists the built-ins.
@@ -88,7 +91,7 @@ Title styles ride `clip.text` patches like any other style field, so the full pr
 
 ## MCP server
 
-The app carries an MCP server (`formcut-engine --mcp`, module `backend/app/agent_mcp.py`) with 41 tools over stdio,
+The app carries an MCP server (`formcut-engine --mcp`, module `backend/app/agent_mcp.py`) with 43 tools over stdio,
 each a thin, documented wrapper over the RPC above; the full listing is generated into
 `.claude/skills/formcut-mcp/sub-skills/mcp-workflows/references/tools.md`. By purpose:
 
@@ -99,7 +102,9 @@ each a thin, documented wrapper over the RPC above; the full listing is generate
   `formcut_nest` (RPC `timeline.nest`), `formcut_place` (2.27.0, RPC `edit.insert` and `edit.overwrite`: a source
   range at a time, its sound on a separate audio track when asked), `formcut_mixer` and `formcut_meter` (2.28.0: the
   mixer's strips, and every strip's peak with the master's loudness, a `project.meter` job), `formcut_effect` (2.29.0:
-  a video or audio effect on a clip with its settings checked against their ranges, or taken off).
+  a video or audio effect on a clip with its settings checked against their ranges, or taken off), `formcut_graphics`
+  and `formcut_graphic` (2.30.0: the graphics templates and a project's graphic clips with their controls, read-only;
+  a graphic added from a template or changed by its controls and layers).
 - Media: `formcut_import_media`, `formcut_list_media`, `formcut_media_proxy`, `formcut_find_scenes`,
   `formcut_transcribe` (sentences with their times; the small model by default), `formcut_speech_range` (RPC
   `speech.range`: `mediaId`, `start`, `end` in source seconds; answers `start`, `end` and `source`, the span someone

@@ -44,6 +44,7 @@ The rest is written by hand.
 | formbridge.py | /api/formbridge | 5 |
 | generate.py | /api/generate | 6 |
 | generative.py | /api/generative | 5 |
+| graphics.py | /api/graphics | 3 |
 | instagram.py | /api/connect/instagram | 4 |
 | interchange.py | /api/interchange | 2 |
 | jobs.py | /api/jobs | 3 |

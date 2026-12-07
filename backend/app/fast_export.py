@@ -71,6 +71,7 @@ ABSENT = (
     "words",
     "timelineId",
     "device",
+    "graphic",  # a graphic clip's layers: the frame renderer draws them (graphics.py)
     "angle",
     "audioAngle",
 )

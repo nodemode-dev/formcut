@@ -56,6 +56,9 @@ def _media_uses(document: dict):
         for screen in ((clip.get("device") or {}).get("screens") or {}).values():
             if isinstance(screen, dict) and screen.get("mediaId"):
                 yield clip, screen["mediaId"]
+        for layer in (clip.get("graphic") or {}).get("layers") or []:
+            if isinstance(layer, dict) and layer.get("mediaId"):
+                yield clip, layer["mediaId"]
 
 
 def _safe_name(title: str) -> str:
@@ -67,10 +70,12 @@ def gather_assets(document: dict) -> dict:
     """The fonts, LUTs and shaders the clips name, as text records (fonts base64)."""
     found = {}
     for clip in _clips(document):
+        graphic_fonts = [(layer, "fontId", ".font") for layer in (clip.get("graphic") or {}).get("layers") or [] if isinstance(layer, dict)]
         for holder, field, suffix in [
             (clip, "lutId", ".cube"),
             (clip, "shaderId", ".wgsl"),
             (clip.get("textStyle") or {}, "fontId", ".font"),
+            *graphic_fonts,
         ]:
             key = holder.get(field)
             if key and key not in found:
@@ -321,6 +326,11 @@ def rewrite_references(document: dict, replacements: dict) -> None:
         for screen in screens.values():
             if isinstance(screen, dict) and screen.get("mediaId") in replacements:
                 screen["mediaId"] = replacements[screen["mediaId"]]
+        graphic = clip.get("graphic") if isinstance(clip.get("graphic"), dict) else {}
+        for layer in graphic.get("layers") or []:
+            for field in ("mediaId", "fontId"):
+                if isinstance(layer, dict) and layer.get(field) in replacements:
+                    layer[field] = replacements[layer[field]]
 
 
 @router.post("/import", status_code=201)

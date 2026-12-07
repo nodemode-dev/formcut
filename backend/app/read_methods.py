@@ -6,6 +6,7 @@ READ_METHODS = frozenset(
         "catalogue",
         "devices.list",
         "extensions.list",
+        "graphics.templates",
         "job.result",
         "media.cutdowns",
         "media.list",

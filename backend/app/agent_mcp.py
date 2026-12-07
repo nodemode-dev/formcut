@@ -857,6 +857,98 @@ def formcut_effect(
 
 
 @mcp.tool(
+    name="formcut_graphics",
+    description=(
+        "List the graphics templates (lower third, headline, callout, badge and the user's own) with the controls "
+        "each exposes, and, given a project, every graphic clip on its sequences with its controls' current values "
+        "and its layers. Use it before formcut_graphic to pick a template and the control ids to set."
+    ),
+    annotations={"readOnlyHint": True, "openWorldHint": False},
+)
+def formcut_graphics(
+    project_id: Annotated[str, Field(description="Optional project id, to list its graphic clips too")] = "",
+) -> str:
+    ok, listed = _rpc("graphics.templates")
+    if not ok:
+        return listed
+    lines = ["templates:"]
+    for item in listed or []:
+        controls = ", ".join(f"{c['id']} ({c.get('label', c['id'])})" for c in item["graphic"].get("controls") or [])
+        lines.append(f"  {item['id']}: {item['name']}{'' if item.get('builtIn') else ' (yours)'}; controls {controls or 'none'}")
+    if project_id:
+        ok, project = _rpc("project.get", {"id": project_id})
+        if not ok:
+            return project
+        lines.append(f"project {project_id} revision {project.get('revision')}:")
+        for timeline in project.get("timelines", []):
+            for index, track in enumerate(timeline.get("tracks", [])):
+                for clip in track.get("clips", []):
+                    if clip.get("kind") != "graphic":
+                        continue
+                    graphic = clip.get("graphic") or {}
+                    layers = {layer["id"]: layer for layer in graphic.get("layers") or []}
+                    values = ", ".join(
+                        f"{c['id']}={json.dumps(layers.get(c['layer'], {}).get(c['prop']))}" for c in graphic.get("controls") or []
+                    )
+                    kinds = ", ".join(f"{layer['id']} {layer['type']}" for layer in graphic.get("layers") or [])
+                    lines.append(
+                        f"  clip {clip['id']} on {timeline.get('name')} track {index} at {clip['start']} s for {clip['duration']} s"
+                        f" ({graphic.get('template') or 'no template'}): {values or 'no controls'}; layers {kinds}"
+                    )
+    return "\n".join(lines)
+
+
+@mcp.tool(
+    name="formcut_graphic",
+    description=(
+        "Add a graphic clip from a template, or change one: set its controls by id (for example "
+        '{"name": "Dana Ortiz", "bar": "#1f3a93"}), patch a layer\'s settings, or both. Adding puts the clip on a new '
+        "video track at the top unless track is given. Places and sizes are percent of the frame. Returns the clip id "
+        "and the revision."
+    ),
+    annotations={"readOnlyHint": False, "destructiveHint": False, "openWorldHint": False},
+)
+def formcut_graphic(
+    project_id: Annotated[str, Field(description="Project id")],
+    revision: Annotated[int, Field(ge=0, description="Revision last seen for this project")],
+    template: Annotated[str, Field(description="To add: a template id from formcut_graphics")] = "",
+    clip_id: Annotated[str, Field(description="To change: the graphic clip's id")] = "",
+    values_json: Annotated[str, Field(description="Control values as a JSON object of control id to value")] = "{}",
+    layers_json: Annotated[str, Field(description='Layer patches as a JSON object, for example {"bar": {"radius": 2}}')] = "{}",
+    start: Annotated[float, Field(ge=0, description="To add: where it starts, in seconds")] = 0.0,
+    duration: Annotated[float, Field(gt=0, le=86400, description="To add: how long it lasts, in seconds")] = 5.0,
+    track: Annotated[int, Field(ge=-1, le=127, description="To add: a track index, or -1 for a new track at the top")] = -1,
+) -> str:
+    try:
+        values, layers = json.loads(values_json or "{}"), json.loads(layers_json or "{}")
+    except ValueError as error:
+        return f"values_json or layers_json is not valid JSON: {error}"
+    if not isinstance(values, dict) or not isinstance(layers, dict):
+        return "values_json and layers_json are JSON objects."
+    if bool(template) == bool(clip_id):
+        return "Give template to add a graphic, or clip_id to change one."
+    if template:
+        new_id = uuid.uuid4().hex
+        command: dict[str, Any] = {"op": "graphic.add", "id": new_id, "template": template, "start": start, "duration": duration}
+        if values:
+            command["values"] = values
+        if track < 0:
+            command["newTrack"] = True
+        else:
+            command["track"] = track
+        commands = [command]
+        if layers:
+            commands.append({"op": "graphic.set", "clipId": new_id, "layers": layers})
+    else:
+        new_id = clip_id
+        commands = [{"op": "graphic.set", "clipId": clip_id, "values": values, "layers": layers}]
+    ok, edited = _rpc("project.edit", {"id": project_id, "revision": revision, "commands": commands})
+    if not ok:
+        return f"{edited}\nformcut_graphics lists the templates, their controls and the project's graphic clips."
+    return f"{'added' if template else 'changed'} graphic clip {new_id}\nproject {project_id} is now revision {edited.get('revision')}"
+
+
+@mcp.tool(
     name="formcut_place",
     description=(
         "A three-point edit from the source monitor: put a range of a media item on the open sequence at a time, "
