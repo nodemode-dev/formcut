@@ -43,7 +43,7 @@ REPO = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(REPO, "THIRD-PARTY-NOTICES.txt")
 REQUIREMENTS = "backend/requirements.txt"
 BUILD_ONLY = frozenset({"pytest", "maturin", "pyyaml"})
-CRATE_ROOTS = (("src-tauri", "formcut"), ("backend/native", "formcut-native"))
+CRATE_ROOTS = (("src-tauri", "formcut"), ("backend/native", "formcut-native"), ("backend/native", "formcut-plughost"))
 TARGETS = tuple(
     {
         "sys_platform": sp,

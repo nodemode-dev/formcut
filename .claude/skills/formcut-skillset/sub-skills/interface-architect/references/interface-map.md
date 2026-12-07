@@ -52,6 +52,7 @@ The module list and the engine commands are generated from `frontend/src` by
 - `engine/motion.ts`
 - `engine/persistence.ts`
 - `engine/pin-edit.ts`
+- `engine/plugins.ts`
 - `engine/project.ts`
 - `engine/rates.ts`
 - `engine/seed.ts`
@@ -105,6 +106,7 @@ The module list and the engine commands are generated from `frontend/src` by
 - `ui/panels.ts`
 - `ui/pin-corners.ts`
 - `ui/planar-workspace.ts`
+- `ui/plugin-controls.ts`
 - `ui/preset-grid.ts`
 - `ui/preview-manipulation.ts`
 - `ui/pro-view.ts`

@@ -166,6 +166,12 @@ def clip_values(clip):
         if len(entries) > 32:
             raise ValueError("Too many processors")
         for entry in entries:
+            if field == "audioEffects" and str(entry.get("id", "")).startswith("plugin:"):
+                from .plugin_host import check_entry
+
+                check_entry(entry)
+                number(entry.get("amount", 1), "processor amount", 0, 1)
+                continue
             if entry.get("id") not in allowed:
                 raise ValueError("Unknown processor")
             number(entry.get("amount", 1), "processor amount", 0, 1)

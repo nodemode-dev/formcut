@@ -1,0 +1,27 @@
+[package]
+name = "formcut-plughost"
+version = "0.1.0"
+edition = "2021"
+license = "Apache-2.0"
+description = "formcut's audio plugin host: loads CLAP and VST3 effects in a process of its own, beside the engine"
+publish = false
+
+[[bin]]
+name = "formcut-plughost"
+path = "src/main.rs"
+
+[dependencies]
+# Every licence permissive: clap-sys and vst3 MIT or Apache-2.0 (the VST 3 API itself is MIT since 3.8),
+# libloading ISC, winit Apache-2.0, the rest MIT or Apache-2.0.
+clap-sys = "0.6"
+vst3 = "0.3"
+libloading = "0.9"
+serde_json = "1"
+base64 = "0.22"
+winit = "0.30"
+
+[target.'cfg(unix)'.dependencies]
+libc = "0.2"
+
+[target.'cfg(target_os = "macos")'.dependencies]
+core-foundation = "0.10"

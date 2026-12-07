@@ -89,6 +89,9 @@ say "freeze the engine"
   python -c "import formcut_native; print('kernels load:', formcut_native.__file__)"
   # the executor every speed reading used (GpuFrame exists only with --features gpu): a release without it is refused
   python -c "import formcut_native, sys; sys.exit(0 if hasattr(formcut_native, 'GpuFrame') else 'the Rust kernels were built without the GPU executor')"
+  # the plugin host runs CLAP and VST3 plugins in a process of its own; freeze.py puts it in the engine
+  cargo build --release --manifest-path native/Cargo.toml -p formcut-plughost --target "$TARGET"
+  export FORMCUT_PLUGHOST="native/target/$TARGET/release/formcut-plughost$([ "$RUNNER_OS" = Windows ] && echo .exe)"
   python prepare_cv.py
   python freeze.py --onefile
   suffix=""

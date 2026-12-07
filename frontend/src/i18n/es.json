@@ -1700,5 +1700,11 @@
   "gfx.p.pin": "Sigue a",
   "gfx.p.mediaId": "Imagen",
   "gfx.p.fit": "Ajuste",
-  "gfx.expose": "Mostrar en Gráficos esenciales"
+  "gfx.expose": "Mostrar en Gráficos esenciales",
+  "plug.group": "Plugins",
+  "plug.open": "Abrir la ventana del plugin",
+  "plug.close": "Cerrar la ventana del plugin",
+  "plug.missing": "No está instalado en este equipo, así que suena sin procesar",
+  "plug.offline": "Suena sin procesar",
+  "plug.crashed": "La ventana del plugin se cerró de forma inesperada"
 }

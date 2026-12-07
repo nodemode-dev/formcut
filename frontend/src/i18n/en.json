@@ -1700,5 +1700,11 @@
   "gfx.p.pin": "Follows",
   "gfx.p.mediaId": "Picture",
   "gfx.p.fit": "Fit",
-  "gfx.expose": "Show in Essential Graphics"
+  "gfx.expose": "Show in Essential Graphics",
+  "plug.group": "Plugins",
+  "plug.open": "Open plugin window",
+  "plug.close": "Close plugin window",
+  "plug.missing": "Not installed on this computer, so it plays dry",
+  "plug.offline": "Plays dry",
+  "plug.crashed": "The plugin window closed unexpectedly"
 }

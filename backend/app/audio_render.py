@@ -305,9 +305,17 @@ def apply_effects(samples: np.ndarray, effects: list[dict], cancelled=lambda: Fa
     for effect in effects:
         from .effect_packages import find as find_package
 
-        if effect["id"] not in AUDIO_CHAINS and not find_package(effect["id"]):
+        if effect["id"].startswith("plugin:"):
+            from .plugin_host import PluginOffline, process
+
+            try:
+                wet = process(samples, effect, RATE, cancelled)
+            except PluginOffline:
+                continue
+        elif effect["id"] not in AUDIO_CHAINS and not find_package(effect["id"]):
             raise ValueError("Unknown audio processor")
-        wet = filter_audio(samples, audio_chain(effect["id"], effect.get("params")), cancelled)
+        else:
+            wet = filter_audio(samples, audio_chain(effect["id"], effect.get("params")), cancelled)
         count = max(len(samples), len(wet))
         amount = max(0, min(1, float(effect.get("amount", 1))))
         samples = (

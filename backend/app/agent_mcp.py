@@ -949,6 +949,144 @@ def formcut_graphic(
 
 
 @mcp.tool(
+    name="formcut_plugins",
+    description=(
+        "List the CLAP and VST3 audio plugins installed on this computer, effects first, with each one's id, "
+        "vendor and file, and the plugin files that could not be used and why. Given plugin_id, load that plugin "
+        "and list its parameters (id, name, range, default). rescan looks through the plugin folders again, for a "
+        "plugin installed since formcut started. Use it before formcut_plugin_insert."
+    ),
+    annotations={"readOnlyHint": True, "openWorldHint": False},
+)
+def formcut_plugins(
+    plugin_id: Annotated[str, Field(description="Optional: a plugin id from this list, to read its parameters")] = "",
+    rescan: Annotated[bool, Field(description="Look through the plugin folders again")] = False,
+) -> str:
+    ok, listed = _rpc("plugins.list", {"rescan": rescan}, timeout=max(TIMEOUT, 300))
+    if not ok:
+        return listed
+    if not listed.get("host"):
+        return "The plugin host is not installed with this engine, so plugins cannot run here."
+    plugins = listed.get("plugins") or []
+    if plugin_id:
+        plugin = next((p for p in plugins if p["id"] == plugin_id), None)
+        if plugin is None:
+            return f"No plugin {plugin_id}. Call formcut_plugins without plugin_id to list them."
+        entry = {"id": plugin_id, "plugin": {key: plugin[key] for key in ("format", "path", "uid", "name")}}
+        ok, described = _rpc("plugins.describe", entry, timeout=max(TIMEOUT, 60))
+        if not ok:
+            return described
+        lines = [f"{plugin['name']} ({plugin['format']}), latency {described.get('latency', 0)} samples, parameters:"]
+        lines += [
+            f"  {p['id']}: {p['name']} {p['min']} to {p['max']}, default {p['default']}" + (" (stepped)" if p.get("stepped") else "")
+            for p in described.get("params") or []
+        ]
+        return "\n".join(lines)
+    lines = [f"{len(plugins)} plugins:"]
+    for plugin in plugins:
+        kind = "" if plugin["effect"] else ", instrument or other"
+        problem = f", last problem: {plugin['problem']}" if plugin.get("problem") else ""
+        lines.append(f"  {plugin['id']}: {plugin['name']} by {plugin.get('vendor') or 'unknown'}{kind}{problem}")
+    for skipped in listed.get("skipped") or []:
+        lines.append(f"  not usable: {skipped['path']}: {skipped['reason']}")
+    return "\n".join(lines)
+
+
+@mcp.tool(
+    name="formcut_plugin_insert",
+    description=(
+        "Put a CLAP or VST3 plugin from formcut_plugins on a clip's audio effects or a mixer strip's inserts (a "
+        "track, a bus or the master), set its parameters by id, or take it off. Parameter values are in the ranges "
+        "formcut_plugins lists for the plugin. The plugin's own state travels with the project; a plugin missing on "
+        "another computer plays dry there. Returns the revision."
+    ),
+    annotations={"readOnlyHint": False, "destructiveHint": False, "openWorldHint": False},
+)
+def formcut_plugin_insert(
+    project_id: Annotated[str, Field(description="Project id")],
+    revision: Annotated[int, Field(ge=0, description="Revision last seen for this project")],
+    plugin_id: Annotated[str, Field(description="A plugin id from formcut_plugins, for example plugin:clap:com.vendor.eq")],
+    clip_id: Annotated[str, Field(description="A clip's id, to put it on that clip")] = "",
+    target: Annotated[str, Field(description="Or a mixer strip: track, bus or master")] = "",
+    track: Annotated[int, Field(ge=0, le=127, description="With target track: the track index")] = 0,
+    bus: Annotated[str, Field(description="With target bus: the bus id")] = "",
+    params_json: Annotated[str, Field(description='Parameter values by id, as a JSON object, for example {"0": 0.5}')] = "{}",
+    amount: Annotated[float | None, Field(ge=0, le=1, description="How much of it is mixed in, 0 to 1")] = None,
+    remove: Annotated[bool, Field(description="Take the plugin off instead")] = False,
+) -> str:
+    try:
+        values = json.loads(params_json or "{}")
+    except ValueError as error:
+        return f"params_json is not valid JSON: {error}"
+    if not isinstance(values, dict):
+        return "params_json is a JSON object of parameter id to number."
+    if bool(clip_id) == bool(target):
+        return "Give clip_id for a clip, or target (track, bus or master) for a mixer strip."
+    ok, project = _rpc("project.get", {"id": project_id})
+    if not ok:
+        return project
+    timeline = project.get("timelines", [{}])[project.get("activeTimeline", 0)]
+    if clip_id:
+        holder = next(
+            (c for t in project.get("timelines", []) for k in t.get("tracks", []) for c in k.get("clips", []) if c.get("id") == clip_id),
+            None,
+        )
+        if holder is None:
+            return f"No clip {clip_id} in project {project_id}."
+        entries = [dict(entry) for entry in holder.get("audioEffects") or []]
+    elif target == "track":
+        tracks = timeline.get("tracks", [])
+        if track >= len(tracks):
+            return f"No track {track}. formcut_mixer lists the strips."
+        entries = [dict(entry) for entry in tracks[track].get("inserts") or []]
+    elif target == "bus":
+        found = next((b for b in timeline.get("buses") or [] if b.get("id") == bus), None)
+        if found is None:
+            return f"No bus {bus}. formcut_mixer lists the strips."
+        entries = [dict(entry) for entry in found.get("inserts") or []]
+    elif target == "master":
+        entries = [dict(entry) for entry in (timeline.get("master") or {}).get("inserts") or []]
+    else:
+        return "target is track, bus or master."
+    at = next((index for index, entry in enumerate(entries) if entry.get("id") == plugin_id), None)
+    if remove:
+        if at is None:
+            return f"{plugin_id} is not there to take off."
+        entries.pop(at)
+    else:
+        if at is None:
+            ok, listed = _rpc("plugins.list", {}, timeout=max(TIMEOUT, 300))
+            if not ok:
+                return listed
+            plugin = next((p for p in listed.get("plugins") or [] if p["id"] == plugin_id), None)
+            if plugin is None:
+                return f"No plugin {plugin_id}. formcut_plugins lists them."
+            entries.append({"id": plugin_id, "amount": 1.0, "plugin": {key: plugin[key] for key in ("format", "path", "uid", "name")}})
+            at = len(entries) - 1
+        entry = entries[at]
+        entry["plugin"] = dict(entry["plugin"])
+        if values:
+            entry["plugin"]["params"] = {**(entry["plugin"].get("params") or {}), **{str(k): v for k, v in values.items()}}
+        if amount is not None:
+            entry["amount"] = amount
+    if clip_id:
+        command: dict[str, Any] = {"op": "clip.update", "clipId": clip_id, "patch": {"audioEffects": entries}}
+    else:
+        command = {"op": "mixer.set", "target": target, "patch": {"inserts": entries or None}}
+        if target == "track":
+            command["track"] = track
+        elif target == "bus":
+            command["bus"] = bus
+    ok, edited = _rpc("project.edit", {"id": project_id, "revision": revision, "commands": [command]})
+    if not ok:
+        return f"{edited}\nIf the revision was stale, call formcut_get_project to read the current one and retry."
+    where = (
+        f"clip {clip_id}" if clip_id else (f"track {track}" if target == "track" else (f"bus {bus}" if target == "bus" else "the master"))
+    )
+    return f"{'took ' + plugin_id + ' off' if remove else 'set ' + plugin_id} on {where}\nproject {project_id} is now revision {edited.get('revision')}"
+
+
+@mcp.tool(
     name="formcut_place",
     description=(
         "A three-point edit from the source monitor: put a range of a media item on the open sequence at a time, "

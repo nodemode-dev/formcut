@@ -6,6 +6,11 @@ license = "Apache-2.0"
 description = "formcut's native render kernels, called from the Python engine"
 publish = false
 
+# 2.31.0: the plugin host is a member of this workspace, a program of its own the engine starts beside it, so a
+# plugin that crashes takes down only that process. The kernels stay the root package that maturin builds.
+[workspace]
+members = [".", "plughost"]
+
 [lib]
 name = "formcut_native"
 crate-type = ["cdylib"]

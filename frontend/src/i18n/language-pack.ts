@@ -1737,7 +1737,13 @@ Rule colour|Couleur du filet|Colore della linea|罫線の色|구분선 색상|Co
 Outline colour|Couleur du contour|Colore del contorno|アウトラインの色|윤곽선 색상|Cor do contorno|Цвет обводки|Kontur rengi|轮廓颜色|輪廓顏色
 Point across|Point horizontal|Punto orizzontale|点の横位置|점 가로 위치|Ponto horizontal|Точка по горизонтали|Nokta yatay|点水平位置|點水平位置
 Label|Libellé|Etichetta|ラベル|레이블|Rótulo|Надпись|Etiket|标签|標籤
-Badge colour|Couleur du badge|Colore del badge|バッジの色|배지 색상|Cor do selo|Цвет значка|Rozet rengi|徽章颜色|徽章顏色`;
+Badge colour|Couleur du badge|Colore del badge|バッジの色|배지 색상|Cor do selo|Цвет значка|Rozet rengi|徽章颜色|徽章顏色
+Plugins|Plug-ins|Plugin|プラグイン|플러그인|Plug-ins|Плагины|Eklentiler|插件|外掛程式
+Open plugin window|Ouvrir la fenêtre du plug-in|Apri la finestra del plugin|プラグインウィンドウを開く|플러그인 창 열기|Abrir janela do plug-in|Открыть окно плагина|Eklenti penceresini aç|打开插件窗口|開啟外掛程式視窗
+Close plugin window|Fermer la fenêtre du plug-in|Chiudi la finestra del plugin|プラグインウィンドウを閉じる|플러그인 창 닫기|Fechar janela do plug-in|Закрыть окно плагина|Eklenti penceresini kapat|关闭插件窗口|關閉外掛程式視窗
+Not installed on this computer, so it plays dry|Non installé sur cet ordinateur, le son passe sans traitement|Non installato su questo computer, quindi il suono passa senza effetto|このコンピューターにないため、未処理で再生します|이 컴퓨터에 설치되어 있지 않아 원음으로 재생됩니다|Não instalado neste computador, por isso toca sem efeito|Не установлен на этом компьютере, звук идёт без обработки|Bu bilgisayarda yüklü değil, bu yüzden işlenmeden çalar|此电脑未安装，因此播放原声|此電腦未安裝，因此播放原聲
+Plays dry|Passe sans traitement|Suona senza effetto|未処理で再生|원음으로 재생|Toca sem efeito|Звучит без обработки|İşlenmeden çalar|播放原声|播放原聲
+The plugin window closed unexpectedly|La fenêtre du plug-in s'est fermée de façon inattendue|La finestra del plugin si è chiusa inaspettatamente|プラグインウィンドウが予期せず閉じました|플러그인 창이 예기치 않게 닫혔습니다|A janela do plug-in fechou inesperadamente|Окно плагина неожиданно закрылось|Eklenti penceresi beklenmedik şekilde kapandı|插件窗口意外关闭|外掛程式視窗意外關閉`;
 export const PHRASES: Record<string, Record<string, string>> = Object.fromEntries(codes.map(c => [c, {}]));
 for (const row of rows.split("\n")) {
   const [source, ...values] = row.split("|");

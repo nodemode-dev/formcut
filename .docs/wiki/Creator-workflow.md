@@ -125,6 +125,17 @@ settings; Add puts in a text, a rectangle, an ellipse or an image layer, the
 eye beside a setting shows it in Edit, and Save as template keeps the graphic,
 with the settings you chose to show, among the templates in Browse.
 
+Audio plugins (2.31.0). The CLAP and VST3 effects installed on the computer
+(in the system's standard plugin folders) are listed under Plugins at the end
+of a mixer strip's insert list and of the Creator panel's processor list. Once
+added, a plugin's row shows its parameters as sliders and Open plugin window,
+which opens the plugin's own window; what you set there is saved with the
+project, and Close plugin window, or closing the window, ends it. Plugins run
+in a program of their own beside formcut: a plugin that crashes takes nothing
+else with it, and its sound plays dry until it works again. A project opened
+on a computer without one of its plugins keeps the plugin and its settings and
+says on its row that it plays dry there.
+
 Project files and linked media. File > Save as project file writes the project to a `.fmc` file wherever you
 choose (for instance `~/Documents/Client/Launch.fmc`); from then on every save, the autosave included, writes that file
 too. File > Open project file reads one back. Import, on the computer formcut runs on, opens the system's own dialog

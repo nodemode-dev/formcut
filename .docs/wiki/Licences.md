@@ -186,6 +186,7 @@ All UI icons are hand-authored inline currentColor SVG in this repo, except the 
 | OpenCV 4.12.0.88 headless | Apache-2.0; upstream wheel codec libraries have additional licenses | Source-build core/imgproc/imgcodecs/features2d/python3 with FFmpeg, GStreamer and GUI backends disabled before freezing |
 | wgpu-py 0.31.1 / wgpu-native | BSD-2-Clause / MIT OR Apache-2.0 | GPU composition and custom shaders; preserve package notices |
 | ONNX Runtime 1.23.2 | MIT | Local segmentation inference; preserve package notices |
+| formcut-plughost crates: clap-sys 0.6, vst3 0.3, libloading 0.9, winit 0.30, serde_json, base64 | clap-sys MIT OR Apache-2.0; vst3 MIT OR Apache-2.0 (bindings generated from the VST3 SDK, MIT since 3.8); libloading ISC; winit and its platform tree Apache-2.0, MIT or permissive | The plugin host (2.31.0), compiled into its own executable inside the frozen engine; every crate is listed with its text in THIRD-PARTY-NOTICES.txt. The CLAP and VST3 plugins it loads are the user's own installs and never ship |
 | pi-heif 1.x | BSD-3-Clause package; wheel bundles libheif and libde265, both LGPL-3.0, as dynamically linked libraries, decoders only, no encoder | HEIC and HEIF decoding for import (X6); LGPL separability holds because the .so files are replaceable, the same ground the bundled ffmpeg stands on; the full pillow-heif is excluded because its wheels carry encoders |
 | grpcio | Apache-2.0 | Optional headless transport |
 | U2Net / U2NetP weights | Apache-2.0 upstream project | Explicit download into user data; never bundled |

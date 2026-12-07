@@ -1,0 +1,186 @@
+//! formcut-plughost: CLAP and VST3 effects, run in a process of their own beside the engine, so a plugin that
+//! crashes or hangs takes down this process and nothing else.
+//!
+//!   formcut-plughost --scan PATH   describe the plugins in one .clap or .vst3 as JSON and exit
+//!   formcut-plughost               serve the engine's requests on standard input and output (proto.rs)
+//!   formcut-plughost --editor      the same, with plugin editors opened in windows of their own (editor.rs)
+
+mod clap;
+mod editor;
+mod plugin;
+mod proto;
+mod runloop;
+mod vst3;
+
+use std::collections::HashMap;
+use std::io::{self, BufReader, BufWriter};
+use std::path::Path;
+
+use base64::engine::general_purpose::STANDARD;
+use base64::Engine;
+use serde_json::{json, Value};
+
+use crate::plugin::Plugin;
+use crate::proto::Message;
+use crate::runloop::RunLoop;
+
+pub const VERSION: &str = env!("CARGO_PKG_VERSION");
+
+pub struct Slot {
+    pub plugin: Box<dyn Plugin>,
+    pub block: usize,
+}
+
+#[derive(Default)]
+pub struct Slots {
+    pub slots: HashMap<String, Slot>,
+    pub runloop: RunLoop,
+}
+
+fn fail(message: impl Into<String>) -> (Value, Vec<u8>) {
+    (json!({"ok": false, "error": message.into()}), Vec::new())
+}
+
+fn values(given: &Value) -> Vec<(u32, f64)> {
+    given
+        .as_object()
+        .map(|map| map.iter().filter_map(|(id, value)| Some((id.parse::<u32>().ok()?, value.as_f64()?))).collect())
+        .unwrap_or_default()
+}
+
+fn load(slots: &mut Slots, header: &Value) -> Result<Value, String> {
+    let slot = header["slot"].as_str().ok_or("load needs a slot")?.to_string();
+    let path = Path::new(header["path"].as_str().ok_or("load needs a path")?);
+    let uid = header["uid"].as_str().ok_or("load needs the plugin's uid")?;
+    let rate = header["rate"].as_f64().unwrap_or(48000.0);
+    let block = header["block"].as_u64().unwrap_or(4096).clamp(32, 65536) as u32;
+    let mut plugin: Box<dyn Plugin> = match header["format"].as_str() {
+        Some("clap") => Box::new(clap::ClapPlugin::load(path, uid, rate, block, slots.runloop.clone())?),
+        Some("vst3") => Box::new(vst3::Vst3Plugin::load(path, uid, rate, block, slots.runloop.clone())?),
+        other => return Err(format!("no host for the format {other:?}")),
+    };
+    let mut restored = true;
+    if let Some(state) = header["state"].as_str().filter(|s| !s.is_empty()) {
+        let bytes = STANDARD.decode(state).map_err(|e| e.to_string())?;
+        restored = plugin.load_state(&bytes);
+    }
+    let given = values(&header["params"]);
+    if !given.is_empty() {
+        plugin.set_params(&given);
+    }
+    let params: Vec<Value> = plugin.params().iter().map(|p| p.json()).collect();
+    let reply = json!({"ok": true, "name": plugin.name(), "params": params, "latency": plugin.latency(), "restored": restored});
+    slots.slots.insert(slot, Slot { plugin, block: block as usize });
+    Ok(reply)
+}
+
+/// One request that does not need a window, from either mode.
+pub fn handle(slots: &mut Slots, message: &Message) -> (Value, Vec<u8>) {
+    let header = &message.header;
+    let op = header["op"].as_str().unwrap_or("");
+    if op == "hello" {
+        return (json!({"ok": true, "version": VERSION, "formats": ["clap", "vst3"]}), Vec::new());
+    }
+    if op == "load" {
+        return match load(slots, header) {
+            Ok(reply) => (reply, Vec::new()),
+            Err(error) => fail(error),
+        };
+    }
+    let name = header["slot"].as_str().unwrap_or("");
+    if op == "unload" {
+        slots.slots.remove(name);
+        return (json!({"ok": true}), Vec::new());
+    }
+    let Some(slot) = slots.slots.get_mut(name) else { return fail(format!("no plugin in slot {name}")) };
+    match op {
+        "process" => {
+            let samples = proto::floats(&message.payload);
+            let frames = samples.len() / 2;
+            let mut out = vec![0f32; frames * 2];
+            let mut at = 0;
+            while at < frames {
+                let count = (frames - at).min(slot.block);
+                let input = [
+                    (0..count).map(|i| samples[(at + i) * 2]).collect::<Vec<f32>>(),
+                    (0..count).map(|i| samples[(at + i) * 2 + 1]).collect::<Vec<f32>>(),
+                ];
+                let mut output = [vec![0f32; count], vec![0f32; count]];
+                slot.plugin.process(&input, &mut output, count);
+                for i in 0..count {
+                    out[(at + i) * 2] = output[0][i];
+                    out[(at + i) * 2 + 1] = output[1][i];
+                }
+                at += count;
+            }
+            (json!({"ok": true, "frames": frames}), proto::bytes(&out))
+        }
+        "set" => {
+            slot.plugin.set_params(&values(&header["params"]));
+            (json!({"ok": true}), Vec::new())
+        }
+        "params" => {
+            let params: Vec<Value> = slot.plugin.params().iter().map(|p| p.json()).collect();
+            (json!({"ok": true, "params": params}), Vec::new())
+        }
+        "state" => match slot.plugin.save_state() {
+            Some(state) => (json!({"ok": true, "state": STANDARD.encode(state)}), Vec::new()),
+            None => (json!({"ok": true, "state": ""}), Vec::new()),
+        },
+        _ => fail(format!("unknown request {op}")),
+    }
+}
+
+fn scan(path: &str) -> i32 {
+    let path = Path::new(path);
+    let found = match path.extension().and_then(|e| e.to_str()).map(|e| e.to_ascii_lowercase()).as_deref() {
+        Some("clap") => clap::describe(path),
+        Some("vst3") => vst3::describe(path),
+        _ => Err("not a .clap or .vst3".to_string()),
+    };
+    match found {
+        Ok(plugins) => {
+            println!("{}", json!({"plugins": plugins}));
+            0
+        }
+        Err(error) => {
+            println!("{}", json!({"plugins": [], "error": error}));
+            1
+        }
+    }
+}
+
+fn serve() {
+    let mut input = BufReader::new(io::stdin().lock());
+    let mut output = BufWriter::new(io::stdout().lock());
+    let mut slots = Slots::default();
+    while let Ok(message) = proto::read(&mut input) {
+        if message.header["op"] == "quit" {
+            break;
+        }
+        let (header, payload) = handle(&mut slots, &message);
+        if proto::write(&mut output, &header, &payload).is_err() {
+            break;
+        }
+    }
+}
+
+fn main() {
+    let args: Vec<String> = std::env::args().collect();
+    let code = match args.get(1).map(String::as_str) {
+        Some("--version") => {
+            println!("formcut-plughost {VERSION}");
+            0
+        }
+        Some("--scan") => match args.get(2) {
+            Some(path) => scan(path),
+            None => 2,
+        },
+        Some("--editor") => editor::run(),
+        _ => {
+            serve();
+            0
+        }
+    };
+    std::process::exit(code);
+}

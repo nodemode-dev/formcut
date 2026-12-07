@@ -1700,5 +1700,11 @@
   "gfx.p.pin": "Folgt",
   "gfx.p.mediaId": "Bild",
   "gfx.p.fit": "Einpassung",
-  "gfx.expose": "In Essential Graphics zeigen"
+  "gfx.expose": "In Essential Graphics zeigen",
+  "plug.group": "Plug-ins",
+  "plug.open": "Plug-in-Fenster öffnen",
+  "plug.close": "Plug-in-Fenster schließen",
+  "plug.missing": "Auf diesem Computer nicht installiert, daher klingt es unbearbeitet",
+  "plug.offline": "Klingt unbearbeitet",
+  "plug.crashed": "Das Plug-in-Fenster wurde unerwartet geschlossen"
 }

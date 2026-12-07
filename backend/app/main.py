@@ -39,7 +39,7 @@ mimetypes.add_type("text/css", ".css")
 
 prefer_bundled()
 
-APP_VERSION = "2.30.0"
+APP_VERSION = "2.31.0"
 
 app = FastAPI(title="formcut engine", version=APP_VERSION)
 
@@ -127,6 +127,7 @@ from .linking import router as linking_router
 from .loras import router as loras_router
 from .media_check import router as media_check_router
 from .planar_api import router as planar_router
+from .plugin_host import router as plugins_router
 from .project_files import router as project_files_router
 from .project_packages import router as project_packages_router
 from .subtitles import router as subtitles_router
@@ -140,6 +141,7 @@ app.include_router(agent_access_router)
 app.include_router(codecs_router)
 app.include_router(project_packages_router)
 app.include_router(graphics_router)
+app.include_router(plugins_router)
 app.include_router(subtitles_router)
 app.include_router(terminal_router)
 app.include_router(dock_tabs_router)

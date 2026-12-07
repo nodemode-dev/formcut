@@ -1229,6 +1229,8 @@ def dispatch(method: str, params: dict):
                 "capabilities",
                 "catalogue",
                 "graphics.templates",
+                "plugins.list",
+                "plugins.describe",
                 "session.hello",
                 "media.list",
                 "media.import",
@@ -1352,6 +1354,20 @@ def dispatch(method: str, params: dict):
         from .graphics import templates
 
         return templates()
+    if method == "plugins.list":
+        from . import plugin_host
+
+        if params.get("rescan") or not plugin_host.CACHE.exists():
+            return plugin_host.scan(force=bool(params.get("rescan")))
+        return plugin_host.listing()
+    if method == "plugins.describe":
+        from . import plugin_host
+
+        try:
+            plugin_host.check_entry(params)
+            return plugin_host.describe(params)
+        except plugin_host.PluginOffline as error:
+            raise ValueError(str(error)) from error
     if method == "project.list":
         return store.list_projects()
     if method == "project.create":
