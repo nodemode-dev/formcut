@@ -2,6 +2,13 @@
 
 Reasoning behind engine changes, newest first.
 
+## 2.28.0 · track strips, buses, a master, sends, and a meter job (`app/audio_render.py` `apply_effects`, `uses_mixer`, `_strip`, `mix_graph`, `mix_audio`; `app/render_document.py` `check_mixer`; `app/render_api.py` `mix_meters`, `POST /meter`; `app/automation.py` `mixer.set`, `bus.add`, `bus.remove`, `project.meter`; `app/agent_mcp.py` `formcut_mixer`, `formcut_meter`)
+
+- **Old projects unchanged.** `mix_audio` keeps the flat sum unless `uses_mixer` finds a setting or meters are asked for; the routed path sums per track, so with nothing set it equals the flat sum, and the flat path is kept so existing output is bit-identical.
+- **Order.** Track: inserts, fader, balance; post-fader sends to buses; output to a bus or the master. Bus: inserts, fader, balance, muted is silence. Master: the same strip. The inserts run through `apply_effects`, the chain clip effects already used, so a strip effect sounds as it does on a clip.
+- **Meter is the export.** `mix_meters` runs the same `mix_graph` and measures the master with `measure_loudness` on the mix written to a temporary wav; checked against the exported file's own measure, -22.0 LUFS both.
+- **MCP.** `formcut_mixer` (read-only) and `formcut_meter`, 40 tools (21 read-only).
+
 ## 2.27.0 · three-point edits for agents (`app/automation.py` `_tail`, `_carve`, `_place`, `edit.insert`, `edit.overwrite`; `app/agent_mcp.py` `formcut_place`)
 
 - **Why.** Insert and overwrite lived only in the window's engine, so an agent could not make the most common editor move. `_place` mirrors `engine/project.ts`: overwrite carves the range from the target track (a clip crossing an edge is cut, a clip inside is removed, one starting inside keeps its id as the tail does in the window), insert cuts every unlocked track at the edit point and moves the rest later.
