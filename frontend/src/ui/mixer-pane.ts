@@ -6,6 +6,7 @@ import { decibels } from "../engine/mixer";
 import { trackLabels } from "../engine/tracks";
 import { t } from "../i18n";
 import { text as phrase } from "../i18n/text";
+import { effectParameters, type ParamDeclaration } from "./effect-parameters";
 import { icon } from "./icons";
 
 const FLOOR = -60;
@@ -47,12 +48,25 @@ export function buildMixerPane(engine: ProjectEngine): HTMLElement {
       <button type="button" class="chip" data-ref="measure">${t("mix.measure")}</button>
       <button type="button" class="chip" data-ref="add-bus">${icon("plus")}${t("mix.addBus")}</button>
     </div>
+    <div class="mixer-editor" data-ref="editor" hidden>
+      <div class="mixer-editor-head">
+        <span class="mixer-editor-name" data-ref="editor-name"></span>
+        <button type="button" class="chip" data-ref="editor-remove">${t("mix.removeInsert")}</button>
+        <button type="button" class="iconbtn" data-ref="editor-close" title="${t("btn.close")}" aria-label="${t("btn.close")}">${icon("close")}</button>
+      </div>
+      <div class="mixer-editor-params" data-ref="editor-params"></div>
+    </div>
     <div class="mixer-strips" data-ref="strips"></div>`;
   const stripsEl = el.querySelector<HTMLElement>('[data-ref="strips"]')!;
   const loudness = el.querySelector<HTMLElement>('[data-ref="loudness"]')!;
   const measure = el.querySelector<HTMLButtonElement>('[data-ref="measure"]')!;
   const strips = new Map<string, StripNodes>();
-  let effects: Array<{ id: string; name: string }> = [];
+  let effects: Array<{ id: string; name: string; declarations?: ParamDeclaration[] }> = [];
+  const editor = el.querySelector<HTMLElement>('[data-ref="editor"]')!;
+  const editorName = el.querySelector<HTMLElement>('[data-ref="editor-name"]')!;
+  const editorParams = el.querySelector<HTMLElement>('[data-ref="editor-params"]')!;
+  let editing: { key: string; kind: Kind; ref: string; index: number } | null = null;
+  let editTimer = 0;
   let peaks: Record<string, number | null> = {};
 
   const timeline = (): Timeline => engine.snapshot.timelines[engine.snapshot.activeTimeline];
@@ -130,10 +144,10 @@ export function buildMixerPane(engine: ProjectEngine): HTMLElement {
     nodes.inserts.addEventListener("click", (event) => {
       const chip = (event.target as HTMLElement).closest<HTMLElement>("[data-insert]");
       if (!chip) return;
-      const at = Number(chip.dataset.insert);
-      const current = [...(stripOf(kind, ref)?.inserts ?? [])];
-      current.splice(at, 1);
-      set(kind, ref, { inserts: current.length ? current : null });
+      // 2.29.0: a click opens the insert's settings above the strips; a second click closes them
+      const index = Number(chip.dataset.insert);
+      editing = editing?.key === key && editing.index === index ? null : { key, kind, ref, index };
+      paintEditor();
     });
     nodes.sends?.addEventListener("change", (event) => {
       const input = (event.target as HTMLElement).closest<HTMLInputElement>("input[data-bus]");
@@ -162,11 +176,44 @@ export function buildMixerPane(engine: ProjectEngine): HTMLElement {
       chip.type = "button";
       chip.className = "mixer-insert";
       chip.dataset.insert = String(index);
-      chip.title = t("mix.removeInsert");
+      chip.title = t("fx.parameters");
       chip.textContent = effects.find((effect) => effect.id === entry.id)?.name ?? entry.id;
       return chip;
     }));
   };
+
+  const paintEditor = () => {
+    const inserts = editing ? (stripOf(editing.kind, editing.ref)?.inserts ?? []) : [];
+    const entry = editing ? inserts[editing.index] : undefined;
+    if (!entry) editing = null;
+    if (editor.hidden !== !entry) editor.hidden = !entry;
+    if (!entry || !editing) return;
+    const label = effects.find((effect) => effect.id === entry.id)?.name ?? entry.id;
+    if (editorName.textContent !== label) editorName.textContent = label;
+    const { kind, ref, index } = editing;
+    if (editorParams.dataset.for !== `${editing.key}:${index}:${entry.id}`) {
+      editorParams.dataset.for = `${editing.key}:${index}:${entry.id}`;
+      editorParams.replaceChildren();
+    }
+    effectParameters(editorParams, entry, effects.find((effect) => effect.id === entry.id)?.declarations ?? [], (name, value) => {
+      window.clearTimeout(editTimer);
+      editTimer = window.setTimeout(() => {
+        const next = structuredClone(stripOf(kind, ref)?.inserts ?? []);
+        if (!next[index]) return;
+        next[index].params = { ...next[index].params, [name]: value };
+        set(kind, ref, { inserts: next });
+      }, 250);
+    });
+  };
+  el.querySelector('[data-ref="editor-close"]')!.addEventListener("click", () => { editing = null; paintEditor(); });
+  el.querySelector('[data-ref="editor-remove"]')!.addEventListener("click", () => {
+    if (!editing) return;
+    const current = [...(stripOf(editing.kind, editing.ref)?.inserts ?? [])];
+    current.splice(editing.index, 1);
+    const { kind, ref } = editing;
+    editing = null;
+    set(kind, ref, { inserts: current.length ? current : null });
+  });
 
   const paintStrip = (nodes: StripNodes, kind: Kind, strip: Strip, label: string, peakKey: string) => {
     if (nodes.name.textContent !== label) { nodes.name.textContent = label; nodes.name.title = label; }
@@ -257,6 +304,7 @@ export function buildMixerPane(engine: ProjectEngine): HTMLElement {
         paintStrip(nodes, kind, bus, bus.name, `bus:${bus.id}`);
       } else paintStrip(nodes, kind, line.master ?? {}, t("mix.master"), "master");
     });
+    paintEditor();
   };
 
   el.querySelector('[data-ref="add-bus"]')!.addEventListener("click", () => {
@@ -299,8 +347,8 @@ export function buildMixerPane(engine: ProjectEngine): HTMLElement {
     if (changed === "transport" && !frame) frame = requestAnimationFrame(meter);
   });
   new MutationObserver(() => { if (!el.hidden && !frame) frame = requestAnimationFrame(meter); }).observe(el, { attributes: true, attributeFilter: ["hidden"] });
-  void api<{ audio?: Array<{ id: string; name: string }> }>("/api/catalogue").then((result) => {
-    effects = (result.audio ?? []).map((entry) => ({ id: entry.id, name: phrase(entry.name) }));
+  void api<{ audio?: Array<{ id: string; name: string; declarations?: ParamDeclaration[] }> }>("/api/catalogue").then((result) => {
+    effects = (result.audio ?? []).map((entry) => ({ id: entry.id, name: phrase(entry.name), declarations: entry.declarations }));
     paint();
   }).catch(() => undefined);
   paint();
