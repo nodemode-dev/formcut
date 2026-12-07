@@ -41,6 +41,94 @@ def _partner(timeline: dict, clip: dict) -> tuple[dict, dict] | None:
 TIMELINE_LIMIT = 13
 
 
+def _tail(clip: dict, offset: float) -> dict:
+    """The part of a clip from `offset` (clip seconds) on, as clip.split makes it, with a new id."""
+    tail = copy.deepcopy(clip)
+    tail.update(
+        id=uuid.uuid4().hex, start=clip["start"] + offset, duration=clip["duration"] - offset, sourceIn=source_time(clip, offset), fadeIn=0
+    )
+    tail.pop("transitionIn", None)
+    if clip.get("speedCurve"):
+        tail["speedCurve"] = [{"t": 0, "speed": speed_at(clip, offset)}] + [
+            {"t": p["t"] - offset, "speed": p["speed"]} for p in clip["speedCurve"] if p["t"] > offset
+        ]
+    tail["keyframes"] = [{**k, "t": k["t"] - offset} for k in clip.get("keyframes", [])]
+    return tail
+
+
+def _carve(track: dict, start: float, end: float) -> None:
+    """Empties [start, end) on one track, cutting the clips that cross either edge, as the window's overwrite does."""
+    kept = []
+    for clip in track["clips"]:
+        clip_end = clip["start"] + clip["duration"]
+        if clip_end <= start + 1e-6 or clip["start"] >= end - 1e-6:
+            kept.append(clip)
+        elif clip["start"] >= start - 1e-6 and clip_end <= end + 1e-6:
+            continue
+        elif clip["start"] < start - 1e-6:
+            if clip_end > end + 1e-6:
+                kept.append(_tail(clip, end - clip["start"]))
+            clip["duration"] = start - clip["start"]
+            kept.append(clip)
+        else:
+            tail = _tail(clip, end - clip["start"])
+            tail["id"] = clip["id"]
+            kept.append(tail)
+    track["clips"] = sorted(kept, key=lambda c: c["start"])
+
+
+def _place(project: dict, timeline: dict, command: dict) -> dict:
+    """edit.insert and edit.overwrite: a clip at its start on one track, and optionally its sound on another."""
+    tracks = timeline["tracks"]
+    clip = copy.deepcopy(command["clip"])
+    clip.setdefault("id", uuid.uuid4().hex)
+    index = int(command.get("track", 0))
+    if not 0 <= index < len(tracks) or tracks[index].get("locked"):
+        raise ValueError("The target track is missing or locked")
+    if float(clip.get("duration", 0)) <= 0.01:
+        raise ValueError("The source range is empty")
+    if not fits_track(clip, tracks[index]):
+        raise ValueError("Audio goes on an audio track and pictures on a video track")
+    places = [(tracks[index], clip)]
+    patch = command.get("sound")
+    if isinstance(patch, dict):
+        sound_index = int(patch.get("track", -1))
+        if not 0 <= sound_index < len(tracks) or sound_index == index or tracks[sound_index].get("locked"):
+            raise ValueError("The sound's track is missing, locked or the picture's own")
+        sound = copy.deepcopy(patch.get("clip") or {**clip, "kind": "audio", "filmstrip": False})
+        sound.update(id=uuid.uuid4().hex, detachedFrom=clip["id"], start=clip["start"], duration=clip["duration"])
+        if not fits_track(sound, tracks[sound_index]):
+            raise ValueError("Audio goes on an audio track and pictures on a video track")
+        clip["muted"] = True
+        places.append((tracks[sound_index], sound))
+    at, length = float(clip["start"]), float(clip["duration"])
+    if command["op"] == "edit.overwrite":
+        for track, _placed in places:
+            _carve(track, at, at + length)
+    else:
+        for track in tracks:
+            if track.get("locked"):
+                continue
+            moved = []
+            for each in track["clips"]:
+                each_end = each["start"] + each["duration"]
+                if each_end <= at + 1e-6:
+                    moved.append(each)
+                elif each["start"] >= at - 1e-6:
+                    each["start"] = round((each["start"] + length) * 1000) / 1000
+                    moved.append(each)
+                else:
+                    tail = _tail(each, at - each["start"])
+                    tail["start"] = round((at + length) * 1000) / 1000
+                    each["duration"] = at - each["start"]
+                    moved.extend([each, tail])
+            track["clips"] = moved
+    for track, placed in places:
+        track["clips"].append(placed)
+        track["clips"].sort(key=lambda c: c["start"])
+    return {"clipId": clip["id"], "soundId": places[1][1]["id"] if len(places) > 1 else None}
+
+
 def _nest(project: dict, timeline: dict, clip_ids: list, name, follow: bool) -> dict:
     """The clips become a new sequence, kept at their places relative to each other, and one clip plays it where they were."""
     if len(project["timelines"]) >= TIMELINE_LIMIT:
@@ -633,6 +721,8 @@ def apply_edit(project: dict, command: dict):
                 "tracks": [{"id": uuid.uuid4().hex, "name": "Video", "clips": []}],
             }
         )
+    elif operation in ("edit.insert", "edit.overwrite"):
+        return _place(project, timeline, command)
     elif operation == "timeline.nest":
         return _nest(project, timeline, list(command.get("clipIds") or []), command.get("name"), bool(command.get("follow")))
     elif operation == "timeline.duplicate":
@@ -1133,6 +1223,8 @@ def dispatch(method: str, params: dict):
                 "timeline.nest",
                 "timeline.duplicate",
                 "timeline.update",
+                "edit.insert",
+                "edit.overwrite",
                 "project.settings",
                 "project.background",
                 "marker.add",

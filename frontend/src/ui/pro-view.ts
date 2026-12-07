@@ -4,6 +4,7 @@ import { fileUrl } from "../engine/media";
 import type { Clip } from "../engine/types";
 import { t } from "../i18n";
 import { LAYOUTS, chooseLayout, currentLayout, keyLabel } from "./keymap";
+import { trackKind, trackLabels } from "../engine/tracks";
 
 // The library panel's Pro tab (FilmCraft's Premiere workflow, which formcut lacked): a source monitor where a media
 // item is played, marked In and Out (buttons, or I and O while the tab is open), and sent to the timeline at the
@@ -41,6 +42,7 @@ export function buildProView(engine: ProjectEngine, bin: MediaBin) {
       <button type="button" class="chip" data-act="play">${t("pro.play")}</button>
     </div>
     <div class="prop-row"><span>${t("pro.target")}</span><select class="mini-select" data-pro="track" aria-label="${t("pro.target")}"></select><span class="prop-aux"></span></div>
+    <div class="prop-row" data-feature="tl.av"><span>${t("pro.soundto")}</span><select class="mini-select" data-pro="soundtrack" aria-label="${t("pro.soundto")}"></select><span class="prop-aux"></span></div>
     <div class="pro-buttons">
       <button type="button" class="chip" data-act="insert">${t("pro.insert")}</button>
       <button type="button" class="chip" data-act="overwrite">${t("pro.overwrite")}</button>
@@ -90,6 +92,7 @@ export function buildProView(engine: ProjectEngine, bin: MediaBin) {
   const marks = el.querySelector<HTMLElement>('[data-pro="marks"]')!;
   const range = el.querySelector<HTMLElement>('[data-pro="range"]')!;
   const trackPick = el.querySelector<HTMLSelectElement>('[data-pro="track"]')!;
+  const soundPick = el.querySelector<HTMLSelectElement>('[data-pro="soundtrack"]')!;
 
   const frame = el.querySelector<HTMLImageElement>('[data-pro="frame"]')!;
   let source: MediaItem | null = null;
@@ -155,6 +158,16 @@ export function buildProView(engine: ProjectEngine, bin: MediaBin) {
       edlTrack.innerHTML = html;
       if (keptEdl && Number(keptEdl) < tracks.length) edlTrack.value = keptEdl;
     }
+    const labels = trackLabels(tracks);
+    const sounds = `<option value="">${t("pro.withpicture")}</option>` + tracks
+      .map((track, index) => trackKind(track) === "audio" ? `<option value="${index}">${labels[index]} · ${(track.name || String(index + 1)).replace(/</g, "&lt;")}</option>` : "")
+      .join("");
+    if (soundPick.dataset.html !== sounds) {
+      const kept = soundPick.value;
+      soundPick.innerHTML = sounds;
+      soundPick.dataset.html = sounds;
+      if (kept && tracks[Number(kept)] && trackKind(tracks[Number(kept)]) === "audio") soundPick.value = kept;
+    }
   }
 
   function choose(id: string) {
@@ -191,7 +204,14 @@ export function buildProView(engine: ProjectEngine, bin: MediaBin) {
       sourceIn: Math.round(markIn * 1000) / 1000,
       filmstrip: source.kind === "video",
     } as unknown as Clip;
-    engine.dispatch(kind, { trackIndex: Number(trackPick.value), clip });
+    const soundTrack = source.kind === "video" && !soundPick.closest<HTMLElement>("[data-feature]")?.hidden && soundPick.value !== "" ? Number(soundPick.value) : -1;
+    if (soundTrack < 0) {
+      engine.dispatch(kind, { trackIndex: Number(trackPick.value), clip });
+      return;
+    }
+    const sound = { ...clip, id: crypto.randomUUID(), kind: "audio", label: source.name, detachedFrom: clip.id, filmstrip: false } as unknown as Clip;
+    clip.muted = true;
+    engine.dispatch(kind, { trackIndex: Number(trackPick.value), clip, sound: { trackIndex: soundTrack, clip: sound } });
   }
 
   const formatPick = el.querySelector<HTMLSelectElement>('[data-pro="format"]')!;
