@@ -75,6 +75,24 @@ timeline, copies the open sequence. Studio, Project, Timeline structure, Sequenc
 folder files the open sequence under a folder name, and the media pane lists the
 other sequences sorted by folder, ready to drop in as nested clips.
 
+Panels and workspaces (2.27.0). The Panels menu lists Media, Inspector,
+Timeline and a new Scopes panel (waveform, parade, vectorscope or histogram of
+the preview, drawn on its own so it can stay open while the inspector shows
+something else). Any panel can go left, right, bottom or floating. A floating
+panel has a bar with its name and Dock: drag the bar to move it, the corner grip
+to size it, and drop it near the left, right or bottom edge (the edge lights up
+first) to dock it there. Workspaces, in the same menu, switch the whole layout:
+Editing (the default), Color (scopes on the left, no media, the inspector's
+Color group), Audio (a tall timeline, the Audio group), Graphics (the Text tab,
+a short timeline) and Effects (the Effects tab and group). Save keeps the
+current layout under a name, double-click one of your own to rename it, and the
+cross deletes it. Each interface mode keeps its own.
+
+Sound to (Advanced mode, the Pro tab, 2.27.0). Beside Target track, Sound to
+sends a video's sound to an audio track as a linked clip for Insert and
+Overwrite, with the picture silent on its own track; With the picture keeps the
+sound inside the clip as before.
+
 Project files and linked media. File > Save as project file writes the project to a `.fmc` file wherever you
 choose (for instance `~/Documents/Client/Launch.fmc`); from then on every save, the autosave included, writes that file
 too. File > Open project file reads one back. Import, on the computer formcut runs on, opens the system's own dialog

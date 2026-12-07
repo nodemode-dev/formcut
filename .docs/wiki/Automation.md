@@ -66,6 +66,9 @@ Tracks carry an optional `kind`, `video` or `audio`, and `solo`. `track.add` tak
 ### v2.26.0
 `project.edit` adds `timeline.nest` (`clipIds`, optional `name` and `follow`): the clips leave the open sequence for a new one, kept at their places relative to each other on copies of their tracks (name, kind, hidden, muted), and one clip of kind `timeline` plays it from where they began, on the highest of their tracks; it answers `clipId` and `timelineId`. `timeline.duplicate` (`index`, default the open one) copies a sequence beside it with new ids, its links kept inside the copy. `timeline.update` (`index`, `patch` of `name` up to 18 characters and `folder` up to 40, an empty folder removing it). A clip of kind `timeline` fits a track of either kind. A sequence may carry `folder`, which the validator holds to text of 40 characters at most.
 
+### v2.27.0
+`project.edit` adds the window's three-point edits: `edit.insert` and `edit.overwrite` (`track`, `clip` with `start`, `duration`, `mediaId`, `sourceIn`, and optionally `sound: {"track": n}`). Overwrite empties the range on the target track, cutting clips that cross its edges; insert cuts every unlocked track at `start` and moves what follows later by the clip's length. With `sound`, the picture lands muted on its track and its sound, a linked audio clip from the same media, on the named audio track (carved too, for an overwrite). Both answer `clipId` and `soundId`, and refuse a clip of the wrong kind for a track that has one.
+
 
 ### v0.57.0
 Title styles ride `clip.text` patches like any other style field, so the full property set is scriptable; `/api/presets/titles` lists the built-ins.
@@ -79,7 +82,7 @@ Title styles ride `clip.text` patches like any other style field, so the full pr
 
 ## MCP server
 
-The app carries an MCP server (`formcut-engine --mcp`, module `backend/app/agent_mcp.py`) with 37 tools over stdio,
+The app carries an MCP server (`formcut-engine --mcp`, module `backend/app/agent_mcp.py`) with 38 tools over stdio,
 each a thin, documented wrapper over the RPC above; the full listing is generated into
 `.claude/skills/formcut-mcp/sub-skills/mcp-workflows/references/tools.md`. By purpose:
 
@@ -87,7 +90,8 @@ each a thin, documented wrapper over the RPC above; the full listing is generate
   `formcut_create_project`, `formcut_get_project`, `formcut_edit`, `formcut_add_clip`, `formcut_set_frame`.
 - Tracks and sequences (2.26.0): `formcut_tracks` (each track's V or A tag, kind, mute, solo, lock and the linked
   pictures and sounds), `formcut_sequences` (each sequence's folder, counts, length and the sequences it plays) and
-  `formcut_nest` (RPC `timeline.nest`).
+  `formcut_nest` (RPC `timeline.nest`), `formcut_place` (2.27.0, RPC `edit.insert` and `edit.overwrite`: a source
+  range at a time, its sound on a separate audio track when asked).
 - Media: `formcut_import_media`, `formcut_list_media`, `formcut_media_proxy`, `formcut_find_scenes`,
   `formcut_transcribe` (sentences with their times; the small model by default), `formcut_speech_range` (RPC
   `speech.range`: `mediaId`, `start`, `end` in source seconds; answers `start`, `end` and `source`, the span someone
