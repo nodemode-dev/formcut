@@ -837,6 +837,17 @@ def apply_effects(image: np.ndarray, effects: list[dict], local: float) -> np.nd
                 else:
                     burn_in(result, str(entry.get("burn") or entry.get("text") or ""), settings, amount, entry["id"] == "timecode")
             continue
+        if str(entry["id"]).startswith("plugin:"):
+            # 2.32.0: an OFX image effect, drawn by the plugin host; one that cannot run leaves the picture as it was
+            if amount > 0:
+                from .plugin_host import PluginOffline, render_frame
+
+                try:
+                    changed = render_frame(result, entry, local)
+                except PluginOffline:
+                    continue
+                result = np.clip(changed * amount + result * (1 - amount), 0, 1).astype(np.float32)
+            continue
         if entry["id"] not in GRADES and entry["id"] not in VIDEO_EFFECTS:
             # A stack package is formcut's own steps: each runs as it would on
             # its own, blended by its strength times the clip's. A shader

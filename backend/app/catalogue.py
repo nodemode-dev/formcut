@@ -793,6 +793,28 @@ def package_entries(kind: str) -> list[dict]:
     ]
 
 
+def plugin_effects() -> list[dict]:
+    """2.32.0: the OFX image effects the last plugin scan found, in a Plugins group; each entry carries the plugin an
+    effect entry needs. The list is read from the scan's cache: the catalogue never loads a plugin."""
+    from .plugin_host import CACHE, listing
+
+    if not CACHE.exists():
+        return []
+    return [
+        {
+            "id": p["id"],
+            "name": p["name"],
+            "category": "Effects",
+            "group": "Plugins",
+            "parameters": {},
+            "declarations": [],
+            "plugin": {k: p[k] for k in ("format", "path", "uid", "name")},
+        }
+        for p in listing()["plugins"]
+        if p["kind"] == "video" and p["effect"]
+    ]
+
+
 @router.get("")
 def catalogue() -> dict:
     return {
@@ -818,7 +840,8 @@ def catalogue() -> dict:
             }
             for k in VIDEO_EFFECTS
         ]
-        + package_entries("video"),
+        + package_entries("video")
+        + plugin_effects(),
         "audio": [
             {
                 "id": k,

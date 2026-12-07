@@ -1322,7 +1322,10 @@ class FrameRenderer:
         out = []
         for entry in effects:
             copy = dict(entry)
-            if copy.get("params"):
+            if str(copy.get("id", "")).startswith("plugin:"):
+                # 2.32.0: an OFX effect is told the render scale and scales its own settings, as OFX asks of it
+                copy["scale"] = scale
+            elif copy.get("params"):
                 copy["params"] = scale_pixel_params(copy["params"], scale)
             out.append(copy)
         return out

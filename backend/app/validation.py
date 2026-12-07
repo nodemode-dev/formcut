@@ -166,10 +166,13 @@ def clip_values(clip):
         if len(entries) > 32:
             raise ValueError("Too many processors")
         for entry in entries:
-            if field == "audioEffects" and str(entry.get("id", "")).startswith("plugin:"):
-                from .plugin_host import check_entry
+            if str(entry.get("id", "")).startswith("plugin:"):
+                from .plugin_host import VIDEO_FORMATS, check_entry
 
                 check_entry(entry)
+                # 2.32.0: an OFX image effect goes on the picture, a CLAP, VST3 or LV2 one on the sound
+                if (entry["plugin"]["format"] in VIDEO_FORMATS) != (field == "effects"):
+                    raise ValueError("A picture plugin goes in a clip's effects, a sound plugin in its audioEffects")
                 number(entry.get("amount", 1), "processor amount", 0, 1)
                 continue
             if entry.get("id") not in allowed:

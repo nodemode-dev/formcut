@@ -134,9 +134,11 @@ def _check_strip(strip: dict, where: str) -> None:
             if not isinstance(amount, (int, float)) or not 0 <= amount <= 1:
                 raise ValueError(f"{where} insert amount is from 0 to 1")
             if entry["id"].startswith("plugin:"):
-                from .plugin_host import check_entry
+                from .plugin_host import VIDEO_FORMATS, check_entry
 
                 check_entry(entry)
+                if entry["plugin"]["format"] in VIDEO_FORMATS:
+                    raise ValueError(f"{where} insert {entry['id']} is a picture effect")
                 continue
             params = entry.get("params")
             if params is not None:
