@@ -47,6 +47,7 @@ The module list and the engine commands are generated from `frontend/src` by
 - `engine/live-mix.ts`
 - `engine/local-transport.ts`
 - `engine/media.ts`
+- `engine/mixer.ts`
 - `engine/motion.ts`
 - `engine/persistence.ts`
 - `engine/pin-edit.ts`
@@ -97,6 +98,7 @@ The module list and the engine commands are generated from `frontend/src` by
 - `ui/media-pane.ts`
 - `ui/menu-fit.ts`
 - `ui/missing-media.ts`
+- `ui/mixer-pane.ts`
 - `ui/mode-popout.ts`
 - `ui/panels.ts`
 - `ui/pin-corners.ts`
