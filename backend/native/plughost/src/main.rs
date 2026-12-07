@@ -1,10 +1,13 @@
-//! formcut-plughost: CLAP, VST3 and LV2 audio effects and OFX image effects, run in a process of their own beside
-//! the engine, so a plugin that crashes or hangs takes down this process and nothing else.
+//! formcut-plughost: CLAP, VST3, LV2 and (on macOS) AudioUnit audio effects and OFX image effects, run in a process of
+//! their own beside the engine, so a plugin that crashes or hangs takes down this process and nothing else.
 //!
 //!   formcut-plughost --scan PATH   describe the plugins in one .clap, .vst3, .lv2 or .ofx.bundle as JSON and exit
+//!   formcut-plughost --scan-au     describe the AudioUnit effects the system has registered, on macOS
 //!   formcut-plughost               serve the engine's requests on standard input and output (proto.rs)
 //!   formcut-plughost --editor      the same, with plugin editors opened in windows of their own (editor.rs)
 
+#[cfg(target_os = "macos")]
+mod au;
 mod clap;
 mod editor;
 mod lv2;
@@ -110,6 +113,10 @@ fn load(slots: &mut Slots, header: &Value) -> Result<Value, String> {
         Some("clap") => Box::new(clap::ClapPlugin::load(path, uid, rate, block, slots.runloop.clone())?),
         Some("vst3") => Box::new(vst3::Vst3Plugin::load(path, uid, rate, block, slots.runloop.clone())?),
         Some("lv2") => Box::new(lv2::Lv2Plugin::load(path, uid, rate, block)?),
+        #[cfg(target_os = "macos")]
+        Some("au") => Box::new(au::AuPlugin::load(uid, rate, block)?),
+        #[cfg(not(target_os = "macos"))]
+        Some("au") => return Err("AudioUnits run on macOS only".into()),
         other => return Err(format!("no host for the format {other:?}")),
     };
     let mut restored = true;
@@ -132,7 +139,7 @@ pub fn handle(slots: &mut Slots, message: &Message) -> (Value, Vec<u8>) {
     let header = &message.header;
     let op = header["op"].as_str().unwrap_or("");
     if op == "hello" {
-        return (json!({"ok": true, "version": VERSION, "formats": ["clap", "vst3", "lv2", "ofx"]}), Vec::new());
+        return (json!({"ok": true, "version": VERSION, "formats": ["clap", "vst3", "lv2", "ofx", "au"]}), Vec::new());
     }
     if op == "load" {
         return match load(slots, header) {
@@ -224,6 +231,16 @@ fn serve() {
     }
 }
 
+/// 2.33.0: the AudioUnit effects the system has registered; AudioUnits are components, not files to scan one by one.
+fn scan_au() -> i32 {
+    #[cfg(target_os = "macos")]
+    let plugins = au::describe();
+    #[cfg(not(target_os = "macos"))]
+    let plugins: Vec<Value> = Vec::new();
+    println!("{}", json!({"plugins": plugins}));
+    0
+}
+
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     let code = match args.get(1).map(String::as_str) {
@@ -235,6 +252,7 @@ fn main() {
             Some(path) => scan(path),
             None => 2,
         },
+        Some("--scan-au") => scan_au(),
         Some("--editor") => editor::run(),
         _ => {
             serve();
