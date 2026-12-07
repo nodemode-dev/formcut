@@ -7,7 +7,7 @@ export function trackKind(track: Track): TrackKind {
 }
 
 export function fitsTrack(clip: Pick<Clip, "kind">, track: Track): boolean {
-  if (!track.kind) return true;
+  if (!track.kind || clip.kind === "timeline") return true;
   return (clip.kind === "audio") === (track.kind === "audio");
 }
 

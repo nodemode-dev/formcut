@@ -163,6 +163,7 @@
     "tl.tabs": false,
     "tl.heights": true,
     "tl.av": false,
+    "tl.nest": false,
     "kf.toggle": false,
     "workarea": false,
     "set.project": true,

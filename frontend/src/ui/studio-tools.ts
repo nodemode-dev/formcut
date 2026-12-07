@@ -36,7 +36,7 @@ export function installStudioTools(engine: ProjectEngine, bin: MediaBin): void {
     <div class="set-body studio-content">
     <section data-view="project" class="set-view">
       <div class="panel-section"><div class="panel-section-head"><span>Project settings</span></div><div class="panel-rows"><label>Width <input data-width type="number" min="16" max="7680"></label><label>Height <input data-height type="number" min="16" max="7680"></label><label>Frame rate <input data-fps type="number" min="1" max="120" step="any"></label><div class="studio-actions"><button class="tool-chip is-primary" data-settings>Apply settings</button></div></div></div>
-      <div class="panel-section"><div class="panel-section-head"><span>Timeline structure</span><small>All settings and structure changes support Undo.</small></div><div class="panel-rows"><label>Name <input data-structure-name value="New track"></label><label>Active timeline <select data-timeline></select></label><div class="studio-actions"><button class="tool-chip" data-track-add>${icon("addTrack")}Add track</button><button class="tool-chip" data-timeline-add>${icon("plus")}Add timeline</button><button class="tool-chip" data-timeline-remove>${icon("trash")}Remove active timeline</button></div></div></div>
+      <div class="panel-section"><div class="panel-section-head"><span>Timeline structure</span><small>All settings and structure changes support Undo.</small></div><div class="panel-rows"><label>Name <input data-structure-name value="New track"></label><label>Active timeline <select data-timeline></select></label><label>Sequence folder <input data-timeline-folder maxlength="40"></label><div class="studio-actions"><button class="tool-chip" data-track-add>${icon("addTrack")}Add track</button><button class="tool-chip" data-timeline-add>${icon("plus")}Add timeline</button><button class="tool-chip" data-timeline-remove>${icon("trash")}Remove active timeline</button></div></div></div>
     </section>
     ${["image", "video", "audio"].map((kind) => `
     <section data-view="gen${kind}" class="set-view" hidden>
@@ -254,6 +254,8 @@ export function installStudioTools(engine: ProjectEngine, bin: MediaBin): void {
     for (const key of ["width", "height", "fps"] as const) if (document.activeElement !== q(key)) q(key).value = key === "fps" ? rateLabel(s.fps) : String(s[key]);
     reconcileOptions(q<HTMLSelectElement>("timeline"), s.timelines.map((t, i) => ({ id: String(i), name: t.name })));
     q<HTMLSelectElement>("timeline").value = String(s.activeTimeline);
+    const folder = s.timelines[s.activeTimeline].folder ?? "";
+    if (document.activeElement !== q("timeline-folder") && q("timeline-folder").value !== folder) q("timeline-folder").value = folder;
   };
   const templateRows = new Map<string, HTMLElement>();
   const refreshTemplates = async () => {
@@ -1331,7 +1333,8 @@ export function installStudioTools(engine: ProjectEngine, bin: MediaBin): void {
   q("settings").addEventListener("click", () => void run(() => { engine.dispatch("project.settings", { width: Number(q("width").value), height: Number(q("height").value), fps: Number(q("fps").value) }); say("Settings updated"); }));
   q("track-add").addEventListener("click", () => void run(() => { engine.dispatch("track.add", { name: q("structure-name").value }); say("Track added"); }));
   q("timeline-add").addEventListener("click", () => void run(() => { engine.dispatch("timeline.add", { name: q("structure-name").value }); structure(); }));
-  q("timeline").addEventListener("change", () => engine.dispatch("timeline.activate", Number(q<HTMLSelectElement>("timeline").value)));
+  q("timeline").addEventListener("change", () => { engine.dispatch("timeline.activate", Number(q<HTMLSelectElement>("timeline").value)); structure(); });
+  q("timeline-folder").addEventListener("change", () => void run(() => { engine.dispatch("timeline.update", { index: engine.snapshot.activeTimeline, patch: { folder: q("timeline-folder").value } }); say("Sequence folder saved"); }));
   q("timeline-remove").addEventListener("click", () => void run(() => { engine.dispatch("timeline.remove", { index: engine.snapshot.activeTimeline }); structure(); }));
   q("template-save").addEventListener("click", () => void run(async () => { await api("/api/templates", { name: q("template-name").value, project: engine.snapshot }); await refreshTemplates(); say("Template saved"); }));
   q("template-import").addEventListener("change", () => void run(async () => { const file = q("template-import").files?.[0]; if (!file) return; const body = new FormData(); body.append("file", file); await api("/api/templates/import", body); await refreshTemplates(); say("Template imported"); }));

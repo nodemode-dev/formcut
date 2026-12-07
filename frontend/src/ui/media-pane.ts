@@ -651,7 +651,11 @@ export function buildMediaPane(bin: MediaBin, engine: ProjectEngine): HTMLElemen
   const nestChips = new Map<string, HTMLButtonElement>();
   const paintTimelines = () => {
     const state = engine.snapshot;
-    const others = state.timelines.filter((_, index) => index !== state.activeTimeline);
+    const others = state.timelines
+      .filter((_, index) => index !== state.activeTimeline)
+      .map((timeline, order) => ({ timeline, order }))
+      .sort((a, b) => (a.timeline.folder ?? "").localeCompare(b.timeline.folder ?? "") || a.order - b.order)
+      .map((entry) => entry.timeline);
     const wanted = new Set(others.map((timeline) => timeline.id));
     for (const id of nestChips.keys()) if (!wanted.has(id)) nestChips.delete(id);
     const ordered = others.map((timeline) => {
@@ -662,11 +666,17 @@ export function buildMediaPane(bin: MediaBin, engine: ProjectEngine): HTMLElemen
         chip.className = "tool-chip";
         chip.dataset.nest = timeline.id;
         chip.innerHTML = icon("layers");
-        chip.append(document.createTextNode(""));
+        const folder = document.createElement("small");
+        folder.className = "nest-folder";
+        folder.hidden = true;
+        chip.append(folder, document.createTextNode(""));
         nestChips.set(timeline.id, chip);
       }
       const label = chip.lastChild as Text;
       if (label.textContent !== timeline.name) label.textContent = timeline.name;
+      const folder = chip.querySelector<HTMLElement>(".nest-folder")!;
+      const shown = timeline.folder ? `${timeline.folder} ·` : "";
+      if (folder.textContent !== shown) { folder.textContent = shown; folder.hidden = !shown; }
       return chip;
     });
     orderNodes(nestList, ordered);

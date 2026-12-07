@@ -65,6 +65,16 @@ any track is soloed, only soloed tracks are heard, in playback and in the
 export. Easy mode shows none of this and keeps one stack of tracks, where a
 detached sound moves on its own as before.
 
+Sequences and nesting (Advanced mode, 2.26.0). Nest, in the tab row, turns the
+selected clips into a sequence of their own: they keep their places relative to
+each other and their tracks' order, and one clip plays the new sequence where
+they began, looking and sounding the same, since a sequence is transparent where
+nothing is drawn. Double-click a nested clip to open its sequence; the back
+button before the tabs returns to the sequence it was in. Duplicate, beside Add
+timeline, copies the open sequence. Studio, Project, Timeline structure, Sequence
+folder files the open sequence under a folder name, and the media pane lists the
+other sequences sorted by folder, ready to drop in as nested clips.
+
 Project files and linked media. File > Save as project file writes the project to a `.fmc` file wherever you
 choose (for instance `~/Documents/Client/Launch.fmc`); from then on every save, the autosave included, writes that file
 too. File > Open project file reads one back. Import, on the computer formcut runs on, opens the system's own dialog

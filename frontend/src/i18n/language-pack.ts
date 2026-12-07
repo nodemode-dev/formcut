@@ -1627,7 +1627,13 @@ That corner cannot go there: the four corners would fold or cross|Ce coin ne peu
 Solo track|Piste en solo|Traccia in solo|トラックをソロ|트랙 솔로|Solo da faixa|Соло дорожки|Parçayı solo çal|独奏轨道|獨奏軌道
 Add audio track|Ajouter une piste audio|Aggiungi traccia audio|オーディオトラックを追加|오디오 트랙 추가|Adicionar faixa de áudio|Добавить аудиодорожку|Ses parçası ekle|添加音频轨道|新增音訊軌道
 Link picture and sound|Lier l'image et le son|Collega immagine e suono|映像と音声をリンク|영상과 소리 연결|Vincular imagem e som|Связать изображение и звук|Görüntü ve sesi bağla|链接画面和声音|連結畫面與聲音
-Unlink picture and sound|Délier l'image et le son|Scollega immagine e suono|映像と音声のリンクを解除|영상과 소리 연결 해제|Desvincular imagem e som|Отвязать изображение и звук|Görüntü ve sesin bağını kaldır|取消链接画面和声音|取消連結畫面與聲音`;
+Unlink picture and sound|Délier l'image et le son|Scollega immagine e suono|映像と音声のリンクを解除|영상과 소리 연결 해제|Desvincular imagem e som|Отвязать изображение и звук|Görüntü ve sesin bağını kaldır|取消链接画面和声音|取消連結畫面與聲音
+Back to the outer sequence|Retour à la séquence parente|Torna alla sequenza esterna|外側のシーケンスに戻る|바깥 시퀀스로 돌아가기|Voltar à sequência externa|Назад к внешней последовательности|Dış sekansa dön|返回外层序列|返回外層序列
+Duplicate timeline|Dupliquer la timeline|Duplica timeline|タイムラインを複製|타임라인 복제|Duplicar linha do tempo|Дублировать таймлайн|Zaman çizelgesini çoğalt|复制时间线|複製時間軸
+Nest|Imbriquer|Annida|ネスト|중첩|Aninhar|Вложить|İç içe al|嵌套|巢狀
+Make the selected clips a sequence of their own, played by one clip|Faire des clips sélectionnés une séquence à part, lue par un seul clip|Rendi i clip selezionati una sequenza a sé, riprodotta da un solo clip|選択したクリップを独立したシーケンスにし、1 つのクリップで再生します|선택한 클립을 하나의 클립이 재생하는 별도 시퀀스로 만듭니다|Transformar os clipes selecionados em uma sequência própria, reproduzida por um único clipe|Сделать выбранные клипы отдельной последовательностью, которую воспроизводит один клип|Seçili klipleri tek bir klibin oynattığı ayrı bir sekans yap|将所选片段做成一个独立序列，由一个片段播放|將所選片段做成一個獨立序列，由一個片段播放
+Sequence folder|Dossier de séquences|Cartella sequenze|シーケンスフォルダー|시퀀스 폴더|Pasta de sequências|Папка последовательностей|Sekans klasörü|序列文件夹|序列資料夾
+Sequence folder saved|Dossier de séquences enregistré|Cartella sequenze salvata|シーケンスフォルダーを保存しました|시퀀스 폴더를 저장했습니다|Pasta de sequências salva|Папка последовательностей сохранена|Sekans klasörü kaydedildi|序列文件夹已保存|序列資料夾已儲存`;
 export const PHRASES: Record<string, Record<string, string>> = Object.fromEntries(codes.map(c => [c, {}]));
 for (const row of rows.split("\n")) {
   const [source, ...values] = row.split("|");

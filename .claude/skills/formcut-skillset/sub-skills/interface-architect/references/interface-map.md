@@ -53,6 +53,7 @@ The module list and the engine commands are generated from `frontend/src` by
 - `engine/project.ts`
 - `engine/rates.ts`
 - `engine/seed.ts`
+- `engine/sequences.ts`
 - `engine/timing.ts`
 - `engine/tracks.ts`
 - `engine/types.ts`

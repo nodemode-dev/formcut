@@ -77,12 +77,22 @@ Extensions (Form Extension Contract, API 1) run in the formcut window, not in th
 
 Trigger: "put the music on an audio track", "add a V2", "split the sound off and keep it in sync", "solo the dialogue".
 
-A track can be a video track or an audio track (`kind` in `formcut_get_project`). An older track has no kind and takes the kind of what it holds, so nothing changes for it.
+A track can be a video track or an audio track. `formcut_tracks` shows each track's V or A tag, whether its kind is set or read from its clips, its mute, solo and lock, and which pictures and sounds are linked. An older track has no kind and takes the kind of what it holds, so nothing changes for it.
 
 1. `formcut_edit` with `{"op": "track.add", "kind": "video"}` puts a new V track on top (the next V number) and `"kind": "audio"` puts an A track last. A clip added or moved onto a track with a kind must match it: audio on A, everything else on V. A refusal says so; pick the right track index.
 2. `clip.detach` with `clipId` and the sound's `mediaId` places the picture's sound on an audio track, linked to it. With `"follow": true`, `clip.move`, `clip.split`, `clip.remove`, `clips.move` and `clips.remove` move, cut or delete the linked partner too, as the window does in Advanced mode.
 3. `clip.unlink` and `clip.link` with either clip's id stop or restore that. `clip.reattach` puts the sound back inside the picture.
 4. `track.update` with `track` (its index) and `patch` sets `name`, `locked`, `hidden`, `muted`, `magnetic`, `solo` or `kind`. While any track is soloed, only soloed tracks are heard, in the export as well as in playback.
+
+## Workflow 7: sequences and nesting
+
+Trigger: "nest these clips", "make the intro its own sequence", "duplicate this timeline", "put the openers in a folder", "what does this sequence contain".
+
+A project holds up to thirteen sequences (timelines); a clip of kind `timeline` plays one inside another.
+
+1. `formcut_sequences`: every sequence's index, id, name, folder, counts and length, which one is open, and which sequences each one plays.
+2. `formcut_nest` with the clip ids from `formcut_get_project`, an optional `name`, and `follow` true to take linked pictures and sounds along. The clips move into a new sequence at the same places relative to each other, and one clip plays it where they began, so the cut looks and sounds the same.
+3. `formcut_edit` with `{"op": "timeline.duplicate", "index": 1}` copies a sequence, `{"op": "timeline.update", "index": 1, "patch": {"folder": "Openers"}}` files it in a folder (an empty folder removes it), and `{"op": "project.settings", "patch": {"activeTimeline": 1}}` opens one so edits apply to it.
 
 ## When something goes wrong
 

@@ -63,6 +63,9 @@ WebSocket `/api/rpc/ws` sends the same JSON objects over a loopback connection. 
 ### v2.25.0
 Tracks carry an optional `kind`, `video` or `audio`, and `solo`. `track.add` takes `kind`: a video track goes on top and an audio track last. A clip added or moved onto a track with a kind must match it (audio on audio, everything else on video), checked by `project.edit` and by the document validator. `track.update` (`track` index, `patch` of `name`, `locked`, `hidden`, `muted`, `magnetic`, `solo`, `kind`) is new. `clip.link` and `clip.unlink` stop or restore a detached sound following its picture (`unlinked` on the sound); with `"follow": true`, `clip.move`, `clip.split`, `clip.remove`, `clips.move` and `clips.remove` carry the linked partner. While any track is soloed, only soloed tracks are heard in the export and in playback. A track without a kind takes the kind of its clips, then of its name, so older projects open and sound as before.
 
+### v2.26.0
+`project.edit` adds `timeline.nest` (`clipIds`, optional `name` and `follow`): the clips leave the open sequence for a new one, kept at their places relative to each other on copies of their tracks (name, kind, hidden, muted), and one clip of kind `timeline` plays it from where they began, on the highest of their tracks; it answers `clipId` and `timelineId`. `timeline.duplicate` (`index`, default the open one) copies a sequence beside it with new ids, its links kept inside the copy. `timeline.update` (`index`, `patch` of `name` up to 18 characters and `folder` up to 40, an empty folder removing it). A clip of kind `timeline` fits a track of either kind. A sequence may carry `folder`, which the validator holds to text of 40 characters at most.
+
 
 ### v0.57.0
 Title styles ride `clip.text` patches like any other style field, so the full property set is scriptable; `/api/presets/titles` lists the built-ins.
@@ -76,12 +79,15 @@ Title styles ride `clip.text` patches like any other style field, so the full pr
 
 ## MCP server
 
-The app carries an MCP server (`formcut-engine --mcp`, module `backend/app/agent_mcp.py`) with 34 tools over stdio,
+The app carries an MCP server (`formcut-engine --mcp`, module `backend/app/agent_mcp.py`) with 37 tools over stdio,
 each a thin, documented wrapper over the RPC above; the full listing is generated into
 `.claude/skills/formcut-mcp/sub-skills/mcp-workflows/references/tools.md`. By purpose:
 
 - Engine and projects: `formcut_status`, `formcut_capabilities`, `formcut_catalogue`, `formcut_list_projects`,
   `formcut_create_project`, `formcut_get_project`, `formcut_edit`, `formcut_add_clip`, `formcut_set_frame`.
+- Tracks and sequences (2.26.0): `formcut_tracks` (each track's V or A tag, kind, mute, solo, lock and the linked
+  pictures and sounds), `formcut_sequences` (each sequence's folder, counts, length and the sequences it plays) and
+  `formcut_nest` (RPC `timeline.nest`).
 - Media: `formcut_import_media`, `formcut_list_media`, `formcut_media_proxy`, `formcut_find_scenes`,
   `formcut_transcribe` (sentences with their times; the small model by default), `formcut_speech_range` (RPC
   `speech.range`: `mediaId`, `start`, `end` in source seconds; answers `start`, `end` and `source`, the span someone

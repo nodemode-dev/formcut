@@ -1987,5 +1987,11 @@
   "av.link": "ربط الصورة والصوت",
   "av.unlink": "فك ربط الصورة والصوت",
   "av.video": "فيديو",
-  "av.audio": "صوت"
+  "av.audio": "صوت",
+  "seq.back": "العودة إلى التسلسل الخارجي",
+  "seq.duplicate": "تكرار المخطط الزمني",
+  "seq.nest": "تضمين",
+  "seq.nest.tip": "اجعل المقاطع المحددة تسلسلًا خاصًا بها يشغّله مقطع واحد",
+  "phrase:Sequence folder": "مجلد التسلسل",
+  "phrase:Sequence folder saved": "تم حفظ مجلد التسلسل"
 }

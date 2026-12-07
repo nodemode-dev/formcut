@@ -1020,9 +1020,21 @@ class FrameRenderer:
             document = nested_project(self.project, timeline_id, self.project.get("_chain", ()), angle)
             if document is None:
                 return None
-            renderer = self.nested[key] = FrameRenderer(document, self.width)
+            renderer = self.nested[key] = FrameRenderer({**document, "background": None}, self.width)
             renderer.precise = self.precise
-        return renderer.frame(max(0.0, min(time, renderer.project["duration"])))
+            if not renderer.deep:
+                # 2.26.0: a sequence is transparent where nothing is drawn, so a nest shows what lies beneath it
+                # exactly as its clips did. The compositor is opaque by design (alpha_export.py), so the frame is
+                # drawn over black and over white and the alpha is their difference, as the transparent export does.
+                over_white = self.nested[key + "#white"] = FrameRenderer({**document, "background": "#ffffff"}, self.width)
+                over_white.precise = self.precise
+        at = max(0.0, min(time, renderer.project["duration"]))
+        over_white = self.nested.get(key + "#white")
+        if over_white is None:
+            return renderer.frame(at)
+        from .alpha_export import unmatte
+
+        return unmatte(renderer.frame(at), over_white.frame(at))
 
     def frame_planes(self, time: float, layout: str = "yuv420p10le"):
         """A deep frame for the encoder as yuv420p10le planes packed on the device, with (MaxCLL nits, MaxFALL

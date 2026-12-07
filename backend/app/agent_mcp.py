@@ -451,6 +451,115 @@ def formcut_get_project(
 
 
 @mcp.tool(
+    name="formcut_tracks",
+    description=(
+        "Read the tracks of a project's active sequence as an editor sees them: each track's index, its V or A "
+        "tag (V1 is the lowest video track, A1 the first audio track), whether its kind is set or read from its "
+        "clips, whether it is muted, soloed, hidden or locked, how many clips it holds, and which pictures and "
+        "sounds are linked. Use it before adding tracks or clips with formcut_edit, so a clip goes on a track of "
+        "its own kind."
+    ),
+    annotations={"readOnlyHint": True, "openWorldHint": False},
+)
+def formcut_tracks(
+    project_id: Annotated[str, Field(description="Project id from formcut_create_project or formcut_list_projects")],
+) -> str:
+    from .render_document import track_kind
+
+    ok, project = _rpc("project.get", {"id": project_id})
+    if not ok:
+        return project
+    tracks = project.get("timelines", [{}])[project.get("activeTimeline", 0)].get("tracks", [])
+    kinds = [track_kind(track) for track in tracks]
+    videos = kinds.count("video")
+    seen_v = seen_a = 0
+    lines = [f"revision {project.get('revision')}; track 0 draws on top"]
+    for index, track in enumerate(tracks):
+        if kinds[index] == "video":
+            tag = f"V{videos - seen_v}"
+            seen_v += 1
+        else:
+            seen_a += 1
+            tag = f"A{seen_a}"
+        flags = [name for name in ("muted", "solo", "hidden", "locked") if track.get(name)]
+        origin = "set" if track.get("kind") else "read from its clips"
+        lines.append(
+            f"track {index} {tag} ({track.get('name', 'track')}): {kinds[index]}, kind {origin}, "
+            f"{len(track.get('clips', []))} clip(s)" + (f", {', '.join(flags)}" if flags else "")
+        )
+    for track in tracks:
+        for clip in track.get("clips", []):
+            if clip.get("detachedFrom"):
+                state = "unlinked" if clip.get("unlinked") else "linked"
+                lines.append(f"sound {clip['id']} is {state} to picture {clip['detachedFrom']}")
+    return "\n".join(lines)
+
+
+@mcp.tool(
+    name="formcut_sequences",
+    description=(
+        "List a project's sequences (timelines): each one's index, name, folder, track and clip counts, length, "
+        "which one is open, and which sequences each one plays as a nested clip. Use it to find a sequence to "
+        "open, duplicate or move into a folder with formcut_edit, or after formcut_nest to see the new one."
+    ),
+    annotations={"readOnlyHint": True, "openWorldHint": False},
+)
+def formcut_sequences(
+    project_id: Annotated[str, Field(description="Project id from formcut_create_project or formcut_list_projects")],
+) -> str:
+    ok, project = _rpc("project.get", {"id": project_id})
+    if not ok:
+        return project
+    timelines = project.get("timelines", [])
+    names = {timeline.get("id"): timeline.get("name", "Timeline") for timeline in timelines}
+    lines = [f"revision {project.get('revision')}; open sequence {project.get('activeTimeline', 0)}"]
+    for index, timeline in enumerate(timelines):
+        clips = [clip for track in timeline.get("tracks", []) for clip in track.get("clips", [])]
+        length = max([clip["start"] + clip["duration"] for clip in clips] or [0])
+        nested = sorted({names.get(clip.get("timelineId"), "a missing sequence") for clip in clips if clip.get("kind") == "timeline"})
+        line = (
+            f"sequence {index} {timeline.get('name', 'Timeline')} [id {timeline.get('id')}]"
+            + (f" in folder {timeline['folder']}" if timeline.get("folder") else "")
+            + f": {len(timeline.get('tracks', []))} track(s), {len(clips)} clip(s), {round(length, 2)} s"
+        )
+        lines.append(line + (f"; plays {', '.join(nested)}" if nested else ""))
+    return "\n".join(lines)
+
+
+@mcp.tool(
+    name="formcut_nest",
+    description=(
+        "Turn clips of the open sequence into a sequence of their own and put one clip in their place that plays "
+        "it, as Nest does in the window. The clips keep their places relative to each other and their tracks' "
+        "order. Give the clip ids from formcut_get_project and optionally a name; with follow true, a picture's "
+        "linked sound (or a sound's picture) goes in with it. Returns the new clip and sequence ids and the "
+        "revision the next edit must carry."
+    ),
+    annotations={"readOnlyHint": False, "destructiveHint": False, "openWorldHint": False},
+)
+def formcut_nest(
+    project_id: Annotated[str, Field(description="Project id")],
+    revision: Annotated[int, Field(ge=0, description="Revision last seen for this project")],
+    clip_ids: Annotated[list[str], Field(min_length=1, max_length=500, description="Ids of the clips to nest")],
+    name: Annotated[str, Field(max_length=18, description="Name of the new sequence, defaults to Nest and a number")] = "",
+    follow: Annotated[bool, Field(description="Take each clip's linked picture or sound in with it")] = False,
+) -> str:
+    command = {"op": "timeline.nest", "clipIds": clip_ids, "follow": follow} | ({"name": name} if name else {})
+    ok, edited = _rpc("project.edit", {"id": project_id, "revision": revision, "commands": [command]})
+    if not ok:
+        return f"{edited}\nIf the revision was stale, call formcut_get_project to read the current one and retry."
+    timelines = edited.get("timelines", [])
+    made = timelines[-1] if timelines else {}
+    open_tracks = timelines[edited.get("activeTimeline", 0)].get("tracks", []) if timelines else []
+    clip = next((c for t in open_tracks for c in t.get("clips", []) if c.get("timelineId") == made.get("id")), {})
+    return (
+        f"nested {len(clip_ids)} clip(s) into sequence {made.get('name')} [id {made.get('id')}], played by clip "
+        f"{clip.get('id')} at {clip.get('start')} s for {clip.get('duration')} s\n"
+        f"project {project_id} is now revision {edited.get('revision')}"
+    )
+
+
+@mcp.tool(
     name="formcut_media_proxy",
     description=(
         "Check or build the editing proxy for a media item. Proxies are smaller copies that make scrubbing and "

@@ -1987,5 +1987,11 @@
   "av.link": "Poveži sliku i zvuk",
   "av.unlink": "Odveži sliku i zvuk",
   "av.video": "Video",
-  "av.audio": "Zvuk"
+  "av.audio": "Zvuk",
+  "seq.back": "Natrag na vanjsku sekvencu",
+  "seq.duplicate": "Udvostruči vremensku crtu",
+  "seq.nest": "Ugnijezdi",
+  "seq.nest.tip": "Odabrane isječke pretvori u zasebnu sekvencu koju reproducira jedan isječak",
+  "phrase:Sequence folder": "Mapa sekvence",
+  "phrase:Sequence folder saved": "Mapa sekvence spremljena"
 }

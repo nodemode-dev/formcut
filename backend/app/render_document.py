@@ -25,6 +25,8 @@ def validate_document(project: dict) -> dict:
     for timeline in timelines:
         if not isinstance(timeline, dict):
             raise ValueError("Every timeline needs a track list")
+        if timeline.get("folder") is not None and (not isinstance(timeline["folder"], str) or len(timeline["folder"]) > 40):
+            raise ValueError("A sequence folder is text of 40 characters at most")
         if timeline.get("fps") is not None:
             try:
                 timeline["fps"] = rates.number(rates.exact(timeline["fps"]))
@@ -116,7 +118,7 @@ def track_kind(track: dict) -> str:
 
 
 def fits_track(clip: dict, track: dict) -> bool:
-    if not track.get("kind"):
+    if not track.get("kind") or clip.get("kind") == "timeline":
         return True
     return (clip.get("kind") == "audio") == (track["kind"] == "audio")
 
