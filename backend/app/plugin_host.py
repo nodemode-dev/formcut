@@ -36,7 +36,21 @@ NAME = "formcut-plughost" + (".exe" if sys.platform == "win32" else "")
 CACHE = DATA_DIR / "plugins" / "scan.json"
 BLOCK = 4096
 CHUNK = 16384
-FORMATS = ("clap", "vst3", "lv2", "ofx")
+FORMATS = ("clap", "vst3", "lv2", "ofx", "au")
+# 2.33.0: AudioUnits have no file of their own; this stands in their entries' path, and the folders date the scan
+AU_KEY = "audiounit"
+AU_FOLDERS = (
+    Path.home() / "Library/Audio/Plug-Ins/Components",
+    Path("/Library/Audio/Plug-Ins/Components"),
+    Path("/System/Library/Components"),
+)
+
+
+def _au_stamp() -> float:
+    """When an AudioUnit was last installed or removed: the newest time of the component folders themselves."""
+    return max([folder.stat().st_mtime for folder in AU_FOLDERS if folder.is_dir()], default=0.0)
+
+
 # 2.32.0: OFX image effects work on pictures, the rest on sound
 VIDEO_FORMATS = ("ofx",)
 _lock = threading.Lock()
@@ -152,14 +166,17 @@ def scan(force: bool = False, timeout: float = 30) -> dict:
     with _lock:
         cache = {} if force else _read_cache()
         fresh: dict = {}
-        for path in candidates():
-            key, stamp = str(path), _stamp(path)
+        jobs = [(str(path), _stamp(path), ["--scan", str(path)]) for path in candidates()]
+        if sys.platform == "darwin":
+            # 2.33.0: AudioUnits are components the system registers, listed in one pass rather than file by file
+            jobs.append((AU_KEY, _au_stamp(), ["--scan-au"]))
+        for key, stamp, arguments in jobs:
             known = cache.get(key)
             if known and known.get("mtime") == stamp:
                 fresh[key] = known
                 continue
             try:
-                done = subprocess.run([str(binary), "--scan", key], capture_output=True, timeout=timeout, check=False)
+                done = subprocess.run([str(binary), *arguments], capture_output=True, timeout=timeout, check=False)
                 described = json.loads(done.stdout.decode(errors="replace").strip().splitlines()[-1] or "{}")
                 fresh[key] = {"mtime": stamp, "plugins": described.get("plugins", []), "error": described.get("error")}
             except subprocess.TimeoutExpired:
@@ -367,7 +384,8 @@ def process(samples: np.ndarray, entry: dict, rate: int, cancelled=lambda: False
     """A stereo buffer through one plugin, start to end, its latency taken out so it lines up with the rest."""
     plugin = entry.get("plugin") or {}
     name = plugin.get("name") or plugin.get("uid") or "a plugin"
-    if not Path(str(plugin.get("path", ""))).exists():
+    # an AudioUnit has no file to look for: the host asks the system for it, and says when it is not there
+    if plugin.get("format") != "au" and not Path(str(plugin.get("path", ""))).exists():
         _problems[entry.get("id", "")] = "not installed here"
         raise PluginOffline(f"{name} is not installed here")
     host = render_host()

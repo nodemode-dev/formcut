@@ -951,7 +951,8 @@ def formcut_graphic(
 @mcp.tool(
     name="formcut_plugins",
     description=(
-        "List the plugins installed on this computer, effects first: CLAP, VST3 and LV2 audio effects and OFX video "
+        "List the plugins installed on this computer, effects first: CLAP, VST3, LV2 and (on macOS) AudioUnit audio "
+        "effects and OFX video "
         "effects, each with its id, kind (audio or video), vendor and file, and the plugin files that could not be used and "
         "why. Given plugin_id, load that plugin "
         "and list its parameters (id, name, range, default). rescan looks through the plugin folders again, for a "
@@ -997,7 +998,7 @@ def formcut_plugins(
     name="formcut_plugin_insert",
     description=(
         "Put a plugin from formcut_plugins on a clip or a mixer strip, set its parameters by id, or take it off. An audio "
-        "plugin (CLAP, VST3, LV2) goes on a clip's audio effects or a strip's inserts (a track, a bus or the master); a "
+        "plugin (CLAP, VST3, LV2, AudioUnit) goes on a clip's audio effects or a strip's inserts (a track, a bus or the master); a "
         "video plugin (OFX) goes on a clip's effects, and only on a clip. Parameter values are in the ranges "
         "formcut_plugins lists for the plugin. The plugin's own state travels with the project; a plugin missing on "
         "another computer plays dry there. Returns the revision."

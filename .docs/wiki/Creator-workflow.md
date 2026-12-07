@@ -144,6 +144,13 @@ clip, and its settings appear in the inspector's Effects group as sliders. An
 OFX effect that is not installed on another computer leaves the picture as it
 was there and says so on its row.
 
+AudioUnits (2.33.0). On a Mac, the AudioUnit effects installed on the system,
+Apple's own included (AUDelay, AUReverb and the rest), are listed under
+Plugins with the CLAP, VST3 and LV2 ones, marked AU. Open plugin window shows
+the unit's own view, or Apple's generic one for a unit without a view. A
+project with an AudioUnit opened on Windows or Linux keeps it, and the row
+says it plays dry there.
+
 Project files and linked media. File > Save as project file writes the project to a `.fmc` file wherever you
 choose (for instance `~/Documents/Client/Launch.fmc`); from then on every save, the autosave included, writes that file
 too. File > Open project file reads one back. Import, on the computer formcut runs on, opens the system's own dialog

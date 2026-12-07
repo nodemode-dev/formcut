@@ -7,7 +7,7 @@ import type { PluginRef } from "./types";
  */
 export interface PluginInfo {
   id: string;
-  format: "clap" | "vst3" | "lv2" | "ofx";
+  format: "clap" | "vst3" | "lv2" | "ofx" | "au";
   uid: string;
   path: string;
   name: string;
