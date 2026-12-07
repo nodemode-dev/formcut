@@ -1700,7 +1700,44 @@ Drop Shadow|Ombre portée|Ombra esterna|ドロップシャドウ|그림자|Sombr
 Timecode|Timecode|Timecode|タイムコード|타임코드|Timecode|Таймкод|Zaman kodu|时间码|時間碼
 Clip Name|Nom du clip|Nome della clip|クリップ名|클립 이름|Nome do clipe|Имя клипа|Klip adı|片段名称|片段名稱
 Text Burn-in|Texte incrusté|Testo in sovrimpressione|テキストの焼き込み|텍스트 번인|Texto sobreposto|Вжигание текста|Metin yakma|文字烧录|文字燒錄
-Text to burn in|Texte à incruster|Testo da sovrimprimere|焼き込むテキスト|번인할 텍스트|Texto a sobrepor|Текст для вжигания|Yakılacak metin|要烧录的文字|要燒錄的文字`;
+Text to burn in|Texte à incruster|Testo da sovrimprimere|焼き込むテキスト|번인할 텍스트|Texto a sobrepor|Текст для вжигания|Yakılacak metin|要烧录的文字|要燒錄的文字
+Essential Graphics|Graphiques essentiels|Grafica essenziale|エッセンシャルグラフィックス|기본 그래픽|Gráficos essenciais|Основные графические элементы|Temel Grafikler|基本图形|基本圖形
+Browse|Parcourir|Sfoglia|参照|찾아보기|Explorar|Обзор|Göz at|浏览|瀏覽
+Select a graphic clip on the timeline to edit it.|Sélectionnez un clip graphique dans la timeline pour le modifier.|Seleziona una clip grafica nella timeline per modificarla.|編集するには、タイムラインでグラフィッククリップを選択してください。|편집하려면 타임라인에서 그래픽 클립을 선택하세요.|Selecione um clipe gráfico na linha do tempo para editá-lo.|Выберите графический клип на таймлайне, чтобы изменить его.|Düzenlemek için zaman çizelgesinde bir grafik klibi seçin.|在时间线上选择一个图形片段以编辑它。|在時間軸上選擇一個圖形片段以編輯它。
+This graphic shows no settings here yet. Open Layers and press the eye beside a setting.|Ce graphique n'affiche encore aucun réglage ici. Ouvrez Calques et appuyez sur l'œil à côté d'un réglage.|Questa grafica non mostra ancora impostazioni qui. Apri Livelli e premi l'occhio accanto a un'impostazione.|このグラフィックにはまだ設定が表示されていません。レイヤーを開き、設定の横の目のアイコンを押してください。|이 그래픽에는 아직 표시되는 설정이 없습니다. 레이어를 열고 설정 옆의 눈 아이콘을 누르세요.|Este gráfico ainda não mostra configurações aqui. Abra Camadas e toque no olho ao lado de uma configuração.|Здесь пока нет параметров этой графики. Откройте «Слои» и нажмите на глаз рядом с параметром.|Bu grafik burada henüz ayar göstermiyor. Katmanlar'ı açın ve bir ayarın yanındaki göze basın.|此图形尚未在此显示任何设置。打开“图层”，然后点按设置旁边的眼睛。|此圖形尚未在此顯示任何設定。打開「圖層」，然後點按設定旁邊的眼睛。
+Image|Image|Immagine|画像|이미지|Imagem|Изображение|Görüntü|图像|影像
+Save as template|Enregistrer comme modèle|Salva come modello|テンプレートとして保存|템플릿으로 저장|Salvar como modelo|Сохранить как шаблон|Şablon olarak kaydet|另存为模板|另存為範本
+Template saved|Modèle enregistré|Modello salvato|テンプレートを保存しました|템플릿을 저장했습니다|Modelo salvo|Шаблон сохранён|Şablon kaydedildi|模板已保存|範本已儲存
+Yours|À vous|Tuo|自分用|내 템플릿|Seu|Ваш|Sizin|你的|你的
+Delete template|Supprimer le modèle|Elimina modello|テンプレートを削除|템플릿 삭제|Excluir modelo|Удалить шаблон|Şablonu sil|删除模板|刪除範本
+Center|Centre|Centro|中央|가운데|Centro|По центру|Orta|居中|置中
+Line|Ligne|Linea|線|선|Linha|Линия|Çizgi|线条|線條
+Polygon|Polygone|Poligono|多角形|다각형|Polígono|Многоугольник|Çokgen|多边形|多邊形
+Path|Tracé|Tracciato|パス|패스|Traçado|Контур|Yol|路径|路徑
+Fit inside|Ajuster à l'intérieur|Adatta all'interno|内側に合わせる|안쪽에 맞춤|Ajustar dentro|Вписать|İçine sığdır|适合内部|符合內部
+Fill the box|Remplir le cadre|Riempi il riquadro|枠を埋める|상자 채우기|Preencher a caixa|Заполнить рамку|Kutuyu doldur|填满框|填滿框
+Remove layer|Supprimer le calque|Rimuovi livello|レイヤーを削除|레이어 제거|Remover camada|Удалить слой|Katmanı kaldır|移除图层|移除圖層
+Across|Horizontal|Orizzontale|横位置|가로 위치|Horizontal|По горизонтали|Yatay|水平|水平
+Down|Vertical|Verticale|縦位置|세로 위치|Vertical|По вертикали|Dikey|垂直|垂直
+Alignment|Alignement|Allineamento|揃え|정렬|Alinhamento|Выравнивание|Hizalama|对齐|對齊
+Fill opacity|Opacité du remplissage|Opacità del riempimento|塗りの不透明度|채우기 불투명도|Opacidade do preenchimento|Непрозрачность заливки|Dolgu opaklığı|填充不透明度|填色不透明度
+Outline width|Épaisseur du contour|Spessore del contorno|アウトラインの幅|윤곽선 두께|Espessura do contorno|Толщина обводки|Kontur kalınlığı|轮廓宽度|輪廓寬度
+Corner radius|Rayon des angles|Raggio degli angoli|角の半径|모서리 반경|Raio dos cantos|Радиус углов|Köşe yarıçapı|圆角半径|圓角半徑
+Follows|Suit|Segue|追従先|따라감|Segue|Следует за|Takip eder|跟随|跟隨
+Picture|Image|Immagine|画像|그림|Imagem|Изображение|Resim|图片|圖片
+Show in Essential Graphics|Afficher dans Graphiques essentiels|Mostra in Grafica essenziale|エッセンシャルグラフィックスに表示|기본 그래픽에 표시|Mostrar em Gráficos essenciais|Показать в основных графических элементах|Temel Grafikler'de göster|在基本图形中显示|在基本圖形中顯示
+Headline|Titre principal|Titolo|見出し|헤드라인|Manchete|Заголовок|Manşet|标题|標題
+Callout|Bulle|Richiamo|吹き出し|콜아웃|Destaque|Выноска|Açıklama balonu|标注|標註
+Badge|Badge|Badge|バッジ|배지|Selo|Значок|Rozet|徽章|徽章
+Title|Fonction|Ruolo|肩書き|직함|Cargo|Должность|Unvan|职务|職務
+Bar colour|Couleur de la barre|Colore della barra|バーの色|막대 색상|Cor da barra|Цвет плашки|Çubuk rengi|条颜色|條顏色
+Name colour|Couleur du nom|Colore del nome|名前の色|이름 색상|Cor do nome|Цвет имени|Ad rengi|名字颜色|名字顏色
+Subtitle|Sous-titre|Sottotitolo|サブタイトル|부제|Subtítulo|Подзаголовок|Alt başlık|副标题|副標題
+Rule colour|Couleur du filet|Colore della linea|罫線の色|구분선 색상|Cor do filete|Цвет линии|Çizgi rengi|线条颜色|線條顏色
+Outline colour|Couleur du contour|Colore del contorno|アウトラインの色|윤곽선 색상|Cor do contorno|Цвет обводки|Kontur rengi|轮廓颜色|輪廓顏色
+Point across|Point horizontal|Punto orizzontale|点の横位置|점 가로 위치|Ponto horizontal|Точка по горизонтали|Nokta yatay|点水平位置|點水平位置
+Label|Libellé|Etichetta|ラベル|레이블|Rótulo|Надпись|Etiket|标签|標籤
+Badge colour|Couleur du badge|Colore del badge|バッジの色|배지 색상|Cor do selo|Цвет значка|Rozet rengi|徽章颜色|徽章顏色`;
 export const PHRASES: Record<string, Record<string, string>> = Object.fromEntries(codes.map(c => [c, {}]));
 for (const row of rows.split("\n")) {
   const [source, ...values] = row.split("|");
