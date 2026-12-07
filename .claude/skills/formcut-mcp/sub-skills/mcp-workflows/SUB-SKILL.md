@@ -110,6 +110,14 @@ Trigger: "bring the music down under the dialogue", "add a reverb bus", "send th
 2. `formcut_edit` with `mixer.set`: `{"op": "mixer.set", "target": "track", "track": 1, "patch": {"gain": -8}}`. A track's patch takes `gain` (-96 to 24 dB, -96 is off), `pan` (-1 to 1), `inserts` (a list of `{"id", "amount"}` from `formcut_catalogue` kind `audio`, at most 8), `sends` (`[{"bus": id, "level": dB}]`, after the fader) and `output` (a bus id, or `"master"`); a bus's takes `name`, `gain`, `pan`, `inserts`, `muted`; the master's `gain`, `pan`, `inserts`. A value of null removes the setting. `{"op": "bus.add", "name": "Reverb"}` adds a bus (its id is in `formcut_mixer`), `{"op": "bus.remove", "bus": id}` removes it and any output or send to it.
 3. `formcut_meter`: every strip's peak and the master's loudness and true peak, measured on the mix the export writes. For a loudness target on the file itself, `formcut_render` takes one.
 
+## Workflow 10: an effect with its settings
+
+Trigger: "EQ the voice", "cut the low end", "compress the dialogue", "limit the music to -1 dB", "gate the noise", "add an echo", "put a drop shadow on the picture-in-picture", "crop the sides", "burn in the timecode", "write DRAFT over it", "show the clip name".
+
+1. `formcut_catalogue` with kind `audio` (group `Mix` holds `parametric-eq`, `compressor`, `limiter`, `gate`, `multiband-compressor`, `delay`) or kind `video` (group `Layer` holds `drop-shadow` and `crop-edges`; `Burn-in` holds `timecode`, `clip-name` and `text-burn`).
+2. `formcut_effect` with the clip, the effect id and `settings_json`, for example `{"lowGain": -6, "mid2Gain": 3}` for the EQ, `{"threshold": -24, "ratio": 4}` for the compressor, `{"ceiling": -1}` for the limiter, `{"left": 10, "right": 10}` for the crop. A setting outside its range or a name the effect does not have is refused with the full list of its settings and ranges, so one call shows them. `text` is the words `text-burn` writes; `timecode` writes the sequence's time and `clip-name` the clip's name by themselves. `remove` takes one off. To set a bus's or the master's insert, use `mixer.set` (Workflow 9) with `{"id", "amount", "params"}` entries.
+3. `formcut_render` or `formcut_frame_check` to see the result: the preview and the export draw these the same way.
+
 ## When something goes wrong
 
 - **Stale revision.** The edit is refused and the reply carries the current revision. Call `formcut_get_project`, rebuild the command against what the project now contains (someone, or another agent, changed it), and retry once. Never retry with a guessed revision.
