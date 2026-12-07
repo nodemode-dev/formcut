@@ -111,8 +111,8 @@ jobs:
         shell: bash
         working-directory: backend/native
         run: |
-          cargo fmt --check
-          cargo clippy --release -- -D warnings
+          cargo fmt --all --check
+          cargo clippy --workspace --release -- -D warnings
           python -m pip install "maturin==1.15.0"
           maturin build --release --out ../../native-dist
           python -m pip install ../../native-dist/*.whl

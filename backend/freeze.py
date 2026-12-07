@@ -61,6 +61,16 @@ arguments = [
 for name in DEMO_FILES:
     arguments.extend(["--add-data", str(DEMO / name) + os.pathsep + "examples/demo"])
 
+# 2.31.0: the plugin host (native/plughost) runs CLAP and VST3 plugins beside the engine; app/plugin_host.py finds it at the bundle root.
+# A release build names it in FORMCUT_PLUGHOST and is refused without it; a portable build without Rust freezes an engine that lists no plugins.
+PLUGHOST = Path(os.environ.get("FORMCUT_PLUGHOST") or root / "native" / "target" / "release" / ("formcut-plughost" + (".exe" if sys.platform == "win32" else "")))
+if PLUGHOST.is_file():
+    arguments.extend(["--add-binary", str(PLUGHOST) + os.pathsep + "."])
+elif os.environ.get("FORMCUT_PLUGHOST"):
+    raise SystemExit(f"Refusing to freeze without the plugin host at {PLUGHOST}. Run cargo build --release -p formcut-plughost in native first.")
+else:
+    print(f"freeze: no plugin host at {PLUGHOST}; this engine will run no CLAP or VST3 plugins")
+
 # Windows: the FFmpeg DLLs PyAV's .pyd files load, beside them in the engine as in site-packages.
 if sys.platform == "win32" and importlib.util.find_spec("av") is not None:
     for dll in ffmpeg_dlls(lgpl):
