@@ -19,5 +19,6 @@ READ_METHODS = frozenset(
         "project.list",
         "speech.range",
         "timeline.cuts",
+        "timeline.export",
     )
 )

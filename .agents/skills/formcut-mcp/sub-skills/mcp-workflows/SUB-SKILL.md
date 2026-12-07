@@ -136,6 +136,16 @@ Trigger: "put my FabFilter EQ on the dialogue track", "use the Valhalla reverb o
 3. `formcut_plugin_insert` with `plugin_id` and either `clip_id`, or `target` track (with `track`), bus (with `bus`, from `formcut_mixer`) or master, and `params_json` by parameter id, for example `{"0": 0.5}`. `amount` mixes it in like any effect. The same call with the same plugin changes its values; `remove` takes it off. A video (OFX) plugin takes `clip_id` only: it draws on that clip's picture, and a mixer strip refuses it. Its parameters are numbered by parameter and component, so a colour's red, green and blue have three ids; read them from step 2.
 4. `formcut_meter` or `formcut_render_audio` to hear or measure an audio plugin, `formcut_frame_check` to look at a video one. A plugin that is missing, refuses to load or crashes plays dry and does not stop a render; `formcut_plugins` then shows its last problem. The plugin's own window is opened from formcut's Mixer or Creator panel by the person, never by an agent.
 
+## Workflow 13: trims, fit to fill, and timelines to and from other editors
+
+Trigger: "roll that cut a few frames later", "slip the B-roll half a second", "slide the insert", "tighten the gap after the intro", "nudge the dialogue by 3 samples", "fit this shot into that gap", "send the timeline to the colourist as an EDL", "open this OTIO".
+
+1. `formcut_get_project` for the clip ids and the revision.
+2. `formcut_trim` with `operation`: `roll` (the edit point after the clip), `slip` (which part of the source plays, in place), `slide` (the clip between its neighbours) or `ripple` with `edge` `in` or `out` (that edge and everything after it on the track, no gap left). `delta` is in `unit` seconds, frames or samples; an audio clip lands on the 48 kHz sample grid, so a sample trim is exact. A refusal says why and changes nothing.
+3. Fit to fill: `formcut_edit` with `{"op": "edit.fit", "track": n, "clip": {... "start", "sourceIn", "mediaId", "kind"}, "sourceOut": s, "end": e, "mode": "overwrite"}`; the clip's speed is set so the source range fills `[start, end)` (0.05 to 16). Lift a range, leaving the gap: `{"op": "edit.lift", "start": a, "end": b}`.
+4. `formcut_timeline_export` (read-only) with `format` `otio`, `edl` (one track, `track`), `fcp7` or `fcpxml` returns the file's text and what the format could not carry; save it yourself.
+5. `formcut_timeline_import` with the file's text, `format` and the revision adds it as a new, opened timeline; media is matched by name in the library, so `formcut_import_media` the footage first. Read the report it returns.
+
 ## When something goes wrong
 
 - **Stale revision.** The edit is refused and the reply carries the current revision. Call `formcut_get_project`, rebuild the command against what the project now contains (someone, or another agent, changed it), and retry once. Never retry with a guessed revision.

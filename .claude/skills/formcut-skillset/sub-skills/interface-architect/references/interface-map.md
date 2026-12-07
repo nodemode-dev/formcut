@@ -59,6 +59,7 @@ The module list and the engine commands are generated from `frontend/src` by
 - `engine/sequences.ts`
 - `engine/timing.ts`
 - `engine/tracks.ts`
+- `engine/trim-edits.ts`
 - `engine/types.ts`
 - `engine/window-key.ts`
 - `extensions/catalogue.ts`
@@ -193,6 +194,7 @@ and a UI module that mutates state directly is a defect.
 - `edit.insert`
 - `edit.lift`
 - `edit.overwrite`
+- `edit.ripple`
 - `edit.roll`
 - `edit.slide`
 - `edit.slip`

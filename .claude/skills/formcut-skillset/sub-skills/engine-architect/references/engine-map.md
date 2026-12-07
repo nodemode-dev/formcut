@@ -168,6 +168,7 @@ the automation transports.
 - `text_templates.py`
 - `timing.py`
 - `tools.py`
+- `trim_edits.py`
 - `validation.py`
 - `video_source.py`
 - `windows_console.py`

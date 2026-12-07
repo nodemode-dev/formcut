@@ -719,47 +719,79 @@ class ImportBody(BaseModel):
     fps: float = 30.0
 
 
-@router.post("/export/{fmt}")
-def export_route(fmt: str, body: ExportBody) -> Response:
-    """The timeline as an OpenTimelineIO or EDL file; the report travels in the X-Formcut-Report header (JSON)."""
+FORMATS = ("otio", "edl", "fcp7", "fcpxml")
+
+
+def export_document(fmt: str, project: dict, timeline: int | None = None, track: int = 0) -> dict:
+    """One timeline written as a file of the format: its text, the file name and media type, and the report of what
+    the format could not carry. The window's Interchange export and the RPC's timeline.export both come here.
+    LookupError for an unknown format or a missing timeline or track."""
     import json
 
+    timelines = project.get("timelines") or []
+    index = int(project.get("activeTimeline", 0) if timeline is None else timeline)
+    if not 0 <= index < len(timelines):
+        raise LookupError("No such timeline")
+    if fmt == "edl" and not 0 <= int(track) < len(timelines[index].get("tracks") or []):
+        raise LookupError("No such track for the EDL")
     if fmt == "otio":
-        document, report = export_otio(body.project, body.timeline, list_media())
+        document, report = export_otio(project, index, list_media())
         data, media_type, suffix = json.dumps(document, indent=2), "application/json", "otio"
     elif fmt == "edl":
-        data, report = export_edl(body.project, body.track, body.timeline)
+        data, report = export_edl(project, int(track), index)
         media_type, suffix = "text/plain", "edl"
     elif fmt == "fcp7":
-        data, report = export_fcp7(body.project, list_media(), body.timeline)
+        data, report = export_fcp7(project, list_media(), index)
         media_type, suffix = "application/xml", "xml"
     elif fmt == "fcpxml":
-        data, report = export_fcpxml(body.project, list_media(), body.timeline)
+        data, report = export_fcpxml(project, list_media(), index)
         media_type, suffix = "application/xml", "fcpxml"
     else:
-        raise HTTPException(404, f"No exporter for {fmt}")
-    title = re.sub(r"[^A-Za-z0-9_-]+", "_", body.project.get("title") or "formcut").strip("_") or "formcut"
-    headers = {"Content-Disposition": f'attachment; filename="{title}.{suffix}"', "X-Formcut-Report": json.dumps(report)[:6000]}
-    return Response(data, media_type=media_type, headers=headers)
+        raise LookupError(f"No exporter for {fmt}; the formats are {', '.join(FORMATS)}")
+    title = re.sub(r"[^A-Za-z0-9_-]+", "_", project.get("title") or "formcut").strip("_") or "formcut"
+    return {"format": fmt, "text": data, "name": f"{title}.{suffix}", "mediaType": media_type, "report": report}
+
+
+def import_document(fmt: str, text: str, fps: float = 30.0) -> tuple[dict, list[str]]:
+    """A timeline read from a file of the format, its media matched in the library, and the report. LookupError for an
+    unknown format; ValueError, naming the format, for a file that cannot be read."""
+    import json
+
+    media = list_media()
+    if fmt not in FORMATS:
+        raise LookupError(f"No importer for {fmt}; the formats are {', '.join(FORMATS)}")
+    try:
+        if fmt == "otio":
+            return import_otio(json.loads(text), media)
+        if fmt == "edl":
+            return import_edl(text, media, fps if math.isfinite(fps) and fps > 0 else 30.0)
+        if fmt == "fcp7":
+            return import_fcp7(text, media)
+        return import_fcpxml(text, media)
+    except (ValueError, KeyError, TypeError, SyntaxError) as exc:
+        raise ValueError(f"Could not read this {fmt.upper()} file: {exc}") from None
+
+
+@router.post("/export/{fmt}")
+def export_route(fmt: str, body: ExportBody) -> Response:
+    """The timeline as an OpenTimelineIO, EDL or XML file; the report travels in the X-Formcut-Report header (JSON)."""
+    import json
+
+    try:
+        written = export_document(fmt, body.project, body.timeline, body.track)
+    except LookupError as exc:
+        raise HTTPException(404, str(exc)) from None
+    headers = {"Content-Disposition": f'attachment; filename="{written["name"]}"', "X-Formcut-Report": json.dumps(written["report"])[:6000]}
+    return Response(written["text"], media_type=written["mediaType"], headers=headers)
 
 
 @router.post("/import/{fmt}")
 def import_route(fmt: str, body: ImportBody) -> dict:
-    """A timeline from an OpenTimelineIO or EDL file, its media matched in the library, and the report."""
-    import json
-
-    media = list_media()
+    """A timeline from an OpenTimelineIO, EDL or XML file, its media matched in the library, and the report."""
     try:
-        if fmt == "otio":
-            timeline, report = import_otio(json.loads(body.text), media)
-        elif fmt == "edl":
-            timeline, report = import_edl(body.text, media, body.fps if math.isfinite(body.fps) and body.fps > 0 else 30.0)
-        elif fmt == "fcp7":
-            timeline, report = import_fcp7(body.text, media)
-        elif fmt == "fcpxml":
-            timeline, report = import_fcpxml(body.text, media)
-        else:
-            raise HTTPException(404, f"No importer for {fmt}")
-    except (ValueError, KeyError, TypeError, SyntaxError) as exc:
-        raise HTTPException(422, f"Could not read this {fmt.upper()} file: {exc}") from None
+        timeline, report = import_document(fmt, body.text, body.fps)
+    except LookupError as exc:
+        raise HTTPException(404, str(exc)) from None
+    except ValueError as exc:
+        raise HTTPException(422, str(exc)) from None
     return {"timeline": timeline, "report": report}
