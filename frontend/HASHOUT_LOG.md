@@ -2,6 +2,13 @@
 
 Reasoning behind interface changes, newest first.
 
+## Next release · ripple trims, a sample step, three-point placement and fit to fill in the Pro tab (`engine/trim-edits.ts` new; `engine/project.ts` `edit.roll`, `edit.slip`, `edit.slide`, `edit.ripple`; `ui/pro-view.ts`; `i18n/*`)
+
+- **The trims moved out of the engine's switch.** `trim-edits.ts` computes them as pure functions, the twin of the engine's `trim_edits.py`, and `project.ts` only pushes history and swaps the track's clips; a refused trim throws inside the helper and the command changes nothing, which the Pro tab already reads as Refused.
+- **Ripple In and Ripple Out** are two more rows of the same Earlier and Later buttons, carrying `data-edge`, so the trim section is still one delegated click handler.
+- **Marks that were set.** Insert and Overwrite used the source In and Out as defaults (0 and the source's length) and always placed at the playhead, so a timeline range could not choose where or how long. The tab now remembers whether In and Out were marked, and `resolvePlacement` takes any three marks; Append keeps its own place at the end. Fit to fill needs all four and sets the clip's speed. An edit placed by timeline marks clears them, as a lift does, so a range left from an earlier edit cannot move the next Insert away from the playhead.
+- **The sample step** is offered for every clip but refused, with its own line, for a clip that is not audio, rather than hidden, so the select does not change under the person as the selection moves.
+
 ## 2.32.0 · OFX effects in the effects browser, LV2 beside CLAP and VST3 (`ui/media-pane.ts`; `ui/creator-panel.ts`; `ui/plugin-controls.ts`; `engine/plugins.ts`; `engine/types.ts`; `ui/category-icons.ts`; `i18n/*`)
 
 - **Plugins as a category.** OFX effects come from the catalogue like any effect, in a Plugins group, so the browser makes their cards, the search finds them and the hover preview shows them without a second list; each catalogue entry carries the plugin, which the card, the Creator panel and the preview copy into the effect entry.

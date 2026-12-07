@@ -1900,6 +1900,129 @@ def formcut_extension_command(
     return f"Ran {id}: {command}." + ("" if value is None else f" Result: {_text(value)}")
 
 
+# Trims and timeline interchange: the Pro tab's roll, slip, slide and ripple, and its OTIO, EDL and XML files.
+
+SAMPLES_PER_SECOND = 48000
+
+
+@mcp.tool(
+    name="formcut_trim",
+    title="Trim a clip by roll, slip, slide or ripple",
+    description=(
+        "Trim one clip on its track and return the new revision. roll moves the edit point after the clip (the clip "
+        "touching its end starts later); slip changes which part of its source the clip plays, in place; slide moves the "
+        "clip between its neighbours, which give and take the time; ripple moves the clip's In or Out edge (edge) and "
+        "everything after it on the track, so no gap opens. delta is in seconds, frames of the project's rate, or "
+        "samples at 48 kHz: an audio clip's times land on the sample grid, so a trim by 1 sample moves its sound by one "
+        "sample. A trim that would leave a clip under 0.05 s, read before its source or hit another clip is refused "
+        "with the reason and changes nothing. For three-point edits use formcut_place; for a four-point edit (fit to fill) "
+        "or a lift, formcut_edit with edit.fit or edit.lift."
+    ),
+    annotations={
+        "title": "Trim a clip by roll, slip, slide or ripple",
+        "readOnlyHint": False,
+        "destructiveHint": False,
+        "idempotentHint": False,
+        "openWorldHint": False,
+    },
+)
+def formcut_trim(
+    project_id: Annotated[str, Field(min_length=1, description="Project id")],
+    revision: Annotated[int, Field(ge=0, description="Revision last seen for this project")],
+    clip_id: Annotated[str, Field(min_length=1, description="The clip to trim, from formcut_get_project")],
+    operation: Annotated[Literal["roll", "slip", "slide", "ripple"], Field(description="Which trim")],
+    delta: Annotated[float, Field(ge=-100000, le=100000, description="How far, in unit; negative is earlier")],
+    unit: Annotated[Literal["seconds", "frames", "samples"], Field(description="The unit of delta")] = "seconds",
+    edge: Annotated[Literal["in", "out"], Field(description="For ripple: the clip's In (start) or Out (end) edge")] = "out",
+) -> str:
+    seconds = float(delta)
+    if unit == "samples":
+        seconds = seconds / SAMPLES_PER_SECOND
+    elif unit == "frames":
+        ok, project = _rpc("project.get", {"id": project_id})
+        if not ok:
+            return project
+        seconds = seconds / float(project.get("fps") or 30)
+    if abs(seconds) > 3600:
+        return "delta is more than an hour; nothing was changed."
+    command = {"op": f"edit.{operation}", "clipId": clip_id, "delta": seconds, "edge": edge}
+    ok, edited = _rpc("project.edit", {"id": project_id, "revision": revision, "commands": [command]})
+    if not ok:
+        return f"{edited}\nNothing was changed. Read the clip and its neighbours with formcut_get_project and try a smaller delta."
+    return f"{operation} by {delta:g} {unit} applied; project is now revision {edited.get('revision')}"
+
+
+@mcp.tool(
+    name="formcut_timeline_export",
+    title="Write a timeline as an OTIO, EDL or XML file",
+    description=(
+        "Write one of a project's timelines as an interchange file and return its text, its file name and a report of "
+        "anything the format could not carry. format: otio (OpenTimelineIO, every track), edl (CMX 3600, one track, "
+        "chosen by track), fcp7 (Final Cut Pro 7 XML) or fcpxml (Final Cut Pro X). Changes nothing; save the text "
+        "yourself. To read such a file into a project use formcut_timeline_import."
+    ),
+    annotations={
+        "title": "Write a timeline as an OTIO, EDL or XML file",
+        "readOnlyHint": True,
+        "destructiveHint": False,
+        "idempotentHint": True,
+        "openWorldHint": False,
+    },
+)
+def formcut_timeline_export(
+    project_id: Annotated[str, Field(min_length=1, description="Project id")],
+    format: Annotated[Literal["otio", "edl", "fcp7", "fcpxml"], Field(description="The interchange format")] = "otio",
+    timeline: Annotated[int | None, Field(ge=0, le=12, description="Timeline index; the open one when left out")] = None,
+    track: Annotated[int, Field(ge=0, le=63, description="For edl: the track index to write")] = 0,
+) -> str:
+    params: dict[str, Any] = {"id": project_id, "format": format, "track": track}
+    if timeline is not None:
+        params["timeline"] = timeline
+    ok, written = _rpc("timeline.export", params)
+    if not ok:
+        return written
+    report = written.get("report") or []
+    lines = [f"{written.get('name')} ({len(written.get('text') or '')} characters)"]
+    lines += [f"  not carried: {line}" for line in report]
+    return "\n".join(lines) + "\n\n" + str(written.get("text") or "")
+
+
+@mcp.tool(
+    name="formcut_timeline_import",
+    title="Read an OTIO, EDL or XML file into a new timeline",
+    description=(
+        "Read an interchange file's text into a project as a new timeline, opened, as one undoable edit, and return the "
+        "new revision, the timeline's id and a report of anything the file held that formcut could not carry. Media is "
+        "matched by name in formcut's library, so import the footage with formcut_import_media first. format: otio, edl, "
+        "fcp7 or fcpxml; fps is the EDL's timecode rate. A project holds at most 13 timelines."
+    ),
+    annotations={
+        "title": "Read an OTIO, EDL or XML file into a new timeline",
+        "readOnlyHint": False,
+        "destructiveHint": False,
+        "idempotentHint": False,
+        "openWorldHint": False,
+    },
+)
+def formcut_timeline_import(
+    project_id: Annotated[str, Field(min_length=1, description="Project id")],
+    revision: Annotated[int, Field(ge=0, description="Revision last seen for this project")],
+    format: Annotated[Literal["otio", "edl", "fcp7", "fcpxml"], Field(description="The interchange format of text")],
+    text: Annotated[str, Field(min_length=1, max_length=20_000_000, description="The file's whole text")],
+    fps: Annotated[float, Field(gt=0, le=120, description="For edl: the timecode rate")] = 30.0,
+) -> str:
+    ok, read = _rpc("timeline.import", {"id": project_id, "revision": revision, "format": format, "text": text, "fps": fps})
+    if not ok:
+        return f"{read}\nNothing was changed."
+    summary = (
+        f"Imported {read.get('name')} as timeline {read.get('index')} ({read.get('timelineId')}) with {read.get('clips')} "
+        f"clip(s); project is now revision {read.get('revision')}"
+    )
+    lines = [summary]
+    lines += [f"  not carried: {line}" for line in read.get("report") or []]
+    return "\n".join(lines)
+
+
 def main() -> None:
     try:
         mcp.run(transport="stdio")

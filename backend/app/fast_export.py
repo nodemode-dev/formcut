@@ -241,7 +241,7 @@ def padding(frames: int, fps: int, rate: float, shift: float) -> str:
 def inputs(plan: Plan) -> list[str]:
     args: list[str] = []
     for segment in plan.sources:
-        args += ["-ss", str(segment.seek), "-t", f"{segment.span:.6f}", "-i", str(segment.source)]
+        args += ["-ss", f"{segment.seek:.9f}", "-t", f"{segment.span:.6f}", "-i", str(segment.source)]
     return args
 
 

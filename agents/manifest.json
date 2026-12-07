@@ -48,7 +48,10 @@
       "formcut_remove_package",
       "formcut_capabilities",
       "formcut_extensions_list",
-      "formcut_extension_command"
+      "formcut_extension_command",
+      "formcut_trim",
+      "formcut_timeline_export",
+      "formcut_timeline_import"
     ],
     "read_only": [
       "formcut_status",
@@ -73,7 +76,8 @@
       "formcut_preview_package",
       "formcut_list_packages",
       "formcut_capabilities",
-      "formcut_extensions_list"
+      "formcut_extensions_list",
+      "formcut_timeline_export"
     ],
     "approval_gated": [
       "formcut_import_media",
@@ -97,7 +101,9 @@
       "formcut_edit",
       "formcut_add_package",
       "formcut_remove_package",
-      "formcut_extension_command"
+      "formcut_extension_command",
+      "formcut_trim",
+      "formcut_timeline_import"
     ],
     "transports": [
       "stdio"

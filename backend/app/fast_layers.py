@@ -294,7 +294,7 @@ def inputs(plan: Plan, stills: dict[int, Path] | None = None) -> list[str]:
             args += ["-loop", "1", "-framerate", str(plan.fps), "-t", f"{layer.span + 2 / plan.fps:.6f}"]
             args += ["-i", str((stills or {})[number])]
         else:
-            args += ["-ss", str(layer.seek), "-t", f"{layer.span:.6f}", "-i", str(layer.source)]
+            args += ["-ss", f"{layer.seek:.9f}", "-t", f"{layer.span:.6f}", "-i", str(layer.source)]
     return args
 
 

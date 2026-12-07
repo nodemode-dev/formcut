@@ -17,6 +17,7 @@ from .read_methods import READ_METHODS
 from .render_api import RenderInput, export
 from .render_document import fits_track, track_kind, validate_document
 from .timing import source_time, speed_at
+from .trim_edits import fit_to_fill, trim
 
 router = APIRouter(prefix="/api/rpc", tags=["automation"])
 _lock = threading.RLock()
@@ -175,6 +176,34 @@ def _nest(project: dict, timeline: dict, clip_ids: list, name, follow: bool) -> 
     nested["duration"] = round((end - start) * 100) / 100
     tracks[used[0]]["clips"].append(nested)
     return {"clipId": nested["id"], "timelineId": inner["id"]}
+
+
+def _imported(project: dict, incoming) -> dict:
+    """timeline.import: a timeline read from an interchange file, added beside the others with fresh ids for it, its
+    tracks, clips and markers (a sound's link to its picture kept), and opened, as the window's command does."""
+    if not isinstance(incoming, dict) or not isinstance(incoming.get("tracks"), list) or not incoming["tracks"]:
+        raise ValueError("The file holds no tracks")
+    if len(project["timelines"]) >= TIMELINE_LIMIT:
+        raise ValueError("Thirteen timelines is the limit")
+    made = copy.deepcopy(incoming)
+    made["id"] = uuid.uuid4().hex
+    made["name"] = str(made.get("name") or f"Timeline {len(project['timelines']) + 1}")[:80]
+    renamed = {}
+    for track in made["tracks"]:
+        track["id"] = uuid.uuid4().hex
+        track["name"] = str(track.get("name") or "Track")
+        track["clips"] = [dict(clip) for clip in track.get("clips") or [] if isinstance(clip, dict)]
+        for clip in track["clips"]:
+            renamed[clip.get("id")] = clip["id"] = uuid.uuid4().hex
+    for track in made["tracks"]:
+        for clip in track["clips"]:
+            if clip.get("detachedFrom") in renamed:
+                clip["detachedFrom"] = renamed[clip["detachedFrom"]]
+    for marker in made.get("markers") or []:
+        marker["id"] = uuid.uuid4().hex
+    project["timelines"].append(made)
+    project["activeTimeline"] = len(project["timelines"]) - 1
+    return {"timelineId": made["id"], "index": project["activeTimeline"]}
 
 
 def apply_edit(project: dict, command: dict):
@@ -786,6 +815,38 @@ def apply_edit(project: dict, command: dict):
         )
     elif operation in ("edit.insert", "edit.overwrite"):
         return _place(project, timeline, command)
+    elif operation in ("edit.roll", "edit.slip", "edit.slide", "edit.ripple"):
+        # The Pro tab's trims (trim_edits.py, the window's trim-edits.ts twin), on the clip's own track.
+        if not located:
+            raise ValueError("Clip not found")
+        if located[0].get("locked"):
+            raise ValueError("The clip's track is locked")
+        located[0]["clips"] = trim(
+            located[0]["clips"], command["clipId"], operation[5:], command.get("delta", 0), str(command.get("edge", "out"))
+        )
+    elif operation == "edit.lift":
+        # [start, end) taken out of every unlocked track (or the ones listed), leaving the gap: the window's lift.
+        start, end = sorted((float(command["start"]), float(command["end"])))
+        if end - start <= 0.01:
+            raise ValueError("A lift range needs a length")
+        listed = command.get("tracks")
+        for index, track in enumerate(timeline["tracks"]):
+            if not track.get("locked") and (not isinstance(listed, list) or index in listed):
+                _carve(track, start, end)
+    elif operation == "edit.fit":
+        # A four-point edit: the clip's source [sourceIn, sourceOut) retimed to fill [clip.start, end), placed as an
+        # overwrite (the default) or an insert.
+        mode = str(command.get("mode", "overwrite"))
+        if mode not in ("overwrite", "insert"):
+            raise ValueError('A four-point edit\'s mode is "overwrite" or "insert"')
+        fitted = fit_to_fill(command["clip"], float(command["sourceOut"]), float(command["end"]))
+        sound = command.get("sound")
+        if isinstance(sound, dict) and isinstance(sound.get("clip"), dict):
+            sound = {**sound, "clip": {**sound["clip"], "speed": fitted["speed"]}}
+        return _place(project, timeline, {**command, "op": f"edit.{mode}", "clip": fitted, "sound": sound})
+    elif operation == "timeline.import":
+        # The read timeline rides in "imported": "timeline" is every command's index of the timeline it edits.
+        return _imported(project, command.get("imported"))
     elif operation == "bus.add":
         buses = timeline.setdefault("buses", [])
         if len(buses) >= 16:
@@ -926,6 +987,38 @@ def dispatch(method: str, params: dict):
         if not cues:
             raise ValueError("No cues found: expected SRT or WebVTT text")
         return {"cues": [cue.model_dump() for cue in cues]}
+    if method == "timeline.export":
+        from .interchange import export_document
+
+        project = store.get_project(str(params.get("id") or ""))
+        if not project:
+            raise ValueError("Project not found")
+        try:
+            return export_document(str(params.get("format") or "otio"), project, params.get("timeline"), int(params.get("track") or 0))
+        except LookupError as exc:
+            raise ValueError(str(exc)) from None
+    if method == "timeline.import":
+        # A timeline read from an interchange file and added to the project as one edit (revision checked, undoable),
+        # with the report of what the file held that formcut could not carry.
+        from .interchange import import_document
+
+        try:
+            read, report = import_document(str(params.get("format") or ""), str(params.get("text") or ""), float(params.get("fps") or 30))
+        except LookupError as exc:
+            raise ValueError(str(exc)) from None
+        edit = {key: params[key] for key in ("id", "revision", "session") if key in params}
+        saved = dispatch("project.edit", {**edit, "commands": [{"op": "timeline.import", "imported": read}]})
+        index = int(saved.get("activeTimeline", 0))
+        added = saved["timelines"][index]
+        clips = sum(len(track.get("clips") or []) for track in added["tracks"])
+        return {
+            "revision": saved.get("revision"),
+            "timelineId": added["id"],
+            "index": index,
+            "name": added.get("name"),
+            "clips": clips,
+            "report": report,
+        }
     if method == "captions.export":
         from .subtitles import Cue, write
 
@@ -1248,6 +1341,8 @@ def dispatch(method: str, params: dict):
                 "media.ducking",
                 "captions.import",
                 "captions.export",
+                "timeline.export",
+                "timeline.import",
                 "project.list",
                 "project.create",
                 "project.get",
@@ -1336,6 +1431,13 @@ def dispatch(method: str, params: dict):
                 "timeline.update",
                 "edit.insert",
                 "edit.overwrite",
+                "edit.fit",
+                "edit.lift",
+                "edit.roll",
+                "edit.slip",
+                "edit.slide",
+                "edit.ripple",
+                "timeline.import",
                 "bus.add",
                 "bus.remove",
                 "mixer.set",

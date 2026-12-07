@@ -5,12 +5,16 @@ import type { Clip } from "../engine/types";
 import { t } from "../i18n";
 import { LAYOUTS, chooseLayout, currentLayout, keyLabel } from "./keymap";
 import { trackKind, trackLabels } from "../engine/tracks";
+import { SAMPLE_RATE, fitToFill, resolvePlacement } from "../engine/trim-edits";
 
 // The library panel's Pro tab (FilmCraft's Premiere workflow, which formcut lacked): a source monitor where a media
 // item is played, marked In and Out (buttons, or I and O while the tab is open), and sent to the timeline at the
 // playhead as an Insert (the timeline makes room) or an Overwrite (the target track's range is replaced); and a
 // timeline range, marked from the playhead, that Lift removes leaving the gap or Extract removes closing it.
-// Engine commands: edit.insert, edit.overwrite, edit.lift, timeline.cut-range.
+// Three-point editing: any three of the source In and Out and the timeline In and Out place the edit (resolvePlacement
+// in trim-edits.ts); with all four, Fit to fill retimes the source to the timeline range.
+// Engine commands: edit.insert, edit.overwrite, edit.lift, timeline.cut-range, and edit.roll, edit.slip, edit.slide and
+// edit.ripple for the trims, whose sample step moves an audio clip by one 48 kHz sample.
 
 const PLAYABLE = new Set(["video", "audio"]);
 
@@ -46,7 +50,9 @@ export function buildProView(engine: ProjectEngine, bin: MediaBin) {
     <div class="pro-buttons">
       <button type="button" class="chip" data-act="insert">${t("pro.insert")}</button>
       <button type="button" class="chip" data-act="overwrite">${t("pro.overwrite")}</button>
+      <button type="button" class="chip" data-act="fit">${t("pro.fit")}</button>
     </div>
+    <p class="pro-status" data-pro="editstatus"></p>
     <div class="pro-head">${t("pro.timeline")}</div>
     <div class="pro-row"><span class="pro-marks" data-pro="range"></span></div>
     <div class="pro-buttons">
@@ -57,13 +63,13 @@ export function buildProView(engine: ProjectEngine, bin: MediaBin) {
     </div>
     <div class="pro-head">${t("pro.trim")}</div>
     <div class="prop-row"><span>${t("pro.step")}</span><select class="mini-select" data-pro="step" aria-label="${t("pro.step")}">
-      <option value="frame">${t("pro.frame")}</option><option value="frames5">${t("pro.frames5")}</option><option value="second">${t("pro.second")}</option>
+      <option value="frame">${t("pro.frame")}</option><option value="frames5">${t("pro.frames5")}</option><option value="second">${t("pro.second")}</option><option value="sample">${t("pro.sample")}</option>
     </select><span class="prop-aux"></span></div>
-    ${["roll", "slip", "slide"]
+    ${[["roll", "roll", "out"], ["slip", "slip", "out"], ["slide", "slide", "out"], ["ripplein", "ripple", "in"], ["rippleout", "ripple", "out"]]
       .map(
-        (name) => `<div class="pro-trim"><span>${t(`pro.${name}`)}</span><div class="pro-buttons">
-          <button type="button" data-trim="${name}" data-dir="-1">${t("pro.earlier")}</button>
-          <button type="button" data-trim="${name}" data-dir="1">${t("pro.later")}</button></div></div>`,
+        ([label, name, edge]) => `<div class="pro-trim"><span>${t(`pro.${label}`)}</span><div class="pro-buttons">
+          <button type="button" data-trim="${name}" data-edge="${edge}" data-dir="-1">${t("pro.earlier")}</button>
+          <button type="button" data-trim="${name}" data-edge="${edge}" data-dir="1">${t("pro.later")}</button></div></div>`,
       )
       .join("")}
     <p class="pro-status" data-pro="trimstatus"></p>
@@ -98,6 +104,9 @@ export function buildProView(engine: ProjectEngine, bin: MediaBin) {
   let source: MediaItem | null = null;
   let markIn = 0;
   let markOut = 0;
+  // whether the source In and Out were marked by the person, rather than left at the source's ends
+  let inSet = false;
+  let outSet = false;
   let rangeIn: number | null = null;
   let rangeOut: number | null = null;
   // the source's position: shown as a frame the engine decodes (any codec it reads); the video element only plays,
@@ -174,6 +183,8 @@ export function buildProView(engine: ProjectEngine, bin: MediaBin) {
     source = bin.all.find((item) => item.id === id) ?? null;
     markIn = 0;
     markOut = length();
+    inSet = false;
+    outSet = false;
     position = 0;
     usable = false;
     shown = "";
@@ -192,26 +203,60 @@ export function buildProView(engine: ProjectEngine, bin: MediaBin) {
     showTime();
   }
 
-  function edit(kind: "edit.insert" | "edit.overwrite", at = engine.snapshot.playhead) {
-    if (!source || markOut - markIn <= 0.01) return;
-    const clip = {
-      id: crypto.randomUUID(),
-      kind: source.kind,
-      label: source.name,
-      start: Math.round(at * 1000) / 1000,
-      duration: Math.round((markOut - markIn) * 1000) / 1000,
-      mediaId: source.id,
-      sourceIn: Math.round(markIn * 1000) / 1000,
-      filmstrip: source.kind === "video",
-    } as unknown as Clip;
+  const editStatus = el.querySelector<HTMLElement>('[data-pro="editstatus"]')!;
+  function say(text: string) {
+    if (editStatus.textContent !== text) editStatus.textContent = text;
+  }
+
+  // Where the edit goes: at `at` with the source's marked range (Append), else by three-point editing; with `fit`, the
+  // source's In to Out retimed to fill the timeline's In to Out. Null, said in the status line, when it cannot be placed.
+  function placed(at: number | undefined, fit: boolean): Clip | null {
+    if (!source) return null;
+    const base = { id: crypto.randomUUID(), kind: source.kind, label: source.name, mediaId: source.id, filmstrip: source.kind === "video" };
+    const r = (v: number) => Math.round(v * 1000) / 1000;
+    try {
+      if (fit) {
+        if (!inSet || !outSet || rangeIn === null || rangeOut === null) throw new Error("four marks");
+        const clip = { ...base, start: r(Math.min(rangeIn, rangeOut)), duration: 1, sourceIn: r(markIn) } as unknown as Clip;
+        return fitToFill(clip, markOut, Math.max(rangeIn, rangeOut));
+      }
+      if (at !== undefined) {
+        if (markOut - markIn <= 0.01) throw new Error("empty");
+        return { ...base, start: r(at), duration: r(markOut - markIn), sourceIn: r(markIn) } as unknown as Clip;
+      }
+      const spot = resolvePlacement({
+        sourceIn: inSet ? markIn : null,
+        sourceOut: outSet ? markOut : null,
+        sourceLength: length(),
+        timelineIn: rangeIn,
+        timelineOut: rangeOut,
+        playhead: engine.snapshot.playhead,
+      });
+      return { ...base, ...spot } as unknown as Clip;
+    } catch {
+      say(t(fit ? "pro.fitneeds" : "pro.placefail"));
+      return null;
+    }
+  }
+
+  function edit(kind: "edit.insert" | "edit.overwrite", at?: number, fit = false) {
+    const clip = placed(at, fit);
+    if (!source || !clip) return;
+    say("");
     const soundTrack = source.kind === "video" && !soundPick.closest<HTMLElement>("[data-feature]")?.hidden && soundPick.value !== "" ? Number(soundPick.value) : -1;
     if (soundTrack < 0) {
       engine.dispatch(kind, { trackIndex: Number(trackPick.value), clip });
-      return;
+    } else {
+      const sound = { ...clip, id: crypto.randomUUID(), kind: "audio", label: source.name, detachedFrom: clip.id, filmstrip: false } as unknown as Clip;
+      engine.dispatch(kind, { trackIndex: Number(trackPick.value), clip: { ...clip, muted: true }, sound: { trackIndex: soundTrack, clip: sound } });
     }
-    const sound = { ...clip, id: crypto.randomUUID(), kind: "audio", label: source.name, detachedFrom: clip.id, filmstrip: false } as unknown as Clip;
-    clip.muted = true;
-    engine.dispatch(kind, { trackIndex: Number(trackPick.value), clip, sound: { trackIndex: soundTrack, clip: sound } });
+    // timeline marks are used once: an edit placed by them clears them, so a later Insert is at the playhead again
+    if (at === undefined && (rangeIn !== null || rangeOut !== null)) {
+      rangeIn = null;
+      rangeOut = null;
+      engine.dispatch("range.clear", {});
+      showMarks();
+    }
   }
 
   const formatPick = el.querySelector<HTMLSelectElement>('[data-pro="format"]')!;
@@ -270,8 +315,13 @@ export function buildProView(engine: ProjectEngine, bin: MediaBin) {
   }
 
   function act(name: string) {
-    if (name === "in") markIn = Math.min(now(), markOut);
-    else if (name === "out") markOut = Math.max(now(), markIn);
+    if (name === "in") {
+      markIn = Math.min(now(), markOut);
+      inSet = true;
+    } else if (name === "out") {
+      markOut = Math.max(now(), markIn);
+      outSet = true;
+    }
     else if (name === "play" && usable) {
       if (video.paused) {
         video.currentTime = position;
@@ -288,6 +338,7 @@ export function buildProView(engine: ProjectEngine, bin: MediaBin) {
     }
     else if (name === "insert") edit("edit.insert");
     else if (name === "overwrite") edit("edit.overwrite");
+    else if (name === "fit") edit("edit.overwrite", undefined, true);
     else if (name === "export") void exportTimeline();
     else if (name === "import") fileInput.click();
     else if (name === "tin" || name === "tout") {
@@ -379,18 +430,22 @@ export function buildProView(engine: ProjectEngine, bin: MediaBin) {
   const trimStatus = el.querySelector<HTMLElement>('[data-pro="trimstatus"]')!;
   const stepPick = el.querySelector<HTMLSelectElement>('[data-pro="step"]')!;
 
-  function trim(name: string, direction: number) {
+  function trim(name: string, edge: string, direction: number) {
     const clipId = engine.snapshot.selectedClipId;
     const found = clipId ? engine.findClip(clipId) : null;
     if (!clipId || !found) {
       trimStatus.textContent = t("pro.select");
       return;
     }
+    if (stepPick.value === "sample" && found.clip.kind !== "audio") {
+      trimStatus.textContent = t("pro.sampleaudio");
+      return;
+    }
     const fps = (engine.snapshot as unknown as { fps?: number }).fps || 30;
-    const step = stepPick.value === "second" ? 1 : stepPick.value === "frames5" ? 5 / fps : 1 / fps;
+    const step = stepPick.value === "second" ? 1 : stepPick.value === "frames5" ? 5 / fps : stepPick.value === "sample" ? 1 / SAMPLE_RATE : 1 / fps;
     const track = engine.snapshot.timelines[engine.snapshot.activeTimeline].tracks[found.trackIndex];
     const was = JSON.stringify(track.clips);
-    engine.dispatch(`edit.${name}`, { clipId, delta: direction * step });
+    engine.dispatch(`edit.${name}`, { clipId, delta: direction * step, edge });
     const changed = JSON.stringify(engine.snapshot.timelines[engine.snapshot.activeTimeline].tracks[found.trackIndex].clips) !== was;
     const text = changed ? "" : t("pro.refused");
     if (trimStatus.textContent !== text) trimStatus.textContent = text;
@@ -400,7 +455,7 @@ export function buildProView(engine: ProjectEngine, bin: MediaBin) {
     const target = event.target as HTMLElement;
     const trimButton = target.closest<HTMLElement>("[data-trim]");
     if (trimButton) {
-      trim(trimButton.dataset.trim!, Number(trimButton.dataset.dir));
+      trim(trimButton.dataset.trim!, trimButton.dataset.edge || "out", Number(trimButton.dataset.dir));
       return;
     }
     const button = target.closest<HTMLElement>("[data-act]");

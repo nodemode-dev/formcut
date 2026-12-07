@@ -300,7 +300,7 @@ def test_a_gap_is_black_for_exactly_its_frames():
 
 def test_every_source_is_sought_where_the_decoder_would_seek():
     plan = plan_with(Segment(30, Path("/m/a.mp4"), 30.0, 320, 180, 1.5, 0.0, 1.2))
-    assert inputs(plan) == ["-ss", "1.5", "-t", "1.200000", "-i", str(Path("/m/a.mp4"))]
+    assert inputs(plan) == ["-ss", "1.500000000", "-t", "1.200000", "-i", str(Path("/m/a.mp4"))]
 
 
 def test_a_source_at_the_canvas_size_is_not_rescaled():
