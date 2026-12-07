@@ -18,7 +18,7 @@ const HEAD_W = 248;
 function clipHtml(c: Clip, selectedId: string | null): string {
   const left = c.start * PX_PER_SEC;
   const width = c.duration * PX_PER_SEC - 3;
-  const compact = c.kind === "text" || c.kind === "filter";
+  const compact = c.kind === "text" || c.kind === "filter" || c.kind === "graphic";
   const label = escapeHtml(c.label);
   const inner = compact
     ? `<div class="bar">${c.kind === "filter" ? icon("sliders") : ""}${label}</div>${c.fx ? `<span class="fx-chip">fx</span>` : ""}`
