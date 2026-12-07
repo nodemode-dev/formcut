@@ -1104,6 +1104,38 @@ input[type="range"], input[type="checkbox"], input[type="radio"], input[type="co
 .scopes-head { display: flex; align-items: center; gap: var(--sp-2); }
 .scopes-title { flex: 1; color: var(--ink-soft); font-size: 12px; }
 .scopes-canvas { width: 100%; flex: 1 1 auto; min-height: 0; object-fit: contain; background: var(--inset); border-radius: var(--radius-s); }
+.pane-mixer { gap: var(--sp-2); padding: var(--sp-2); }
+.mixer-head { display: flex; align-items: center; gap: var(--sp-2); }
+.mixer-title { color: var(--ink-soft); font-size: 12px; }
+.mixer-loudness { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-align: right; color: var(--ink-faint); font: 11px/1.4 var(--font-mono); font-variant-numeric: tabular-nums; }
+.mixer-strips { flex: 1 1 auto; min-height: 0; display: flex; gap: var(--sp-1); overflow: auto; }
+.mixer-strip { min-height: max-content; }
+.mixer-strip > :not(.mixer-body) { flex: none; }
+.mixer-strip {
+  flex: none; width: 96px; display: flex; flex-direction: column; align-items: stretch; gap: var(--sp-1);
+  padding: var(--sp-1); border: 1px solid var(--edge); border-radius: var(--radius-s); background: var(--inset);
+}
+.mixer-strip.is-master { border-color: var(--cue-line); }
+.mixer-name { height: 16px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--ink-soft); font-size: 11px; }
+.mixer-inserts { display: flex; flex-direction: column; gap: 2px; min-height: 18px; }
+.mixer-insert { height: 18px; padding: 0 var(--sp-1); border-radius: var(--radius-sm); background: var(--raise-edge); color: var(--ink); font-size: 10px; text-align: left; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mixer-insert:hover { text-decoration: line-through; }
+.mixer-add, .mixer-output { width: 100%; min-width: 0; }
+.mixer-sends { display: flex; flex-direction: column; gap: 2px; }
+.mixer-send { display: flex; flex-direction: column; color: var(--ink-faint); font-size: 10px; }
+.mixer-send input { width: 100%; }
+.mixer-pan { width: 100%; }
+.mixer-body { flex: 1 1 auto; min-height: 120px; display: flex; justify-content: center; gap: var(--sp-2); }
+.mixer-meter { position: relative; width: 6px; border-radius: 3px; background: var(--edge); overflow: hidden; }
+.mixer-meter-fill { position: absolute; inset: 0; transform-origin: bottom; transform: scaleY(0); background: var(--cue-ink); }
+.mixer-meter-fill.is-over { background: var(--cue); }
+.mixer-strip:not(.is-master) .mixer-meter { visibility: hidden; }
+.mixer-fader { writing-mode: vertical-lr; direction: rtl; width: 22px; height: 100%; }
+.mixer-db, .mixer-peak { height: 14px; text-align: center; font: 11px/14px var(--font-mono); font-variant-numeric: tabular-nums; color: var(--ink-soft); }
+.mixer-peak { color: var(--ink-faint); }
+.mixer-buttons { display: flex; justify-content: center; gap: var(--sp-1); min-height: 22px; }
+.mixer-buttons .iconbtn { width: 22px; height: 22px; color: var(--ink-faint); }
+.mixer-buttons .iconbtn.is-accent { color: var(--cue); }
 .ws-row { display: flex; align-items: center; gap: var(--sp-1); }
 .ws-row .ws-pick { flex: 1; min-width: 0; }
 .ws-row .ws-remove { width: 22px; height: 22px; color: var(--ink-faint); }

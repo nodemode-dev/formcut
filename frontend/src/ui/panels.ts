@@ -2,11 +2,12 @@ import { t } from "../i18n";
 import { SCOPE_MODES, drawScope, type ScopeMode } from "./scopes";
 
 /**
- * The editor's panels, in the order the Panels menu lists them. The first three are built by main.ts; any other
+ * The editor's panels, in the order the Panels menu lists them. Media, Inspector, Timeline and Mixer are built by
+ * main.ts, which has the engine and the bin they need; any other
  * panel is built here and mounted into the workspace before the layout reads it, so adding a panel is adding an
  * entry with a build function.
  */
-export const PANE_IDS = ["media", "inspector", "timeline", "scopes"] as const;
+export const PANE_IDS = ["media", "inspector", "timeline", "scopes", "mixer"] as const;
 export type Pane = (typeof PANE_IDS)[number];
 
 const BUILDERS: Partial<Record<Pane, () => HTMLElement>> = {

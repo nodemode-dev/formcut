@@ -1,11 +1,12 @@
 import type { Clip, ProjectState, TrackKind } from "./types";
 import { insertIndexFor, trackKind } from "./tracks";
 import { duplicateTimeline, nestClips } from "./sequences";
+import { mixerCommand } from "./mixer";
 import { motionKeys } from "./motion";
 import { exactRate } from "./rates";
 import { SPEED_PRESETS, speedPoints, sourceTime, shiftedCurve, retimedKeys } from "./timing";
 
-export const CREATOR_COMMANDS = new Set(["timeline.import", "clip.device", "clip.speed-curve", "clip.motion", "clip.creator", "clip.detach", "clip.reattach", "clip.ripple-delete", "clip.rejoin", "clip.freeze-insert", "clip.link", "clip.unlink", "timeline.nest", "timeline.duplicate", "timeline.update", "track.add", "track.insert", "track.remove", "track.update", "timeline.add", "timeline.remove", "project.settings", "marker.add", "marker.remove", "marker.update"]);
+export const CREATOR_COMMANDS = new Set(["timeline.import", "clip.device", "clip.speed-curve", "clip.motion", "clip.creator", "clip.detach", "clip.reattach", "clip.ripple-delete", "clip.rejoin", "clip.freeze-insert", "clip.link", "clip.unlink", "timeline.nest", "timeline.duplicate", "timeline.update", "mixer.set", "bus.add", "bus.remove", "track.add", "track.insert", "track.remove", "track.update", "timeline.add", "timeline.remove", "project.settings", "marker.add", "marker.remove", "marker.update"]);
 
 /** Whether the given clips form a rejoinable chain; the reason key names why not. */
 export function rejoinEligibility(state: ProjectState, clipIds: string[]): { ok: true; ordered: Clip[]; trackIndex: number } | { ok: false, reason: string } {
@@ -244,6 +245,8 @@ export function creatorCommand(state: ProjectState, command: string, data: unkno
     } as never);
     state.activeTimeline = state.timelines.length - 1;
     state.selectedClipId = null;
+  } else if (command === "mixer.set" || command === "bus.add" || command === "bus.remove") {
+    mixerCommand(timeline, command, p);
   } else if (command === "timeline.nest") {
     nestClips(state, Array.isArray(p.clipIds) ? (p.clipIds as string[]) : state.selection, typeof p.name === "string" ? p.name : undefined, Boolean(p.follow));
   } else if (command === "timeline.duplicate") {

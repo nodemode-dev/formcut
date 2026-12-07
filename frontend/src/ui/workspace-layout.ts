@@ -18,12 +18,12 @@ export function installWorkspaceLayout(): void {
   type Slot = "left" | "right" | "bottom" | "float";
   mountPanels(workspace);
   const DEFAULTS = {
-    media: true, inspector: true, timeline: true, scopes: false, focus: false, height: 42,
+    media: true, inspector: true, timeline: true, scopes: false, mixer: false, focus: false, height: 42,
     left: 340, right: 344, swap: false, timelineTop: false,
     // P7: where each pane lives, and which pane is in front when two share a
     // slot. Stored per interface profile, so Easy and Advanced keep their own
     // arrangement rather than fighting over one.
-    slots: { media: "left" as Slot, inspector: "right" as Slot, timeline: "bottom" as Slot, scopes: "right" as Slot },
+    slots: { media: "left" as Slot, inspector: "right" as Slot, timeline: "bottom" as Slot, scopes: "right" as Slot, mixer: "right" as Slot },
     front: { left: "media", right: "inspector", bottom: "timeline", float: "" } as Record<Slot, string>,
     // 2.27.0: where each floating pane sits over the workspace, in pixels from its top left.
     floats: {} as Record<string, { x: number; y: number; w: number; h: number }>,
@@ -287,7 +287,7 @@ export function installWorkspaceLayout(): void {
     focus.setAttribute("aria-pressed", String(settings.focus));
     try { localStorage.setItem(layoutKey(), JSON.stringify(settings)); } catch { /* settings remain active */ }
   };
-  for (const [key, title] of [["media", "Media panel"], ["inspector", "Inspector panel"], ["timeline", "Timeline panel"], ["scopes", t("layout.pane.scopes")]] as const) {
+  for (const [key, title] of [["media", "Media panel"], ["inspector", "Inspector panel"], ["timeline", "Timeline panel"], ["scopes", t("layout.pane.scopes")], ["mixer", t("layout.pane.mixer")]] as const) {
     const button = document.createElement("button"); button.className = "dropdown-item"; button.textContent = title;
     button.addEventListener("click", () => { settings[key] = !settings[key]; settings.focus = false; apply(); }); menu.append(button); options.set(key, button);
   }
