@@ -42,6 +42,7 @@ The module list and the engine commands are generated from `frontend/src` by
 - `engine/coordinates.ts`
 - `engine/creator-commands.ts`
 - `engine/demo.ts`
+- `engine/graphics.ts`
 - `engine/json-delta.ts`
 - `engine/keyframes.ts`
 - `engine/live-mix.ts`
@@ -86,6 +87,7 @@ The module list and the engine commands are generated from `frontend/src` by
 - `ui/file-menu.ts`
 - `ui/focus-moves.ts`
 - `ui/font-tools.ts`
+- `ui/graphics-pane.ts`
 - `ui/help-menu.ts`
 - `ui/icons-lucide.ts`
 - `ui/icons.ts`

@@ -114,6 +114,17 @@ Shadow (cast beyond the clip's edges, so a scaled-down picture shows it) and
 Crop (each edge and a soft edge), and a Burn-in group: Timecode, Clip Name and
 Text Burn-in, whose text is typed in its row of the Effects group.
 
+Essential Graphics (2.30.0). Panels, Essential Graphics, or the Graphics
+workspace, which puts it on the right. Browse shows the graphics templates
+(Lower third, Headline, Callout, Badge and your own); a click adds one at the
+playhead on a new top track and opens Edit. Edit shows the settings the
+template's author chose: for a lower third, the name, the title, the bar, the
+accent and the name's colour. The bar follows the name and title, so it widens
+for a longer name. Under Layers, every layer is listed with all of its
+settings; Add puts in a text, a rectangle, an ellipse or an image layer, the
+eye beside a setting shows it in Edit, and Save as template keeps the graphic,
+with the settings you chose to show, among the templates in Browse.
+
 Project files and linked media. File > Save as project file writes the project to a `.fmc` file wherever you
 choose (for instance `~/Documents/Client/Launch.fmc`); from then on every save, the autosave included, writes that file
 too. File > Open project file reads one back. Import, on the computer formcut runs on, opens the system's own dialog
