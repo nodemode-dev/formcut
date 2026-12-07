@@ -767,6 +767,96 @@ def formcut_meter(
 
 
 @mcp.tool(
+    name="formcut_effect",
+    description=(
+        "Put a video or audio effect on a clip, change its settings, or take it off, and return the revision. "
+        "Effect ids come from formcut_catalogue; a video effect goes in the clip's effects, an audio effect in its "
+        "audioEffects. Settings are named numbers checked against the effect's declared ranges, which the reply "
+        "lists; text is what text-burn writes. With position, the change applies to that entry of the clip's list "
+        "(0 is first), otherwise to the first entry with the effect, or a new one at the end."
+    ),
+    annotations={"readOnlyHint": False, "destructiveHint": False, "openWorldHint": False},
+)
+def formcut_effect(
+    project_id: Annotated[str, Field(description="Project id")],
+    revision: Annotated[int, Field(ge=0, description="Revision last seen for this project")],
+    clip_id: Annotated[str, Field(description="The clip's id, from formcut_get_project")],
+    effect_id: Annotated[str, Field(description="An effect id from formcut_catalogue, for example parametric-eq or drop-shadow")],
+    settings_json: Annotated[str, Field(description='The settings to change, as a JSON object, for example {"lowGain": -6}')] = "{}",
+    amount: Annotated[
+        float | None, Field(ge=0, le=1, description="How much of the effect is mixed in, 0 to 1; a new one starts at 1")
+    ] = None,
+    text: Annotated[str, Field(max_length=200, description="The words a text-burn writes")] = "",
+    remove: Annotated[bool, Field(description="Take the effect off instead")] = False,
+    position: Annotated[int, Field(ge=-1, le=31, description="Which entry of the clip's list to change; -1 finds it")] = -1,
+) -> str:
+    from .catalogue import AUDIO_CHAINS, AUDIO_PARAM_SPECS, EFFECT_DEFAULTS, GRADES, PARAM_SPECS, VIDEO_EFFECTS
+
+    try:
+        settings = json.loads(settings_json or "{}")
+    except ValueError as error:
+        return f"settings_json is not valid JSON: {error}"
+    if not isinstance(settings, dict):
+        return "settings_json must be a JSON object of names and numbers."
+    if effect_id in AUDIO_CHAINS:
+        field = "audioEffects"
+        declared = {key: (spec["min"], spec["max"]) for key, spec in AUDIO_PARAM_SPECS.get(effect_id, {}).items()}
+    elif effect_id in VIDEO_EFFECTS or effect_id in GRADES:
+        field = "effects"
+        defaults = EFFECT_DEFAULTS.get(effect_id, {}) if effect_id in VIDEO_EFFECTS else GRADES[effect_id]
+        declared = {key: (PARAM_SPECS[key]["min"], PARAM_SPECS[key]["max"]) for key in defaults}
+    else:
+        return f"No effect {effect_id}. formcut_catalogue lists the video and audio effects."
+    ranges = ", ".join(f"{key} {low} to {high}" for key, (low, high) in declared.items()) or "none"
+    for key, value in settings.items():
+        if key not in declared:
+            return f"{effect_id} has no setting {key}. Its settings: {ranges}."
+        low, high = declared[key]
+        if not isinstance(value, (int, float)) or isinstance(value, bool) or not low <= value <= high:
+            return f"{effect_id} {key} is a number from {low} to {high}."
+    ok, project = _rpc("project.get", {"id": project_id})
+    if not ok:
+        return project
+    clip = next(
+        (
+            each
+            for timeline in project.get("timelines", [])
+            for track in timeline.get("tracks", [])
+            for each in track.get("clips", [])
+            if each.get("id") == clip_id
+        ),
+        None,
+    )
+    if clip is None:
+        return f"No clip {clip_id} in project {project_id}. formcut_get_project lists the clips."
+    entries = [dict(entry) for entry in clip.get(field) or []]
+    at = position if 0 <= position < len(entries) and entries[position].get("id") == effect_id else None
+    if at is None and position < 0:
+        at = next((index for index, entry in enumerate(entries) if entry.get("id") == effect_id), None)
+    if remove:
+        if at is None:
+            return f"Clip {clip_id} has no {effect_id} to take off."
+        entries.pop(at)
+    else:
+        if at is None:
+            entries.append({"id": effect_id, "amount": 1.0})
+            at = len(entries) - 1
+        entry = entries[at]
+        if amount is not None:
+            entry["amount"] = amount
+        if settings:
+            entry["params"] = {**(entry.get("params") or {}), **settings}
+        if text:
+            entry["text"] = text
+    command = {"op": "clip.update", "clipId": clip_id, "patch": {field: entries}}
+    ok, edited = _rpc("project.edit", {"id": project_id, "revision": revision, "commands": [command]})
+    if not ok:
+        return f"{edited}\nIf the revision was stale, call formcut_get_project to read the current one and retry."
+    done = f"took {effect_id} off" if remove else f"set {effect_id} (entry {at} of {field}, amount {entries[at].get('amount', 1)})"
+    return f"{done} on clip {clip_id}; settings of {effect_id}: {ranges}\nproject {project_id} is now revision {edited.get('revision')}"
+
+
+@mcp.tool(
     name="formcut_place",
     description=(
         "A three-point edit from the source monitor: put a range of a media item on the open sequence at a time, "
