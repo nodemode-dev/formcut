@@ -14,12 +14,12 @@ from PIL import Image, ImageColor, ImageDraw, ImageFilter, ImageOps
 
 from . import camera_log, device_layer, gpu, gpu_effects
 from .assets import apply_lut, asset_path, load_cube
-from .catalogue import GRADES, scale_pixel_params
+from .catalogue import CANVAS_EFFECTS, EFFECT_DEFAULTS, GRADES, clamp_params, scale_pixel_params
 from .color_grade import apply as apply_color_grade
 from .expressions import evaluate
 from .fonts import title_font
 from .media import MEDIA_DIR, _find, reversed_path
-from .pixel_effects import apply_colour_panel, apply_effects
+from .pixel_effects import apply_colour_panel, apply_effects, drop_shadow
 from .proxies import enabled as proxies_enabled
 from .proxies import usable as proxy_for
 from .render_document import flatten, nested_project, validate_document
@@ -109,6 +109,23 @@ DEFAULTS = {
     "flipH": False,
     "flipV": False,
 }
+
+
+def timecode(seconds: float, fps: float) -> str:
+    """A sequence time as hours, minutes, seconds and frames at the project's rate (non-drop)."""
+    base = max(1, round(fps))
+    frame = int(max(0.0, seconds) * fps + 1e-6)
+    frames, whole = frame % base, frame // base
+    return f"{whole // 3600:02d}:{whole // 60 % 60:02d}:{whole % 60:02d}:{frames:02d}"
+
+
+def cast_shadows(layer: np.ndarray, shadows: list[dict]) -> np.ndarray:
+    """A placed layer with each drop shadow of its chain beneath it, in order."""
+    for entry in shadows:
+        amount = max(0.0, min(1.0, float(entry.get("amount", 1))))
+        if amount > 0:
+            layer = drop_shadow(layer, clamp_params({**EFFECT_DEFAULTS[entry["id"]], **(entry.get("params") or {})}), amount)
+    return layer
 
 
 def crop_box(clip: dict) -> tuple[float, float, float, float] | None:
@@ -2197,6 +2214,8 @@ class FrameRenderer:
         on the device, so such a layer costs its effect and no readback."""
         if any(clip.get(key) for key in CPU_STEPS):
             return False
+        if any(entry.get("id") in CANVAS_EFFECTS and entry.get("enabled", True) is not False for entry in clip.get("effects") or []):
+            return False  # a drop shadow is cast from the placed layer on this side
         keyed = clip.get("key") or {}
         if keyed.get("spill") or keyed.get("holdout") or keyed.get("mode") == "difference" or keyed.get("refine"):
             return False  # the device's key pass has no spill, hold-out or colour difference: the key is made on this side
@@ -2285,6 +2304,13 @@ class FrameRenderer:
                         entry["params"] = params
                 # Pixel-measured parameters follow the decoded resolution, so a
                 # preview and its export agree on how strong an effect looks.
+            for entry in effects:
+                # 2.29.0: a burn-in writes what the renderer knows: the sequence's time here, or the clip's name
+                if entry["id"] == "timecode":
+                    entry["burn"] = timecode(float(clip["start"]) + local, float(self.project["fps"]))
+                elif entry["id"] == "clip-name":
+                    entry["burn"] = str(clip.get("label") or "")
+            shadows = [entry for entry in effects if entry["id"] in CANVAS_EFFECTS]
             if clip.get("effectId"):
                 effects.insert(0, {"id": LEGACY.get(clip["effectId"], clip["effectId"]), "amount": 1})
             if clip["kind"] == "filter":
@@ -2510,7 +2536,7 @@ class FrameRenderer:
                     layer = insert_match(layer, np.asarray(canvas), match, f"{clip.get('id')}:{round(local * 1000)}")
                 layer = self.transition(layer, clip, local)
                 layer = self.transition_out(layer, clip, local)
-                canvas = self._blend(canvas, layer, str(transform["blendMode"]))
+                canvas = self._blend(canvas, cast_shadows(layer, shadows), str(transform["blendMode"]))
                 continue
             native = _native()
             # The Rust warp-and-blend kernel blends in gamma; since R24 every blend is in light, so the kernel is
@@ -2522,6 +2548,7 @@ class FrameRenderer:
                 and canvas.dtype == np.uint8
                 and image.dtype == np.uint8
                 and not gpu_effects.active()
+                and not shadows
                 and _plainly_blended(clip, local, transform)
             ):
                 # Warp and blend in one Rust pass, identical to the Python path below.
@@ -2540,7 +2567,7 @@ class FrameRenderer:
             if clip.get("pushOut") and local >= clip["duration"]:
                 shift = self.height * min(1, (local - clip["duration"]) / clip["pushOut"])
                 layer = cv2.warpAffine(layer, np.float32([[1, 0, 0], [0, 1, -shift]]), (self.width, self.height))
-            canvas = self._blend(canvas, layer, str(transform["blendMode"]))
+            canvas = self._blend(canvas, cast_shadows(layer, shadows), str(transform["blendMode"]))
         self._final_flush = True
         try:
             done = self._flush(canvas)

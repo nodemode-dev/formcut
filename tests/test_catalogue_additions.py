@@ -11,7 +11,7 @@ from app import pixel_effects
 from app.catalogue import EFFECT_DEFAULTS, TRANSITIONS, VIDEO_EFFECTS, label
 from app.renderer import FrameRenderer
 
-NEW_EFFECTS = VIDEO_EFFECTS[VIDEO_EFFECTS.index("chroma-noise") + 1 :]
+NEW_EFFECTS = VIDEO_EFFECTS[VIDEO_EFFECTS.index("chroma-noise") + 1 : VIDEO_EFFECTS.index("lens-flare") + 1]
 NEW_TRANSITIONS = TRANSITIONS[TRANSITIONS.index("push-up") + 1 :]
 
 
@@ -26,7 +26,7 @@ def _frame():
 
 
 def test_the_catalogue_grew_as_described():
-    assert len(NEW_EFFECTS) == 18 and len(VIDEO_EFFECTS) == 76
+    assert len(NEW_EFFECTS) == 18 and len(VIDEO_EFFECTS) == 81
     assert len(NEW_TRANSITIONS) == 11 and len(TRANSITIONS) == 23
     assert label("vhs-tape") == "VHS Tape" and label("clock-wipe") == "Clock Wipe"
 

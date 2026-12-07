@@ -1,6 +1,6 @@
 import math
 
-from .catalogue import AUDIO_CHAINS, GRADES, TRANSITIONS, VIDEO_EFFECTS
+from .catalogue import AUDIO_CHAINS, AUDIO_PARAM_SPECS, GRADES, TRANSITIONS, VIDEO_EFFECTS
 
 
 def number(value, name, low=-100000, high=100000):
@@ -169,8 +169,12 @@ def clip_values(clip):
             if entry.get("id") not in allowed:
                 raise ValueError("Unknown processor")
             number(entry.get("amount", 1), "processor amount", 0, 1)
+            declared = AUDIO_PARAM_SPECS.get(entry["id"], {}) if field == "audioEffects" else {}
             for key, value in (entry.get("params") or {}).items():
-                number(value, key, -100, 100)
+                spec = declared.get(key)
+                number(value, key, spec["min"] if spec else -100, spec["max"] if spec else 100)
+            if entry.get("text") is not None and (not isinstance(entry["text"], str) or len(entry["text"]) > 200):
+                raise ValueError("An effect's text is at most 200 characters")
             keys = entry.get("keys") or {}
             if not isinstance(keys, dict) or len(keys) > 16:
                 raise ValueError("Invalid parameter keys")

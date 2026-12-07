@@ -178,7 +178,19 @@ VIDEO_EFFECTS = [
     "vhs-tape",
     "crt-screen",
     "lens-flare",
+    "drop-shadow",
+    "crop-edges",
+    "timecode",
+    "clip-name",
+    "text-burn",
 ]
+
+# Effects that change a layer's alpha or draw on it: the shadow is cast in the frame by the renderer, the crop clears
+# the edges, and the burn-ins write text the renderer hands them (the time, the clip's name, the entry's own text).
+ALPHA_EFFECTS = {"crop-edges"}
+BURN_INS = {"timecode", "clip-name", "text-burn"}
+CANVAS_EFFECTS = {"drop-shadow"}
+LAYER_EFFECTS = ALPHA_EFFECTS | BURN_INS | CANVAS_EFFECTS
 
 AUDIO_CHAINS = {
     "pitch_up": "aresample=48000,asetrate=60000,aresample=48000,atempo=0.8",
@@ -229,6 +241,13 @@ AUDIO_CHAINS = {
     "level-rider": "dynaudnorm=f=100:g=5:p=0.9:m=8",
     "peak-limiter": "alimiter=limit=0.8:attack=5:release=50",
     "deep-denoise": "afftdn=nf=-35:nr=20:tn=1",
+    # Built from their parameters by audio_chain; each entry here is the chain at the defaults.
+    "parametric-eq": "anull",
+    "compressor": "acompressor",
+    "limiter": "alimiter",
+    "gate": "agate",
+    "multiband-compressor": "anull",
+    "delay": "aecho",
 }
 
 TRANSITIONS = [
@@ -339,6 +358,8 @@ EFFECT_GROUPS = {
         "crt-screen",
         "lens-flare",
     ],
+    "Layer": ["drop-shadow", "crop-edges"],
+    "Burn-in": ["timecode", "clip-name", "text-burn"],
 }
 VIDEO_GROUPS_EXTRA = {"Repair": ["deflicker", "denoise-picture", "colour-match", "stabilise"]}
 
@@ -484,6 +505,7 @@ AUDIO_GROUPS = {
         "peak-limiter",
         "deep-denoise",
     ],
+    "Mix": ["parametric-eq", "compressor", "limiter", "gate", "multiband-compressor", "delay"],
 }
 
 
@@ -525,6 +547,18 @@ PARAM_SPECS = {
     "curvature": {"min": 0.0, "max": 0.4, "step": 0.01, "unit": "", "group": "shape"},
     "x": {"min": 0.0, "max": 1.0, "step": 0.01, "unit": "", "group": "shape"},
     "y": {"min": 0.0, "max": 1.0, "step": 0.01, "unit": "", "group": "shape"},
+    # Measured against the frame's height, not in pixels, so they need no scaling between a preview and its export.
+    "distance": {"min": 0.0, "max": 20.0, "step": 0.1, "unit": "%", "group": "shape"},
+    "angle": {"min": -180.0, "max": 180.0, "step": 1.0, "unit": "deg", "group": "shape"},
+    "softness": {"min": 0.0, "max": 10.0, "step": 0.1, "unit": "%", "group": "shape"},
+    "opacity": {"min": 0.0, "max": 1.0, "step": 0.01, "unit": "", "group": "shape"},
+    "left": {"min": 0.0, "max": 45.0, "step": 0.5, "unit": "%", "group": "shape"},
+    "top": {"min": 0.0, "max": 45.0, "step": 0.5, "unit": "%", "group": "shape"},
+    "right": {"min": 0.0, "max": 45.0, "step": 0.5, "unit": "%", "group": "shape"},
+    "bottom": {"min": 0.0, "max": 45.0, "step": 0.5, "unit": "%", "group": "shape"},
+    "feather": {"min": 0.0, "max": 20.0, "step": 0.1, "unit": "%", "group": "shape"},
+    "textSize": {"min": 2.0, "max": 20.0, "step": 0.5, "unit": "%", "group": "shape"},
+    "backdrop": {"min": 0.0, "max": 1.0, "step": 0.01, "unit": "", "group": "shape"},
 }
 
 # What a parameter means for one effect, where its general name would say less:
@@ -589,6 +623,12 @@ NAMES = {
     "crt-screen": "CRT Screen",
     "anaglyph": "Anaglyph 3D",
     "skin-smooth": "Skin Smoothing",
+    "parametric-eq": "Parametric EQ",
+    "multiband-compressor": "Multiband Compressor",
+    "crop-edges": "Crop",
+    "timecode": "Timecode",
+    "clip-name": "Clip Name",
+    "text-burn": "Text Burn-in",
     "gaussian": "Gaussian Blur",
     "box": "Box Blur",
     "edge": "Edge Detect",
@@ -624,7 +664,7 @@ def _preview_version() -> str:
     try:
         source = b"".join(
             Path(__file__).with_name(name).read_bytes()
-            for name in ("catalogue.py", "effect_previews.py", "pixel_effects.py", "renderer.py")
+            for name in ("catalogue.py", "effect_previews.py", "pixel_effects.py", "renderer.py", "audio_render.py")
         )
     except OSError:
         source = str(Path(sys.executable).stat().st_mtime_ns).encode()
@@ -698,6 +738,11 @@ EFFECT_DEFAULTS = {
     "clarity": {"intensity": 1},
     "dehaze": {"intensity": 1},
     "skin-smooth": {"intensity": 1},
+    "drop-shadow": {"distance": 2, "angle": 135, "softness": 1.5, "opacity": 0.6},
+    "crop-edges": {"left": 0, "top": 0, "right": 0, "bottom": 0, "feather": 0},
+    "timecode": {"textSize": 5, "x": 0.5, "y": 0.9, "backdrop": 0.5},
+    "clip-name": {"textSize": 5, "x": 0.5, "y": 0.1, "backdrop": 0.5},
+    "text-burn": {"textSize": 6, "x": 0.5, "y": 0.5, "backdrop": 0},
 }
 
 
@@ -774,7 +819,17 @@ def catalogue() -> dict:
             for k in VIDEO_EFFECTS
         ]
         + package_entries("video"),
-        "audio": [{"id": k, "name": label(k), "group": group_of(k, AUDIO_GROUPS)} for k in AUDIO_CHAINS] + package_entries("audio"),
+        "audio": [
+            {
+                "id": k,
+                "name": label(k),
+                "group": group_of(k, AUDIO_GROUPS),
+                "parameters": audio_params(k, None),
+                "declarations": audio_declarations(k),
+            }
+            for k in AUDIO_CHAINS
+        ]
+        + package_entries("audio"),
         "transitions": TRANSITIONS,
         "cutouts": CUTOUT_PRESETS,
         "blendModes": ["Normal", "Multiply", "Screen", "Overlay", "Darken", "Lighten", "Difference", "Add", "Subtract", "Soft Light"],
@@ -806,12 +861,157 @@ AUDIO_TEMPLATES: dict[str, str] = {
 }
 
 
+def _spec(low: float, high: float, default: float, step: float, unit: str, label: str) -> dict:
+    return {"min": low, "max": high, "default": default, "step": step, "unit": unit, "label": label}
+
+
+# The processors with real controls: every value an engine number, ranges held here, the chain built in the engine.
+AUDIO_PARAM_SPECS: dict[str, dict[str, dict]] = {
+    "parametric-eq": {
+        "lowFreq": _spec(20, 1000, 100, 1, "Hz", "lowFreq"),
+        "lowGain": _spec(-24, 24, 0, 0.5, "dB", "lowGain"),
+        "mid1Freq": _spec(40, 10000, 500, 1, "Hz", "mid1Freq"),
+        "mid1Gain": _spec(-24, 24, 0, 0.5, "dB", "mid1Gain"),
+        "mid1Q": _spec(0.1, 10, 1, 0.1, "", "mid1Q"),
+        "mid2Freq": _spec(200, 18000, 3000, 1, "Hz", "mid2Freq"),
+        "mid2Gain": _spec(-24, 24, 0, 0.5, "dB", "mid2Gain"),
+        "mid2Q": _spec(0.1, 10, 1, 0.1, "", "mid2Q"),
+        "highFreq": _spec(1000, 20000, 8000, 1, "Hz", "highFreq"),
+        "highGain": _spec(-24, 24, 0, 0.5, "dB", "highGain"),
+    },
+    "compressor": {
+        "threshold": _spec(-60, 0, -18, 0.5, "dB", "thresholdDb"),
+        "ratio": _spec(1, 20, 4, 0.1, ":1", "ratio"),
+        "attack": _spec(0.1, 200, 10, 0.1, "ms", "attack"),
+        "release": _spec(10, 2000, 150, 1, "ms", "release"),
+        "knee": _spec(1, 8, 2.8, 0.1, "dB", "knee"),
+        "makeup": _spec(0, 24, 0, 0.5, "dB", "makeup"),
+    },
+    "limiter": {
+        "input": _spec(0, 24, 0, 0.5, "dB", "inputGain"),
+        "ceiling": _spec(-24, 0, -1, 0.1, "dB", "ceiling"),
+        "release": _spec(1, 1000, 50, 1, "ms", "release"),
+    },
+    "gate": {
+        "threshold": _spec(-80, 0, -40, 0.5, "dB", "thresholdDb"),
+        "range": _spec(-90, 0, -40, 0.5, "dB", "range"),
+        "attack": _spec(0.1, 100, 5, 0.1, "ms", "attack"),
+        "release": _spec(10, 2000, 150, 1, "ms", "release"),
+    },
+    "multiband-compressor": {
+        "lowCross": _spec(60, 1000, 250, 1, "Hz", "lowCross"),
+        "highCross": _spec(1000, 10000, 4000, 1, "Hz", "highCross"),
+        "lowThreshold": _spec(-60, 0, -24, 0.5, "dB", "lowThreshold"),
+        "midThreshold": _spec(-60, 0, -24, 0.5, "dB", "midThreshold"),
+        "highThreshold": _spec(-60, 0, -24, 0.5, "dB", "highThreshold"),
+        "ratio": _spec(1, 20, 3, 0.1, ":1", "ratio"),
+    },
+    "delay": {
+        "time": _spec(1, 2000, 250, 1, "ms", "delayTime"),
+        "feedback": _spec(0, 0.9, 0.35, 0.01, "", "feedback"),
+        "mix": _spec(0, 1, 0.4, 0.01, "", "wet"),
+    },
+    **{key: {"strength": {**spec["strength"], "step": 1, "label": "strength"}} for key, spec in AUDIO_PARAMS.items()},
+}
+
+
+def audio_params(effect_id: str, params: dict | None) -> dict[str, float]:
+    """An audio effect's parameters at their declared defaults, with what was given held to each range."""
+    out = {}
+    for key, spec in AUDIO_PARAM_SPECS.get(effect_id, {}).items():
+        try:
+            value = float((params or {}).get(key, spec["default"]))
+        except (TypeError, ValueError):
+            value = float(spec["default"])
+        out[key] = max(float(spec["min"]), min(float(spec["max"]), value))
+    return out
+
+
+def audio_declarations(effect_id: str) -> list[dict]:
+    return [
+        {
+            "key": key,
+            "labelKey": "param." + spec["label"],
+            "min": spec["min"],
+            "max": spec["max"],
+            "default": spec["default"],
+            "step": spec["step"],
+            "unit": spec["unit"],
+            "group": "audio",
+        }
+        for key, spec in AUDIO_PARAM_SPECS.get(effect_id, {}).items()
+    ]
+
+
+def _db(value: float) -> float:
+    return 10 ** (value / 20)
+
+
+def _transfer(threshold: float, ratio: float) -> str:
+    """A compander's points: unity below the threshold, then the ratio up to 0 dB in."""
+    return f"-90/-90,{threshold:.1f}/{threshold:.1f},0/{threshold - threshold / ratio:.2f}"
+
+
+def _built_chain(effect_id: str, params: dict | None) -> str | None:
+    p = audio_params(effect_id, params)
+    if effect_id == "parametric-eq":
+        return (
+            f"lowshelf=f={p['lowFreq']:.0f}:g={p['lowGain']:.1f},"
+            f"equalizer=f={p['mid1Freq']:.0f}:t=q:w={p['mid1Q']:.2f}:g={p['mid1Gain']:.1f},"
+            f"equalizer=f={p['mid2Freq']:.0f}:t=q:w={p['mid2Q']:.2f}:g={p['mid2Gain']:.1f},"
+            f"highshelf=f={p['highFreq']:.0f}:g={p['highGain']:.1f}"
+        )
+    if effect_id == "compressor":
+        return (
+            f"acompressor=threshold={max(0.000976563, _db(p['threshold'])):.6f}:ratio={p['ratio']:.2f}:attack={p['attack']:.2f}"
+            f":release={p['release']:.1f}:knee={p['knee']:.2f}:makeup={_db(p['makeup']):.4f}"
+        )
+    if effect_id == "limiter":
+        return (
+            f"alimiter=level_in={_db(p['input']):.4f}:limit={max(0.0625, _db(p['ceiling'])):.5f}:attack=5"
+            f":release={p['release']:.1f}:level=0"
+        )
+    if effect_id == "gate":
+        return (
+            f"agate=threshold={max(0.000001, _db(p['threshold'])):.7f}:range={_db(p['range']):.7f}:ratio=20"
+            f":attack={p['attack']:.2f}:release={p['release']:.1f}"
+        )
+    if effect_id == "multiband-compressor":
+        low = p["lowCross"]
+        high = max(low * 1.5, p["highCross"])
+        bands = [
+            f"0.005,0.15 6 {_transfer(p['lowThreshold'], p['ratio'])} {low:.0f}",
+            f"0.003,0.1 6 {_transfer(p['midThreshold'], p['ratio'])} {high:.0f}",
+            f"0.001,0.05 6 {_transfer(p['highThreshold'], p['ratio'])} 22000",
+        ]
+        return "mcompand='" + " | ".join(bands) + "'"
+    if effect_id == "delay":
+        # A feedback delay as its repeats: each one later by the time and quieter by the feedback, while it is heard.
+        delays, decays = [], []
+        level = p["mix"]
+        for repeat in range(1, 9):
+            if level < 0.01 or p["time"] * repeat > 90000:
+                break
+            delays.append(f"{p['time'] * repeat:.1f}")
+            decays.append(f"{level:.4f}")
+            level *= p["feedback"]
+            if p["feedback"] <= 0:
+                break
+        if not delays:
+            return "anull"
+        return f"aecho=1:1:{'|'.join(delays)}:{'|'.join(decays)}"
+    return None
+
+
 def audio_chain(effect_id: str, params: dict | None) -> str:
     from .effect_packages import chain_for
 
     packaged = chain_for(effect_id, params)
     if packaged:
         return packaged
+    built = _built_chain(effect_id, params)
+    if built:
+        return built
     """The filter text for an effect, with any declared strength applied."""
     template = AUDIO_TEMPLATES.get(effect_id)
     if not template:
