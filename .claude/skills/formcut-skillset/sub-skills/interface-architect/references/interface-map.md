@@ -98,6 +98,7 @@ The module list and the engine commands are generated from `frontend/src` by
 - `ui/menu-fit.ts`
 - `ui/missing-media.ts`
 - `ui/mode-popout.ts`
+- `ui/panels.ts`
 - `ui/pin-corners.ts`
 - `ui/planar-workspace.ts`
 - `ui/preset-grid.ts`
@@ -107,6 +108,7 @@ The module list and the engine commands are generated from `frontend/src` by
 - `ui/remote-settings.ts`
 - `ui/render-preview.ts`
 - `ui/safe-text.ts`
+- `ui/scopes.ts`
 - `ui/settings-link.ts`
 - `ui/settings-popout.ts`
 - `ui/start-screen.ts`
@@ -129,6 +131,7 @@ The module list and the engine commands are generated from `frontend/src` by
 - `ui/webhooks-settings.ts`
 - `ui/work-area.ts`
 - `ui/workspace-layout.ts`
+- `ui/workspaces.ts`
 - `workers/transcription.ts`
 
 ## Engine commands

@@ -1580,5 +1580,19 @@
   "seq.back": "Volver a la secuencia exterior",
   "seq.duplicate": "Duplicar línea de tiempo",
   "seq.nest": "Anidar",
-  "seq.nest.tip": "Convierte los clips seleccionados en una secuencia propia, reproducida por un solo clip"
+  "seq.nest.tip": "Convierte los clips seleccionados en una secuencia propia, reproducida por un solo clip",
+  "layout.pane.scopes": "Osciloscopios",
+  "layout.slot.float": "flotante",
+  "layout.dock": "Acoplar",
+  "ws.title": "Espacios de trabajo",
+  "ws.name": "Nombre del espacio de trabajo",
+  "ws.save": "Guardar",
+  "ws.delete": "Eliminar espacio de trabajo",
+  "ws.edit": "Edición",
+  "ws.color": "Color",
+  "ws.audio": "Audio",
+  "ws.graphics": "Gráficos",
+  "ws.effects": "Efectos",
+  "pro.soundto": "Sonido a",
+  "pro.withpicture": "Con la imagen"
 }

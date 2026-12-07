@@ -1580,5 +1580,19 @@
   "seq.back": "Back to the outer sequence",
   "seq.duplicate": "Duplicate timeline",
   "seq.nest": "Nest",
-  "seq.nest.tip": "Make the selected clips a sequence of their own, played by one clip"
+  "seq.nest.tip": "Make the selected clips a sequence of their own, played by one clip",
+  "layout.pane.scopes": "Scopes",
+  "layout.slot.float": "floating",
+  "layout.dock": "Dock",
+  "ws.title": "Workspaces",
+  "ws.name": "Workspace name",
+  "ws.save": "Save",
+  "ws.delete": "Delete workspace",
+  "ws.edit": "Editing",
+  "ws.color": "Color",
+  "ws.audio": "Audio",
+  "ws.graphics": "Graphics",
+  "ws.effects": "Effects",
+  "pro.soundto": "Sound to",
+  "pro.withpicture": "With the picture"
 }
