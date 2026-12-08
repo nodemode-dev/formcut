@@ -54,9 +54,9 @@ fn binary(path: &Path) -> PathBuf {
     std::fs::read_dir(&folder)
         .ok()
         .and_then(|entries| {
-            entries.filter_map(|e| e.ok().map(|e| e.path())).find(|p| {
-                p.is_file() && (extension.is_empty() || p.extension().is_some_and(|x| x.eq_ignore_ascii_case(extension)))
-            })
+            entries
+                .filter_map(|e| e.ok().map(|e| e.path()))
+                .find(|p| p.is_file() && (extension.is_empty() || p.extension().is_some_and(|x| x.eq_ignore_ascii_case(extension))))
         })
         .unwrap_or(expected)
 }
