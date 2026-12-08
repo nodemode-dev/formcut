@@ -95,7 +95,46 @@ def plugin_dirs() -> list[Path]:
         dirs += [home / ".lv2", Path("/usr/lib/lv2"), Path("/usr/local/lib/lv2"), Path("/usr/OFX/Plugins")]
     named = [os.environ.get(key, "") for key in ("FORMCUT_PLUGIN_PATH", "LV2_PATH", "OFX_PLUGIN_PATH")]
     extra = [Path(p) for value in named for p in value.split(os.pathsep) if p]
-    return extra + dirs
+    added = [Path(p) for paths in user_folders().values() for p in paths]
+    return added + extra + dirs
+
+
+FOLDERS = DATA_DIR / "plugins" / "folders.json"
+FOLDER_FORMATS = ("vst3", "clap", "lv2", "ofx")
+
+
+def user_folders() -> dict[str, list[str]]:
+    """The plugin folders added in Settings (2.34.0), by format; they are scanned before the standard ones."""
+    try:
+        saved = json.loads(FOLDERS.read_text(encoding="utf-8"))
+    except (OSError, ValueError):
+        saved = {}
+    return {f: [p for p in saved.get(f, []) if isinstance(p, str)] for f in FOLDER_FORMATS}
+
+
+def _save_folders(folders: dict[str, list[str]]) -> None:
+    FOLDERS.parent.mkdir(parents=True, exist_ok=True)
+    staged = FOLDERS.with_suffix(".tmp")
+    staged.write_text(json.dumps(folders, indent=1), encoding="utf-8")
+    staged.replace(FOLDERS)
+
+
+def folder_listing() -> dict:
+    """Each format's folders: those added in Settings, and the standard ones this platform looks in."""
+    added = user_folders()
+    mine = {p for paths in added.values() for p in paths}
+    standard: dict[str, list[dict]] = {f: [] for f in FOLDER_FORMATS}
+    for folder in plugin_dirs():
+        if str(folder) in mine:
+            continue
+        name = str(folder).lower()
+        fmt = next((f for f in FOLDER_FORMATS if f in name), "vst3" if "vst" in name else None)
+        if fmt:
+            standard[fmt].append({"path": str(folder), "exists": folder.is_dir()})
+    return {
+        "added": {f: [{"path": p, "exists": Path(p).is_dir()} for p in paths] for f, paths in added.items()},
+        "standard": standard,
+    }
 
 
 def _bundle(path: Path) -> bool:
@@ -487,6 +526,42 @@ def list_plugins() -> dict:
 @router.post("/scan")
 def rescan(body: dict | None = None) -> dict:
     return scan(force=bool((body or {}).get("force")))
+
+
+def _folder_body(body: dict | None) -> tuple[str, str]:
+    fmt, path = (body or {}).get("format"), (body or {}).get("path")
+    if fmt not in FOLDER_FORMATS:
+        raise HTTPException(422, "A plugin folder is for VST3, CLAP, LV2 or OFX")
+    if not isinstance(path, str) or not path.strip() or len(path) > 4096:
+        raise HTTPException(422, "A plugin folder needs its path")
+    return fmt, str(Path(path.strip()).expanduser())
+
+
+@router.get("/folders")
+def folders_route() -> dict:
+    return folder_listing()
+
+
+@router.post("/folders")
+def add_folder(body: dict) -> dict:
+    """A folder added to a format's list, kept in the data folder, and the plugins scanned again."""
+    fmt, path = _folder_body(body)
+    if not Path(path).is_absolute() or not Path(path).is_dir():
+        raise HTTPException(422, f"{path} is not a folder on this computer")
+    folders = user_folders()
+    if path not in folders[fmt]:
+        folders[fmt].append(path)
+        _save_folders(folders)
+    return {**folder_listing(), "plugins": scan()}
+
+
+@router.post("/folders/remove")
+def remove_folder(body: dict) -> dict:
+    fmt, path = _folder_body(body)
+    folders = user_folders()
+    folders[fmt] = [p for p in folders[fmt] if p != path]
+    _save_folders(folders)
+    return {**folder_listing(), "plugins": scan()}
 
 
 @router.post("/describe")

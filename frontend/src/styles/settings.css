@@ -99,6 +99,13 @@
 .panel-row + .panel-row { border-top: 1px solid var(--edge); padding-top: var(--sp-2); }
 .panel-row input, .panel-row select { min-width: 120px; background: var(--control); color: var(--ink); border: 1px solid var(--edge); border-radius: var(--radius-s); padding: 5px 8px; }
 .panel-note { font-size: 12.5px; color: var(--ink-faint); line-height: 1.5; }
+.plug-folders { display: flex; flex-direction: column; gap: var(--sp-1); }
+.plug-folder { display: flex; align-items: center; gap: var(--sp-2); min-height: 28px; font-size: 12px; color: var(--ink-soft); }
+.plug-folder code { flex: 1 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-family: var(--font-mono, ui-monospace, monospace); }
+.plug-folder small { flex: 0 0 auto; color: var(--ink-faint); }
+.plug-folder.is-missing code { color: var(--ink-faint); }
+.plug-folder-add { display: flex; align-items: center; gap: var(--sp-2); }
+.plug-folder-add input { flex: 1 1 auto; min-width: 0; background: var(--control); color: var(--ink); border: 1px solid var(--edge); border-radius: var(--radius-s); padding: 5px 8px; }
 
 /* --- appearance ----------------------------------------------------------- */
 

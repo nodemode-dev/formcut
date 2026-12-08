@@ -2,6 +2,12 @@
 
 Reasoning behind the shell's startup, newest first.
 
+## 2.34.0 · one menu bar, and files dropped from the file manager (`src/main.rs`, `src/engine_lifecycle.rs`)
+
+- **The menu bar showed twice** on Linux (and would on Windows): the native menu was set on every system, and there it is a bar inside the window above the window's own File, Edit, View and Help. It is set only on macOS, where the system's bar is outside the window.
+- **Drops.** The main window kept Tauri's own drop handler, which takes files dragged in from the file manager before the page sees them; with `disable_drag_drop_handler` they reach the page's drop zones.
+- Checked: `cargo check` builds the shell. Not checked: a run on Linux, Windows or macOS.
+
 ## Unreleased · THIRD-PARTY-NOTICES.txt in every installer
 
 - **Resources.** `tauri.conf.json` installs `THIRD-PARTY-NOTICES.txt` beside `LICENSE`, `NOTICE` and `Licences.md`, and `backend/freeze.py` puts the same file inside the frozen engine, which is where Settings, About reads it.

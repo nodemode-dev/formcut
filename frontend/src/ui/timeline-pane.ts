@@ -11,6 +11,9 @@ import { paintClipBody } from "./clip-visuals";
 import { installTrackKeyframes } from "./track-keyframes";
 import { installWorkArea } from "./work-area";
 import { activeProfile, onInterfaceMode } from "./interface-mode";
+import { openUnder } from "./menu-fit";
+import { AudioPlayback } from "../engine/audio-playback";
+import { chord } from "./editor-actions";
 
 let PX_PER_SEC = 90;
 const HEAD_W = 248;
@@ -155,12 +158,16 @@ export function buildTimelinePane(engine: ProjectEngine, bin: MediaBin): HTMLEle
       const edges = [0, ...tl.tracks.flatMap((track) => track.clips.flatMap((clip) => [clip.start, clip.start + clip.duration]))];
       time = snapValue(time, edges);
     }
-    engine.dispatch("transport.seek", Math.round(time * state.fps) / state.fps);
+    const at = Math.round(time * state.fps) / state.fps;
+    engine.dispatch("transport.seek", at);
+    AudioPlayback.current?.scrub(at);
   };
   const beginScrub = (ev: PointerEvent, target: HTMLElement) => {
     if (ev.button !== 0) return;
     ev.preventDefault();
     engine.pause();
+    // the mix is made ready, if it is not, so the drag that follows can be heard
+    void AudioPlayback.current?.prepare(engine.snapshot);
     target.setPointerCapture(ev.pointerId);
     scrubTo(ev.clientX);
     const move = (move_ev: PointerEvent) => scrubTo(move_ev.clientX);
@@ -250,7 +257,58 @@ export function buildTimelinePane(engine: ProjectEngine, bin: MediaBin): HTMLEle
     const marker = (state.timelines[state.activeTimeline].markers ?? []).find((entry) => entry.id === node.dataset.marker);
     if (marker) engine.dispatch("transport.seek", marker.t);
   });
-  markerLayer.addEventListener("pointerdown", (ev) => { if ((ev.target as HTMLElement).closest("[data-marker]")) ev.stopPropagation(); });
+  // a marker dragged along the ruler moves there (one undo step, on release); a press that does not move still seeks
+  let markerMoved = false;
+  markerLayer.addEventListener("pointerdown", (ev) => {
+    const node = (ev.target as HTMLElement).closest<HTMLElement>("[data-marker]");
+    if (!node) return;
+    ev.stopPropagation();
+    if (ev.button !== 0) return;
+    markerMoved = false;
+    const startX = ev.clientX;
+    const from = parseFloat(node.style.left) || 0;
+    node.setPointerCapture(ev.pointerId);
+    const move = (e: PointerEvent) => {
+      if (!markerMoved && Math.abs(e.clientX - startX) < 3) return;
+      markerMoved = true;
+      node.classList.add("is-moving");
+      node.style.left = `${Math.max(0, from + e.clientX - startX)}px`;
+    };
+    const up = () => {
+      node.removeEventListener("pointermove", move);
+      node.removeEventListener("pointerup", up);
+      node.removeEventListener("pointercancel", up);
+      node.classList.remove("is-moving");
+      if (markerMoved) engine.dispatch("marker.update", { id: node.dataset.marker, t: (parseFloat(node.style.left) || 0) / PX_PER_SEC });
+    };
+    node.addEventListener("pointermove", move);
+    node.addEventListener("pointerup", up);
+    node.addEventListener("pointercancel", up);
+  });
+  markerLayer.addEventListener("click", (ev) => { if (markerMoved) { markerMoved = false; ev.stopImmediatePropagation(); } }, true);
+  // right-click on a marker: its colour, or delete it
+  const markerMenu = document.createElement("div");
+  markerMenu.className = "dropdown marker-menu";
+  markerMenu.hidden = true;
+  markerMenu.innerHTML = `<div class="dropdown-label">${t("marker.colour")}</div><div class="marker-swatches">${[1, 2, 3, 4, 5, 6, 7, 8].map((n) => `<button type="button" class="marker-swatch" data-swatch="var(--mark-${n})" style="--marker: var(--mark-${n})" aria-label="${t("marker.colour")} ${n}"></button>`).join("")}</div><button type="button" class="dropdown-item" data-marker-delete>${t("marker.delete")}</button>`;
+  document.body.append(markerMenu);
+  let menuMarker = "";
+  markerLayer.addEventListener("contextmenu", (ev) => {
+    const node = (ev.target as HTMLElement).closest<HTMLElement>("[data-marker]");
+    if (!node) return;
+    ev.preventDefault();
+    menuMarker = node.dataset.marker!;
+    openUnder(markerMenu, ev.clientX, ev.clientY);
+  });
+  markerMenu.addEventListener("click", (ev) => {
+    const target = ev.target as HTMLElement;
+    const swatch = target.closest<HTMLElement>("[data-swatch]");
+    if (swatch) engine.dispatch("marker.update", { id: menuMarker, colour: swatch.dataset.swatch });
+    else if (target.closest("[data-marker-delete]")) engine.dispatch("marker.remove", { id: menuMarker });
+    else return;
+    markerMenu.hidden = true;
+  });
+  document.addEventListener("pointerdown", (ev) => { if (!markerMenu.hidden && !markerMenu.contains(ev.target as Node)) markerMenu.hidden = true; });
   const reconcile = () => {
     paintMarkers();
     const state = engine.snapshot;
@@ -320,6 +378,53 @@ export function buildTimelinePane(engine: ProjectEngine, bin: MediaBin): HTMLEle
     }
   };
 
+  // 2.34.0: drops the lanes' own handlers leave alone, on any lane (those added later too): files from the system's
+  // file manager are imported and laid end to end from where they fall; an effect card lands on the clip under it
+  const clearEffectDrop = (keep?: Element | null) => { for (const node of el.querySelectorAll<HTMLElement>(".clip.is-effect-drop")) if (node !== keep) node.classList.remove("is-effect-drop"); };
+  document.addEventListener("dragend", () => clearEffectDrop());
+  el.addEventListener("dragover", (ev) => {
+    const types = ev.dataTransfer?.types ?? [];
+    const lane = (ev.target as HTMLElement).closest<HTMLElement>(".lane");
+    if (!lane) return;
+    if (types.includes("application/x-formcut-effect")) {
+      const over = (ev.target as HTMLElement).closest<HTMLElement>(".clip[data-clip]");
+      clearEffectDrop(over);
+      if (!over) return;
+      ev.preventDefault();
+      ev.dataTransfer!.dropEffect = "copy";
+      if (!over.classList.contains("is-effect-drop")) over.classList.add("is-effect-drop");
+    } else if (types.includes("Files")) {
+      ev.preventDefault();
+      ev.dataTransfer!.dropEffect = "copy";
+    }
+  });
+  el.addEventListener("drop", (ev) => {
+    const lane = (ev.target as HTMLElement).closest<HTMLElement>(".lane");
+    if (!lane) return;
+    const effect = ev.dataTransfer?.getData("application/x-formcut-effect");
+    if (effect) {
+      clearEffectDrop();
+      const over = (ev.target as HTMLElement).closest<HTMLElement>(".clip[data-clip]");
+      if (!over) return;
+      ev.preventDefault();
+      engine.dispatch("clip.select", over.dataset.clip);
+      document.dispatchEvent(new CustomEvent("formcut:apply-effect", { detail: JSON.parse(effect) }));
+      return;
+    }
+    const dropped = Array.from(ev.dataTransfer?.files ?? []);
+    if (!dropped.length) return;
+    ev.preventDefault();
+    const trackIndex = Array.from(el.querySelectorAll<HTMLElement>(".lane")).indexOf(lane);
+    let start = Math.max(0, (ev.clientX - lane.getBoundingClientRect().left) / Number(el.dataset.scale || PX_PER_SEC));
+    void (async () => {
+      for (const file of dropped) {
+        const item = await bin.upload(file).catch(() => null);
+        if (!item) continue;
+        engine.dispatch("clip.add", { trackIndex, clip: { id: crypto.randomUUID(), kind: item.kind, label: item.name, start: Math.round(start * 10) / 10, duration: Math.max(item.duration, 0.5), mediaId: item.id, filmstrip: item.kind === "video" && !item.link } });
+        start += Math.max(item.duration, 0.5);
+      }
+    })();
+  });
   for (const [trackIndex, lane] of lanes.entries()) {
     lane.addEventListener("dragover", (ev) => {
       if (!ev.dataTransfer?.types.includes("application/x-formcut-media")) return;
@@ -365,20 +470,126 @@ export function buildTimelinePane(engine: ProjectEngine, bin: MediaBin): HTMLEle
     if (tc.textContent !== next) tc.textContent = next;
   });
 
-  let tool: "select" | "blade" = "select";
+  // 2.34.0: the tools, also as a column beside the tracks. Ripple, roll, slip and slide drag a clip and apply as one
+  // undo step on release (edit.ripple and its siblings, the Pro tab's trims); the hand scrolls; type adds a title there.
+  type Tool = "select" | "ripple" | "roll" | "slip" | "slide" | "blade" | "hand" | "type";
+  let tool: Tool = "select";
   const toolBtns = {
     select: el.querySelector<HTMLElement>('[data-ref="tool-select"]')!,
     blade: el.querySelector<HTMLElement>('[data-ref="tool-blade"]')!,
   };
-  const setTool = (next: "select" | "blade") => {
+  const glyph = (paths: string) => `<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`;
+  const TOOLS: Array<[Tool, string, string, string]> = [
+    ["select", "tool.select", "v", icon("pointer")],
+    ["ripple", "tools.ripple", "r", glyph('<path d="M9 4v16M5 8l4 4-4 4M15 8h4M15 12h4M15 16h4"/>')],
+    ["roll", "tools.roll", "", glyph('<path d="M12 4v16M8 8l-4 4 4 4M16 8l4 4-4 4"/>')],
+    ["slip", "tools.slip", "y", glyph('<path d="M5 7v10M19 7v10M8 12h8M10 10l-2 2 2 2M14 10l2 2-2 2"/>')],
+    ["slide", "tools.slide", "u", glyph('<path d="M9 8h6v8H9zM4 12h3M17 12h3M5 10l-2 2 2 2M19 10l2 2-2 2"/>')],
+    ["blade", "tool.blade", "c", icon("blade")],
+    ["hand", "tools.hand", "h", glyph('<path d="M8 12V6.5a1.5 1.5 0 0 1 3 0V11M11 10.5V5a1.5 1.5 0 0 1 3 0v6M14 10.5V6.5a1.5 1.5 0 0 1 3 0V14a6 6 0 0 1-6 6h-.5a6 6 0 0 1-4.6-2.2L4 14.5a1.5 1.5 0 0 1 2.3-1.9L8 14.5"/>')],
+    ["type", "tools.type", "t", glyph('<path d="M5 6V4h14v2M12 4v16M9 20h6"/>')],
+  ];
+  const rail = document.createElement("div");
+  rail.className = "tl-toolrail";
+  rail.setAttribute("role", "toolbar");
+  rail.setAttribute("aria-orientation", "vertical");
+  rail.setAttribute("aria-label", t("tools.title"));
+  rail.innerHTML = TOOLS.map(([id, label, key, svg]) => {
+    const tip = key ? `${t(label)} (${chord(key)})` : t(label);
+    return `<button type="button" class="iconbtn${id === "select" ? " is-accent" : ""}" data-tool="${id}" title="${escapeHtml(tip)}" aria-label="${escapeHtml(t(label))}" aria-pressed="${id === "select"}">${svg}</button>`;
+  }).join("");
+  const timelineBody = document.createElement("div");
+  timelineBody.className = "tl-body";
+  scroller.before(timelineBody);
+  timelineBody.append(rail, scroller);
+  const setTool = (next: Tool) => {
     if (tool === next) return;
+    scroller.classList.remove(`mode-${tool}`);
     tool = next;
+    scroller.classList.add(`mode-${tool}`);
     toolBtns.select.classList.toggle("is-accent", next === "select");
     toolBtns.blade.classList.toggle("is-accent", next === "blade");
-    scroller.classList.toggle("mode-blade", next === "blade");
+    for (const button of rail.querySelectorAll<HTMLElement>("[data-tool]")) {
+      const on = button.dataset.tool === next;
+      button.classList.toggle("is-accent", on);
+      button.setAttribute("aria-pressed", String(on));
+    }
   };
   toolBtns.select.addEventListener("click", () => setTool("select"));
   toolBtns.blade.addEventListener("click", () => setTool("blade"));
+  rail.addEventListener("click", (ev) => {
+    const button = (ev.target as HTMLElement).closest<HTMLElement>("[data-tool]");
+    if (button) setTool(button.dataset.tool as Tool);
+  });
+  window.addEventListener("keydown", (ev) => {
+    if (ev.metaKey || ev.ctrlKey || ev.altKey || ev.repeat) return;
+    if ((ev.target as HTMLElement).closest("input,textarea,select,[contenteditable=true]") || document.querySelector(".modal-scrim:not([hidden]), .set-scrim:not([hidden])")) return;
+    const hit = TOOLS.find(([, , key]) => key && key === ev.key.toLowerCase());
+    if (hit) setTool(hit[0]);
+  });
+  // the hand: a drag anywhere on the tracks scrolls them
+  scroller.addEventListener("pointerdown", (ev) => {
+    if (tool !== "hand" || ev.button !== 0 || !(ev.target as HTMLElement).closest(".lane, .clip")) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    const x = ev.clientX, y = ev.clientY, left = scroller.scrollLeft, top = scroller.scrollTop;
+    scroller.setPointerCapture(ev.pointerId);
+    const move = (e: PointerEvent) => { scroller.scrollLeft = left - (e.clientX - x); scroller.scrollTop = top - (e.clientY - y); };
+    const up = () => { scroller.removeEventListener("pointermove", move); scroller.removeEventListener("pointerup", up); };
+    scroller.addEventListener("pointermove", move);
+    scroller.addEventListener("pointerup", up);
+  }, true);
+  // type: a press on a track adds a title there, as the Text tab's Add title does at the playhead
+  scroller.addEventListener("pointerdown", (ev) => {
+    if (tool !== "type" || ev.button !== 0) return;
+    const lane = (ev.target as HTMLElement).closest<HTMLElement>(".lane");
+    if (!lane) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    engine.dispatch("transport.seek", Math.max(0, (ev.clientX - lane.getBoundingClientRect().left) / PX_PER_SEC));
+    document.querySelector<HTMLButtonElement>('[data-ref="add-title"]')?.click();
+    setTool("select");
+  }, true);
+  // ripple, roll, slip and slide: the drag's distance, applied on release; the side of the clip pressed picks the edge
+  const readout = document.createElement("div");
+  readout.className = "tl-trim-readout";
+  readout.hidden = true;
+  document.body.append(readout);
+  scroller.addEventListener("pointerdown", (ev) => {
+    if (!["ripple", "roll", "slip", "slide"].includes(tool) || ev.button !== 0) return;
+    const node = (ev.target as HTMLElement).closest<HTMLElement>(".clip[data-clip]");
+    if (!node) return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    const clipId = node.dataset.clip!;
+    engine.dispatch("clip.select", clipId);
+    const rect = node.getBoundingClientRect();
+    const edge = ev.clientX - rect.left < rect.width / 2 ? "in" : "out";
+    const operation = tool;
+    const x = ev.clientX;
+    let delta = 0;
+    node.classList.add("is-trimming");
+    scroller.setPointerCapture(ev.pointerId);
+    const move = (e: PointerEvent) => {
+      const fps = engine.snapshot.fps;
+      delta = Math.round(((e.clientX - x) / PX_PER_SEC) * fps) / fps;
+      const said = `${operation === "slip" || operation === "slide" ? "" : `${edge === "in" ? "[" : "]"} `}${delta < 0 ? "-" : "+"}${formatTimecode(Math.abs(delta), fps)}`;
+      if (readout.textContent !== said) readout.textContent = said;
+      readout.style.transform = `translate(${e.clientX + 12}px, ${e.clientY - 28}px)`;
+      if (readout.hidden) readout.hidden = false;
+    };
+    const up = () => {
+      scroller.removeEventListener("pointermove", move);
+      scroller.removeEventListener("pointerup", up);
+      scroller.removeEventListener("pointercancel", up);
+      node.classList.remove("is-trimming");
+      readout.hidden = true;
+      if (delta !== 0) engine.dispatch(`edit.${operation}`, { clipId, delta, edge });
+    };
+    scroller.addEventListener("pointermove", move);
+    scroller.addEventListener("pointerup", up);
+    scroller.addEventListener("pointercancel", up);
+  }, true);
 
   let snapOn = true;
   const snapBtn = el.querySelector<HTMLElement>('[data-ref="snap"]')!;

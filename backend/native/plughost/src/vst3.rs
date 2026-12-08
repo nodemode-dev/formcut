@@ -38,14 +38,27 @@ fn binary(path: &Path) -> PathBuf {
     }
     let stem = path.file_stem().map(|s| s.to_string_lossy().into_owned()).unwrap_or_default();
     let arch = if cfg!(target_arch = "aarch64") { "aarch64" } else { "x86_64" };
-    if cfg!(target_os = "macos") {
-        path.join("Contents").join("MacOS").join(&stem)
+    let (folder, named, extension) = if cfg!(target_os = "macos") {
+        (path.join("Contents").join("MacOS"), stem.clone(), "")
     } else if cfg!(windows) {
         let win = if cfg!(target_arch = "aarch64") { "arm64-win" } else { "x86_64-win" };
-        path.join("Contents").join(win).join(format!("{stem}.vst3"))
+        (path.join("Contents").join(win), format!("{stem}.vst3"), "vst3")
     } else {
-        path.join("Contents").join(format!("{arch}-linux")).join(format!("{stem}.so"))
+        (path.join("Contents").join(format!("{arch}-linux")), format!("{stem}.so"), "so")
+    };
+    let expected = folder.join(&named);
+    if expected.is_file() {
+        return expected;
     }
+    // a bundle renamed after it was built keeps its binary's first name: the one binary in the folder is the module
+    std::fs::read_dir(&folder)
+        .ok()
+        .and_then(|entries| {
+            entries
+                .filter_map(|e| e.ok().map(|e| e.path()))
+                .find(|p| p.is_file() && (extension.is_empty() || p.extension().is_some_and(|x| x.eq_ignore_ascii_case(extension))))
+        })
+        .unwrap_or(expected)
 }
 
 #[cfg(target_os = "linux")]
@@ -446,7 +459,18 @@ pub struct Vst3Plugin {
     edits: Rc<RefCell<Vec<(u32, f64)>>>,
     resize: Rc<Cell<Option<(u32, u32)>>>,
     channels: (u32, u32),
+    /// The channel counts of every bus after the main one (a sidechain input, extra outputs), each given a silent buffer
+    /// in every block: a plugin is owed a buffer for each bus it declares.
+    aux: (Vec<u32>, Vec<u32>),
     processing: bool,
+}
+
+fn bus_buffers(ptrs: &mut [*mut f32]) -> AudioBusBuffers {
+    AudioBusBuffers {
+        numChannels: ptrs.len() as int32,
+        silenceFlags: 0,
+        __field0: AudioBusBuffers__type0 { channelBuffers32: ptrs.as_mut_ptr() },
+    }
 }
 
 impl Vst3Plugin {
@@ -535,6 +559,7 @@ impl Vst3Plugin {
             edits,
             resize,
             channels: (2, 2),
+            aux: (Vec::new(), Vec::new()),
             processing: false,
         };
         plugin.sync_controller();
@@ -566,16 +591,37 @@ impl Vst3Plugin {
             if outputs < 1 {
                 return Err("the plugin has no audio output".into());
             }
-            let mut input = SpeakerArr::kStereo;
-            let mut output = SpeakerArr::kStereo;
-            let accepted =
-                self.processor.setBusArrangements(if inputs > 0 { &mut input } else { ptr::null_mut() }, inputs.min(1), &mut output, 1);
+            // every bus is arranged, the main ones stereo and the rest (a sidechain, extra outputs) as the plugin has them
+            let arranged = |direction: BusDirection, count: int32| -> Vec<SpeakerArrangement> {
+                (0..count)
+                    .map(|index| {
+                        let mut arrangement = SpeakerArr::kStereo;
+                        if index > 0 {
+                            self.processor.getBusArrangement(direction, index, &mut arrangement);
+                        }
+                        arrangement
+                    })
+                    .collect()
+            };
+            let mut ins = arranged(BusDirections_::kInput as BusDirection, inputs);
+            let mut outs = arranged(BusDirections_::kOutput as BusDirection, outputs);
+            let accepted = self.processor.setBusArrangements(
+                if inputs > 0 { ins.as_mut_ptr() } else { ptr::null_mut() },
+                inputs,
+                outs.as_mut_ptr(),
+                outputs,
+            );
             if accepted != kResultOk {
                 // a bus that is not stereo: keep what the plugin has and fold or spread around it
-                self.processor.getBusArrangement(BusDirections_::kInput as BusDirection, 0, &mut input);
-                self.processor.getBusArrangement(BusDirections_::kOutput as BusDirection, 0, &mut output);
+                if inputs > 0 {
+                    self.processor.getBusArrangement(BusDirections_::kInput as BusDirection, 0, &mut ins[0]);
+                }
+                self.processor.getBusArrangement(BusDirections_::kOutput as BusDirection, 0, &mut outs[0]);
             }
+            let input = ins.first().copied().unwrap_or(SpeakerArr::kStereo);
+            let output = outs[0];
             self.channels = (if inputs > 0 { channels(input).clamp(1, 2) } else { 0 }, channels(output).clamp(1, 2));
+            self.aux = (ins.iter().skip(1).map(|&a| channels(a)).collect(), outs.iter().skip(1).map(|&a| channels(a)).collect());
             if inputs > 0 {
                 self.component.activateBus(audio, BusDirections_::kInput as BusDirection, 0, 1);
             }
@@ -608,26 +654,32 @@ impl Vst3Plugin {
         }
         let mut in_ptrs: Vec<*mut f32> = inputs.iter_mut().map(|c| c.as_mut_ptr()).collect();
         let mut out_ptrs: Vec<*mut f32> = outputs.iter_mut().map(|c| c.as_mut_ptr()).collect();
-        let mut in_bus = AudioBusBuffers {
-            numChannels: in_ptrs.len() as int32,
-            silenceFlags: 0,
-            __field0: AudioBusBuffers__type0 { channelBuffers32: in_ptrs.as_mut_ptr() },
-        };
-        let mut out_bus = AudioBusBuffers {
-            numChannels: out_ptrs.len() as int32,
-            silenceFlags: 0,
-            __field0: AudioBusBuffers__type0 { channelBuffers32: out_ptrs.as_mut_ptr() },
-        };
+        let ins = self.aux.0.len();
+        let mut spare: Vec<Vec<Vec<f32>>> =
+            self.aux.0.iter().chain(&self.aux.1).map(|&n| (0..n).map(|_| vec![0.0; frames.max(1)]).collect()).collect();
+        let mut spare_ptrs: Vec<Vec<*mut f32>> = spare.iter_mut().map(|bus| bus.iter_mut().map(|c| c.as_mut_ptr()).collect()).collect();
+        let mut in_buses: Vec<AudioBusBuffers> = Vec::new();
+        if self.channels.0 > 0 {
+            in_buses.push(bus_buffers(&mut in_ptrs));
+        }
+        let mut out_buses = vec![bus_buffers(&mut out_ptrs)];
+        for (index, ptrs) in spare_ptrs.iter_mut().enumerate() {
+            if index < ins {
+                in_buses.push(bus_buffers(ptrs));
+            } else {
+                out_buses.push(bus_buffers(ptrs));
+            }
+        }
         let changes = self.changes();
         let changes_ptr = changes.as_com_ref::<IParameterChanges>().map(|c| c.as_ptr()).unwrap_or(ptr::null_mut());
         let mut data = ProcessData {
             processMode: ProcessModes_::kOffline as int32,
             symbolicSampleSize: SymbolicSampleSizes_::kSample32 as int32,
             numSamples: frames as int32,
-            numInputs: if self.channels.0 > 0 { 1 } else { 0 },
-            numOutputs: 1,
-            inputs: &mut in_bus,
-            outputs: &mut out_bus,
+            numInputs: in_buses.len() as int32,
+            numOutputs: out_buses.len() as int32,
+            inputs: if in_buses.is_empty() { ptr::null_mut() } else { in_buses.as_mut_ptr() },
+            outputs: out_buses.as_mut_ptr(),
             inputParameterChanges: changes_ptr,
             outputParameterChanges: ptr::null_mut(),
             inputEvents: ptr::null_mut(),

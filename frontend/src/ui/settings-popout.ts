@@ -11,6 +11,7 @@ import type { ProjectEngine } from "../engine/project";
 import type { MediaBin } from "../engine/media";
 import { ACCENTS, PROFILES, apply, read, setAccent, setTheme } from "./appearance";
 import { api } from "../engine/api";
+import { reconcile } from "./keyed-list";
 type AccessState = { choice: string; stored: string; seal: string; sealBroken: boolean; notice: string };
 import { rateLabel } from "../engine/rates";
 import { buildModePanel } from "./mode-popout";
@@ -28,6 +29,7 @@ const PAGES = [
   ["interface", "mode.title", "layout"],
   ["providers", "set.providers", "key"],
   ["connections", "set.connections", "link"],
+  ["plugins", "set.plugins", "activity"],
   ["advanced", "set.advanced", "box"],
   ["about", "set.about", "help"],
 ] as const;
@@ -508,6 +510,94 @@ export function installSettingsPopout(engine: ProjectEngine, bin: MediaBin, open
   providerNote.className = "panel-note";
   providerNote.textContent = t("prov.note");
   providersView.append(providerNote);
+
+  // --- plugins: the folders each format is looked for in (2.34.0) ------------
+  type FolderRow = { path: string; exists: boolean };
+  type FolderListing = { added: Record<string, FolderRow[]>; standard: Record<string, FolderRow[]>; plugins?: { plugins: unknown[] } };
+  const pluginsView = view("plugins");
+  const pluginNote = document.createElement("p");
+  pluginNote.className = "panel-note";
+  pluginNote.textContent = t("plug.folders.hint");
+  const pluginCount = document.createElement("p");
+  pluginCount.className = "panel-note";
+  pluginCount.dataset.pluginCount = "";
+  pluginsView.append(pluginNote);
+  const folderLists = new Map<string, HTMLElement>();
+  const folderRows = new Map<string, HTMLElement>();
+  const formats = [["vst3", "VST3"], ["clap", "CLAP"], ["lv2", "LV2"], ["ofx", "OFX"]] as const;
+  const dialogsReady = fetch("/api/system/dialogs").then((r) => r.json()).then((d) => !!d.available).catch(() => false);
+  const folderRow = (format: string, entry: FolderRow, added: boolean) => {
+    const key = `${format}\n${added ? "+" : "="}\n${entry.path}`;
+    let line = folderRows.get(key);
+    if (!line) {
+      line = document.createElement("div");
+      line.className = "plug-folder";
+      line.dataset.folder = entry.path;
+      line.innerHTML = `<code></code><small data-state></small>${added ? `<button type="button" class="tool-chip" data-remove-folder>${t("plug.folder.remove")}</button>` : ""}`;
+      line.querySelector("code")!.textContent = entry.path;
+      line.querySelector("[data-remove-folder]")?.addEventListener("click", () => void changeFolders("/api/plugins/folders/remove", format, entry.path));
+      folderRows.set(key, line);
+    }
+    const state = line.querySelector<HTMLElement>("[data-state]")!;
+    const said = added ? (entry.exists ? "" : t("plug.folder.missing")) : (entry.exists ? t("plug.folder.standard") : `${t("plug.folder.standard")} · ${t("plug.folder.missing")}`);
+    if (state.textContent !== said) state.textContent = said;
+    line.classList.toggle("is-missing", !entry.exists);
+    return line;
+  };
+  const showFolders = (listing: FolderListing) => {
+    for (const [format] of formats) {
+      const list = folderLists.get(format);
+      if (!list) continue;
+      reconcile(list, [
+        ...(listing.added[format] ?? []).map((entry) => folderRow(format, entry, true)),
+        ...(listing.standard[format] ?? []).map((entry) => folderRow(format, entry, false)),
+      ]);
+    }
+    if (listing.plugins) {
+      const said = t("plug.found").replace("{n}", String(listing.plugins.plugins.length));
+      if (pluginCount.textContent !== said) pluginCount.textContent = said;
+    }
+  };
+  const changeFolders = async (route: string, format: string, path: string) => {
+    try {
+      showFolders(await api<FolderListing>(route, { format, path }));
+    } catch (error) {
+      window.alert(error instanceof Error ? error.message : String(error));
+    }
+  };
+  for (const [format, label] of formats) {
+    const section = document.createElement("section");
+    section.className = "panel-section";
+    section.dataset.pluginFormat = format;
+    section.innerHTML = `<div class="panel-section-head"><span translate="no"></span></div><div class="panel-rows"><div class="plug-folders" data-folders></div><div class="plug-folder-add"><input type="text" data-folder-path spellcheck="false" placeholder="${escapeHtml(t("plug.folder.placeholder"))}" /><button type="button" class="tool-chip" data-choose-folder hidden>${t("plug.folder.choose")}</button><button type="button" class="tool-chip is-primary" data-add-folder>${icon("plus")}${t("plug.folder.add")}</button></div></div>`;
+    section.querySelector(".panel-section-head span")!.textContent = label;
+    folderLists.set(format, section.querySelector<HTMLElement>("[data-folders]")!);
+    const field = section.querySelector<HTMLInputElement>("[data-folder-path]")!;
+    const add = async () => {
+      if (!field.value.trim()) return;
+      await changeFolders("/api/plugins/folders", format, field.value.trim());
+      field.value = "";
+    };
+    section.querySelector("[data-add-folder]")!.addEventListener("click", () => void add());
+    field.addEventListener("keydown", (event) => { if (event.key === "Enter") void add(); });
+    const choose = section.querySelector<HTMLButtonElement>("[data-choose-folder]")!;
+    void dialogsReady.then((ready) => { choose.hidden = !ready; });
+    choose.addEventListener("click", () => void (async () => {
+      const chosen = await api<{ paths: string[] }>("/api/system/choose", { kind: "folder", title: label }).catch(() => ({ paths: [] as string[] }));
+      if (chosen.paths[0]) await changeFolders("/api/plugins/folders", format, chosen.paths[0]);
+    })());
+    pluginsView.append(section);
+  }
+  const rescanRow = document.createElement("div");
+  rescanRow.className = "plug-folder-add";
+  rescanRow.innerHTML = `<button type="button" class="tool-chip" data-rescan>${icon("reset")}${t("plug.rescan")}</button>`;
+  rescanRow.append(pluginCount);
+  rescanRow.querySelector("[data-rescan]")!.addEventListener("click", () => void (async () => {
+    const found = await api<{ plugins: unknown[] }>("/api/plugins/scan", { force: true }).catch(() => null);
+    if (found) showFolders({ ...(await api<FolderListing>("/api/plugins/folders").catch(() => ({ added: {}, standard: {} }))), plugins: found });
+  })());
+  pluginsView.append(rescanRow);
+  void api<FolderListing>("/api/plugins/folders").then(showFolders).catch(() => undefined);
 
   // --- advanced --------------------------------------------------------------
   const advanced = view("advanced");

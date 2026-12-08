@@ -149,6 +149,8 @@ pub async fn supervise(
                             crate::MIN_LOGICAL.1.min(height),
                         )
                         .center()
+                        // files dropped from the system's file manager reach the page's own drop zones
+                        .disable_drag_drop_handler()
                         .initialization_script(format!(
                             "if (window.location.origin === {origin:?}) {{ window.__FORMCUT_WINDOW_KEY = {value:?}; }}"
                         ))

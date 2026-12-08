@@ -24,6 +24,15 @@
   --fault: #ff475a;
   --fault-wash: rgb(255 71 90 / 0.14);
 
+  --mark-1: #f97316;
+  --mark-2: #ff475a;
+  --mark-3: #e2c350;
+  --mark-4: #50e2a5;
+  --mark-5: #35d0ff;
+  --mark-6: #508de2;
+  --mark-7: #b07ef5;
+  --mark-8: #e6e6e6;
+
   --tag-video: #508de2;
   --tag-video-shade: #152337;
   --tag-audio: #50e2a5;
