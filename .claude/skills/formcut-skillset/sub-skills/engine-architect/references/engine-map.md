@@ -61,7 +61,7 @@ The rest is written by hand.
 | notices_api.py | /api/notices | 1 |
 | orchestration.py | /api/orchestration | 4 |
 | planar_api.py | /api/planar | 19 |
-| plugin_host.py | /api/plugins | 6 |
+| plugin_host.py | /api/plugins | 9 |
 | presets.py | /api/presets | 9 |
 | project_files.py | /api/project-files | 6 |
 | project_packages.py | /api/projects | 4 |
