@@ -2,6 +2,12 @@
 
 Reasoning behind the shell's startup, newest first.
 
+## 2.34.1 · a Linux .deb beside the AppImage, for formcompiler's Flatpak (`setup/build_release`, `setup/package_release.py`, `setup/release_manifest.py`, `setup/release_assets`)
+
+- formcompiler 0.31.0 makes every Linux release's Flatpak from the platform's `.deb`. FormCut built only `--bundles appimage`, so its 2.34.0 release had no Flatpak (and the flatpak job reported failure through a formcompiler bug fixed in 0.31.1). `tauri.conf.json` already carried a `deb` section with its gstreamer recommends, so the Linux build now asks for `--bundles appimage,deb`.
+- `package_release.py` copies Tauri's deb to `release-dist/formcut-<version>-linux-<arch>.deb` beside the zip, and says so when there is none instead of stopping, so a build that only made the AppImage still releases its zip. formcompiler's registry entry lists `release-dist/*.deb` from 0.31.1 and renames it `formcut-<version>-linux-x64.deb`; `release_manifest.py` knows both names (kind `deb`) and `release_assets` adds any deb to `SHA256SUMS`.
+- Checked: the package and manifest scripts against a folder made to look like a Linux build (the deb copied and named, both names known), `ruff check setup`, the three release test files. Not checked: a real Linux build, installing the deb, or the Flatpak made from it.
+
 ## 2.34.0 · one menu bar, and files dropped from the file manager (`src/main.rs`, `src/engine_lifecycle.rs`)
 
 - **The menu bar showed twice** on Linux (and would on Windows): the native menu was set on every system, and there it is a bar inside the window above the window's own File, Edit, View and Help. It is set only on macOS, where the system's bar is outside the window.

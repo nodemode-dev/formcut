@@ -45,7 +45,7 @@ case "$TARGET" in
   aarch64-apple-darwin) BUNDLES="--bundles app" ;;
   x86_64-apple-darwin) BUNDLES="--bundles app" ;;
   x86_64-pc-windows-msvc) BUNDLES="--bundles nsis" ;;
-  x86_64-unknown-linux-gnu) BUNDLES="--bundles appimage" ;;
+  x86_64-unknown-linux-gnu) BUNDLES="--bundles appimage,deb" ;;
   *) echo "usage: setup/build_release --target aarch64-apple-darwin|x86_64-apple-darwin|x86_64-pc-windows-msvc|x86_64-unknown-linux-gnu"; exit 1 ;;
 esac
 

@@ -30,7 +30,7 @@ fi
 cd "$(dirname "$0")/.."
 
 python setup/release_manifest.py --version "$VERSION" --dir "$DIR" > manifest.json
-(cd "$DIR" && sha256sum -- *.zip *-setup.exe *.apk *.ipa > SHA256SUMS)
+(cd "$DIR" && sha256sum -- *.zip *-setup.exe *.apk *.ipa $(find . -maxdepth 1 -name 'formcut-*.deb' -printf '%f\n' | sort) > SHA256SUMS)
 mv manifest.json "$DIR/manifest.json"
 # formcompiler's release job checks out shallow and without tags, and the notes
 # need both; fetched here, and a fetch that fails leaves the notes listing the

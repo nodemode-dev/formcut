@@ -3,8 +3,8 @@
 
     python setup/release_manifest.py --version 1.33.0 --dir release-dist > manifest.json
 
-For each zip, installer and phone app: its platform, architecture, kind (zip,
-installer, apk or ipa), size, SHA-256 and minimum OS; with the
+For each zip, installer, Linux package and phone app: its platform, architecture, kind (zip,
+installer, deb, apk or ipa), size, SHA-256 and minimum OS; with the
 version, the commit it was built from, when, and the ffmpeg release bundled in it.
 The formcut.studio site and anything else can read this rather than parse file names.
 """
@@ -42,6 +42,8 @@ def _desktop_names(version: str) -> dict[str, tuple[str, str]]:
             known[f"formcut-{version}-{stem}.zip"] = (platform, arch)
             if platform == "windows":
                 known[f"formcut-{version}-{stem}-setup.exe"] = (platform, arch)
+            if platform == "linux":
+                known[f"formcut-{version}-{stem}.deb"] = (platform, arch)
     return known
 
 
@@ -51,7 +53,7 @@ def manifest(version: str, folder: Path) -> dict:
         known[f"formcut-{version}-{platform}-{arch}{suffix}"] = (platform, arch)
     minimum = {**MINIMUM_OS, **{platform: floor for platform, _, floor in MOBILE.values()}}
     assets = []
-    for path in sorted(p for p in folder.glob("formcut-*") if p.suffix in (".zip", ".exe", *MOBILE)):
+    for path in sorted(p for p in folder.glob("formcut-*") if p.suffix in (".zip", ".exe", ".deb", *MOBILE)):
         if path.name not in known:
             raise SystemExit(f"{path.name} is not a file this release makes")
         platform, arch = known[path.name]

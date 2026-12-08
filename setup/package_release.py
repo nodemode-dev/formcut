@@ -15,7 +15,8 @@ Each zip runs with nothing else installed:
   (formcut-<version>-windows-<arch>-setup.exe), which installs the same three
   parts in the same layout: the engine as the externalBin sidecar beside
   formcut.exe and ffmpeg as the "ffmpeg/" resource beside both.
-- Linux: the AppImage, one self-contained file; unzip and run it.
+- Linux: the AppImage, one self-contained file; unzip and run it. Beside the zip, the .deb Tauri built
+  (formcut-<version>-linux-<arch>.deb), which formcompiler publishes and repackages as the Flatpak.
 
 Every part the zip needs is checked first, so a build that lost one fails here
 instead of publishing a zip that cannot start. Zips go to release-dist/ as
@@ -133,6 +134,13 @@ def package(triple: str, out: Path) -> Path:
         image = require(images[0] if images else release / "bundle" / "appimage" / "formcut.AppImage", "the AppImage")
         image.chmod(image.stat().st_mode | 0o111)
         write_zip(archive, image, image.parent)
+        debs = sorted((release / "bundle" / "deb").glob("*.deb"))
+        if debs:
+            deb = out / f"{name}.deb"
+            shutil.copy2(debs[0], deb)
+            print(f"packaged {deb.relative_to(ROOT)} ({deb.stat().st_size / 1048576:.1f} MB)")
+        else:
+            print("note: no .deb was built; only the AppImage zip is packaged")
     print(f"packaged {archive.relative_to(ROOT)} ({archive.stat().st_size / 1048576:.1f} MB)")
     return archive
 

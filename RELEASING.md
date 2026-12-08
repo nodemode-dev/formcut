@@ -55,6 +55,7 @@ git push origin main:refs/heads/compile_vX.Y.Z
 | `formcut-<version>-windows-x64-setup.exe` | the NSIS installer: formcut.exe, formcut-engine.exe and ffmpeg, installed in that layout |
 | `formcut-<version>-windows-x64.zip` | a formcut folder: formcut.exe, formcut-engine.exe and ffmpeg beside them |
 | `formcut-<version>-linux-x64.zip` | the AppImage |
+| `formcut-<version>-linux-x64.deb` | the Debian package Tauri builds beside the AppImage; formcompiler also repackages it as `formcut-<version>-linux-x64.flatpak` |
 | `formcut-<version>-android-arm64.apk` | the Android companion, signed with the debug key |
 | `formcut-<version>-ios-arm64.ipa` | the iOS companion, unsigned |
 
