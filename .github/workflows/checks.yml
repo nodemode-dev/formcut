@@ -43,8 +43,12 @@ jobs:
           node-version: "20"
           cache: npm
           cache-dependency-path: frontend/package-lock.json
+      # onnxruntime-node fetches CUDA binaries from nuget on Linux; nothing here
+      # loads them, and that download timing out failed npm ci.
       - run: npm ci
         working-directory: frontend
+        env:
+          ONNXRUNTIME_NODE_INSTALL: skip
       - name: audit
         run: npm audit --audit-level=low
         working-directory: frontend
@@ -235,6 +239,8 @@ jobs:
           cache-dependency-path: frontend/package-lock.json
       - name: build the window
         working-directory: frontend
+        env:
+          ONNXRUNTIME_NODE_INSTALL: skip
         run: |
           npm ci
           npm run build
