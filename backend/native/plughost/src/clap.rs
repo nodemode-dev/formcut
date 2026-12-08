@@ -304,11 +304,18 @@ pub struct ClapPlugin {
     host: Box<HostData>,
     _name: CString,
     channels: (u32, u32),
+    /// The channel counts of every port after the main one (a sidechain input, extra outputs): each is handed a buffer
+    /// of its own, silent, since a plugin may read every port it declared whatever count the host gives.
+    extra: (Vec<u32>, Vec<u32>),
     pending: Vec<clap_event_param_value>,
     processing: bool,
     gui_api: Option<&'static CStr>,
     gui_open: bool,
     steady: i64,
+}
+
+fn audio_buffer(ptrs: &mut [*mut f32]) -> clap_audio_buffer {
+    clap_audio_buffer { data32: ptrs.as_mut_ptr(), data64: ptr::null_mut(), channel_count: ptrs.len() as u32, latency: 0, constant_mask: 0 }
 }
 
 impl ClapPlugin {
@@ -352,6 +359,7 @@ impl ClapPlugin {
             host,
             _name: name,
             channels: (2, 2),
+            extra: (Vec::new(), Vec::new()),
             pending: Vec::new(),
             processing: false,
             gui_api: None,
@@ -359,6 +367,7 @@ impl ClapPlugin {
             steady: 0,
         };
         loaded.channels = (loaded.port_channels(true), loaded.port_channels(false));
+        loaded.extra = (loaded.extra_ports(true), loaded.extra_ports(false));
         if !unsafe { (*plugin).activate.map(|a| a(plugin, rate, 1, block)).unwrap_or(false) } {
             return Err("the plugin would not activate".into());
         }
@@ -382,6 +391,23 @@ impl ClapPlugin {
             } else {
                 2
             }
+        }
+    }
+
+    fn extra_ports(&self, input: bool) -> Vec<u32> {
+        let Some(ports) = self.ext::<clap_plugin_audio_ports>(CLAP_EXT_AUDIO_PORTS) else { return Vec::new() };
+        unsafe {
+            let count = (*ports).count.map(|c| c(self.plugin, input)).unwrap_or(0);
+            (1..count)
+                .map(|index| {
+                    let mut info: clap_audio_port_info = std::mem::zeroed();
+                    if (*ports).get.map(|g| g(self.plugin, index, input, &mut info)).unwrap_or(false) {
+                        info.channel_count.min(64)
+                    } else {
+                        2
+                    }
+                })
+                .collect()
         }
     }
 
@@ -485,30 +511,32 @@ impl Plugin for ClapPlugin {
         let mut outputs: Vec<Vec<f32>> = (0..self.channels.1.max(1) as usize).map(|_| vec![0.0; frames]).collect();
         let mut in_ptrs: Vec<*mut f32> = inputs.iter_mut().map(|c| c.as_mut_ptr()).collect();
         let mut out_ptrs: Vec<*mut f32> = outputs.iter_mut().map(|c| c.as_mut_ptr()).collect();
-        let in_buffer = clap_audio_buffer {
-            data32: in_ptrs.as_mut_ptr(),
-            data64: ptr::null_mut(),
-            channel_count: self.channels.0,
-            latency: 0,
-            constant_mask: 0,
-        };
-        let mut out_buffer = clap_audio_buffer {
-            data32: out_ptrs.as_mut_ptr(),
-            data64: ptr::null_mut(),
-            channel_count: self.channels.1.max(1),
-            latency: 0,
-            constant_mask: 0,
-        };
+        let ins = self.extra.0.len();
+        let mut spare: Vec<Vec<Vec<f32>>> =
+            self.extra.0.iter().chain(&self.extra.1).map(|&n| (0..n).map(|_| vec![0.0; frames]).collect()).collect();
+        let mut spare_ptrs: Vec<Vec<*mut f32>> = spare.iter_mut().map(|port| port.iter_mut().map(|c| c.as_mut_ptr()).collect()).collect();
+        let mut in_buffers: Vec<clap_audio_buffer> = Vec::new();
+        if self.channels.0 > 0 {
+            in_buffers.push(audio_buffer(&mut in_ptrs));
+        }
+        let mut out_buffers = vec![audio_buffer(&mut out_ptrs)];
+        for (index, ptrs) in spare_ptrs.iter_mut().enumerate() {
+            if index < ins {
+                in_buffers.push(audio_buffer(ptrs));
+            } else {
+                out_buffers.push(audio_buffer(ptrs));
+            }
+        }
         let events = self.events();
         let out_events = clap_output_events { ctx: ptr::null_mut(), try_push: Some(events_push) };
         let process = clap_process {
             steady_time: self.steady,
             frames_count: frames as u32,
             transport: ptr::null(),
-            audio_inputs: &in_buffer,
-            audio_outputs: &mut out_buffer,
-            audio_inputs_count: if self.channels.0 > 0 { 1 } else { 0 },
-            audio_outputs_count: 1,
+            audio_inputs: if in_buffers.is_empty() { ptr::null() } else { in_buffers.as_ptr() },
+            audio_outputs: out_buffers.as_mut_ptr(),
+            audio_inputs_count: in_buffers.len() as u32,
+            audio_outputs_count: out_buffers.len() as u32,
             in_events: &events,
             out_events: &out_events,
         };

@@ -24,6 +24,7 @@ import os
 import platform
 import shutil
 import subprocess
+import sys
 import time
 import uuid
 from pathlib import Path
@@ -237,11 +238,26 @@ def search(folder: Path, ids: list[str] | None = None, limit: int = 200_000) -> 
     return {"relinked": relinked, "missing": left, "looked": seen}
 
 
+def _dialog_env() -> dict:
+    """The environment a dialog program starts in: a frozen engine's library path put back as the system had it, so
+    zenity and kdialog load the system's GTK and Qt rather than the bundle's and do not fail."""
+    env = dict(os.environ)
+    for name in ("LD_LIBRARY_PATH", "DYLD_LIBRARY_PATH"):
+        original = env.pop(name + "_ORIG", None)
+        if original is not None:
+            env[name] = original
+        elif getattr(sys, "frozen", False):
+            env.pop(name, None)
+    return env
+
+
 def choose(
     kind: str = "open", multiple: bool = False, title: str = "", default_name: str = "", types: list[str] | None = None
 ) -> list[str]:
-    """The system's own dialog: files to open, a folder, or where to save. The paths chosen, none when cancelled."""
+    """The system's own dialog: files to open, a folder, or where to save. The paths chosen, none when cancelled.
+    A dialog program that fails (rather than being cancelled) raises, so the window can say so and offer its own upload."""
     system = platform.system()
+    env = _dialog_env()
     title = title or {"open": "Choose files", "folder": "Choose a folder", "save": "Save as"}.get(kind, "Choose")
     if system == "Darwin":
         quoted = title.replace('"', "'").replace("\\", "/")
@@ -263,7 +279,7 @@ def choose(
                 'if class of chosen is list then\nset out to ""\nrepeat with f in chosen\nset out to out & POSIX path of f & linefeed\nend repeat\nreturn out\n'
                 "else\nreturn POSIX path of chosen\nend if"
             )
-        done = subprocess.run(["osascript", "-e", script], capture_output=True, text=True, check=False)
+        done = subprocess.run(["osascript", "-e", script], capture_output=True, text=True, check=False, env=env)
     elif system == "Linux" and shutil.which("zenity"):
         command = ["zenity", "--file-selection", f"--title={title}"]
         if kind == "folder":
@@ -272,13 +288,13 @@ def choose(
             command += ["--save", "--confirm-overwrite", f"--filename={default_name}"]
         elif multiple:
             command += ["--multiple", "--separator=\n"]
-        done = subprocess.run(command, capture_output=True, text=True, check=False)
+        done = subprocess.run(command, capture_output=True, text=True, check=False, env=env)
     elif system == "Linux" and shutil.which("kdialog"):
         mode = {"folder": "--getexistingdirectory", "save": "--getsavefilename"}.get(kind, "--getopenfilename")
         command = ["kdialog", mode, str(Path.home() / default_name if kind == "save" else Path.home())]
         if kind == "open" and multiple:
             command += ["--multiple", "--separate-output"]
-        done = subprocess.run(command, capture_output=True, text=True, check=False)
+        done = subprocess.run(command, capture_output=True, text=True, check=False, env=env)
     elif system == "Windows":
         if kind == "folder":
             body = "$d = New-Object System.Windows.Forms.FolderBrowserDialog; if ($d.ShowDialog() -eq 'OK') { $d.SelectedPath }"
@@ -293,11 +309,15 @@ def choose(
             capture_output=True,
             text=True,
             check=False,
+            env=env,
         )
     else:
         raise HTTPException(501, "no file dialog on this system: install zenity or kdialog, or import through the browser")
-    if done.returncode != 0:
+    if done.returncode == 1 or (done.returncode != 0 and "-128" in done.stderr):
         return []  # cancelled
+    if done.returncode != 0:
+        tail = (done.stderr or "").strip().splitlines()[-1:] or [f"exit {done.returncode}"]
+        raise HTTPException(502, f"the file dialog could not open: {tail[0][:300]}")
     return [line.strip() for line in done.stdout.splitlines() if line.strip()]
 
 

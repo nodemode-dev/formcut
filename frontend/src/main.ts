@@ -112,6 +112,12 @@ installHelpMenu((id) => actions.openDemo(id).catch((error: unknown) => {
   document.dispatchEvent(new CustomEvent("formcut:toast", { detail: { message: error instanceof Error ? error.message : String(error) } }));
 }));
 installWorkspaceLayout();
+// the web view's own menu (Back, Forward, Reload) is never formcut's: it stays only where text is edited or copied
+document.addEventListener("contextmenu", (event) => {
+  const target = event.target instanceof Element ? event.target : null;
+  if (target?.closest("input, textarea, [contenteditable='true'], .xterm")) return;
+  event.preventDefault();
+});
 installAccordions(workspace);
 workspace.querySelector(".pane-inspector")?.dispatchEvent(new Event("formcut:fit-tabs"));
 app.append(buildStartScreen(engine, bin));

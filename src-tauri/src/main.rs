@@ -100,7 +100,12 @@ fn main() {
             let menu = MenuBuilder::new(app)
                 .items(&[&app_menu, &file, &edit, &view, &window, &help])
                 .build()?;
+            // only the Mac's menu bar sits outside the window; on Linux and Windows a native bar would sit above the
+            // window's own menus and show them twice
+            #[cfg(target_os = "macos")]
             app.set_menu(menu)?;
+            #[cfg(not(target_os = "macos"))]
+            drop(menu);
             app.on_menu_event(|handle, event| {
                 let script = match event.id().as_ref() {
                     "file-new" => "window.formcut && window.formcut.actions.newProject()",
