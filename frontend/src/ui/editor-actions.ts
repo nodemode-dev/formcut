@@ -13,6 +13,18 @@ import { fitMenu, openUnder } from "./menu-fit";
 
 export const editorVerbs: Record<string, () => void> = {};
 
+const MAC = /mac|iphone|ipad/i.test(navigator.platform || navigator.userAgent);
+const KEY_NAMES: Record<string, [string, string]> = {
+  mod: ["⌘", "Ctrl"], shift: ["⇧", "Shift"], alt: ["⌥", "Alt"], delete: ["⌫", "Delete"],
+  space: ["Space", "Space"], home: ["Home", "Home"], end: ["End", "End"],
+};
+
+/** A key spec ("mod+shift+z") as this system writes it: symbols run together on a Mac, words joined by + elsewhere. */
+export function chord(spec: string): string {
+  const parts = spec.split("+").map((part) => KEY_NAMES[part]?.[MAC ? 0 : 1] ?? part.toUpperCase());
+  return parts.join(MAC ? "" : "+");
+}
+
 export function installEditorActions(engine: ProjectEngine, bin: MediaBin): void {
   let copied: Array<{ trackIndex: number; clip: Clip }> = [];
   const selection = () => engine.snapshot.selectedClipId ? engine.findClip(engine.snapshot.selectedClipId) : null;
@@ -75,15 +87,18 @@ export function installEditorActions(engine: ProjectEngine, bin: MediaBin): void
     if (!engine.findClip(source.id)) return;
     engine.dispatch("clip.detach", { clipId: source.id, mediaId: item.id, label: item.name });
   };
-  const actions: Array<[string, () => unknown, (() => string | null)?]> = [
-    ["Undo", () => engine.dispatch("history.undo")], ["Redo", () => engine.dispatch("history.redo")],
-    ["Copy clip", copy], ["Paste clip", paste], ["Duplicate clip", duplicate],
-    ["Split at playhead", () => { const ids = selectedSet(); if (ids.length) engine.dispatch("clips.split", { clipIds: ids, time: engine.snapshot.playhead }); }],
+  type MenuEntry = [string, () => unknown, ((() => string | null) | undefined)?, string?];
+  const actions: MenuEntry[] = [
+    ["Undo", () => engine.dispatch("history.undo"), undefined, "mod+z"], ["Redo", () => engine.dispatch("history.redo"), undefined, "mod+shift+z"],
+    ["Copy clip", copy, undefined, "mod+c"], ["Paste clip", paste, undefined, "mod+v"], ["Duplicate clip", duplicate, undefined, "mod+d"],
+    [t("edit.selectAll"), () => engine.dispatch("clip.select-all", {}), undefined, "mod+a"],
+    [t("marker.add"), () => engine.dispatch("marker.add", { t: engine.snapshot.playhead }), undefined, "m"],
+    ["Split at playhead", () => { const ids = selectedSet(); if (ids.length) engine.dispatch("clips.split", { clipIds: ids, time: engine.snapshot.playhead }); }, undefined, "s"],
     ["Rejoin", () => engine.dispatch("clip.rejoin", { clipIds: selectedSet() }), () => {
       const verdict = rejoinEligibility(engine.snapshot, selectedSet());
       return verdict.ok ? null : t(verdict.reason);
     }],
-    ["Freeze frame", () => void freeze().catch(error => window.alert(error.message))],
+    ["Freeze frame", () => void freeze().catch(error => window.alert(error.message)), undefined, "f"],
     ["Detach audio", detach],
     ["Reattach audio", () => { const id = engine.snapshot.selectedClipId; if (id) engine.dispatch("clip.reattach", { clipId: id }); }, () => {
       const id = engine.snapshot.selectedClipId;
@@ -93,13 +108,16 @@ export function installEditorActions(engine: ProjectEngine, bin: MediaBin): void
       const paired = found.clip.detachedFrom ? clips.some((c) => c.id === found.clip.detachedFrom) : clips.some((c) => c.detachedFrom === found.clip.id);
       return paired ? null : t("reattach.no-partner");
     }],
-    ["Delete clip", () => { const ids = selectedSet(); if (ids.length > 1) engine.dispatch("clips.remove", ids); else if (ids[0]) engine.dispatch("clip.remove", ids[0]); }],
+    ["Delete clip", () => { const ids = selectedSet(); if (ids.length > 1) engine.dispatch("clips.remove", ids); else if (ids[0]) engine.dispatch("clip.remove", ids[0]); }, undefined, "delete"],
   ];
-  const bindMenu = (button: HTMLButtonElement, entries: Array<[string, () => unknown, (() => string | null)?]>) => {
+  const bindMenu = (button: HTMLButtonElement, entries: MenuEntry[]) => {
     const menu = document.createElement("div"); menu.className = "dropdown"; menu.hidden = true;
     const probes: Array<() => void> = [];
-    for (const [name, action, ready] of entries) {
-      const item = document.createElement("button"); item.className = "dropdown-item"; item.textContent = name;
+    for (const [name, action, ready, keys] of entries) {
+      const item = document.createElement("button"); item.className = "dropdown-item";
+      const label = document.createElement("span"); label.className = "dropdown-text"; label.textContent = name; item.append(label);
+      // the key that runs it, written as this system writes keys
+      if (keys) { const kbd = document.createElement("kbd"); kbd.className = "dropdown-keys"; kbd.translate = false; kbd.textContent = chord(keys); item.append(kbd); }
       item.addEventListener("click", () => { menu.hidden = true; void Promise.resolve().then(action).catch(error => window.alert(error.message)); });
       if (ready) probes.push(() => { const reason = ready(); item.disabled = !!reason; item.title = reason ?? ""; });
       menu.append(item);
@@ -113,7 +131,7 @@ export function installEditorActions(engine: ProjectEngine, bin: MediaBin): void
   const editBtn = document.querySelector<HTMLButtonElement>('.titlebar-left .menu-item[data-ref="edit"]');
   const viewBtn = document.querySelector<HTMLButtonElement>('.titlebar-left .menu-item[data-ref="view"]');
   if (editBtn) bindMenu(editBtn, actions);
-  if (viewBtn) bindMenu(viewBtn, [["Fullscreen", () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()], ["Start", () => engine.dispatch("transport.home")], ["End", () => engine.dispatch("transport.end")]]);
+  if (viewBtn) bindMenu(viewBtn, [["Fullscreen", () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()], [t("key.play"), () => engine.dispatch("transport.toggle"), undefined, "space"], ["Start", () => engine.dispatch("transport.home"), undefined, "home"], ["End", () => engine.dispatch("transport.end"), undefined, "end"]]);
   // A card that is a button for the keyboard (the effect, look, template and
   // media cards carry role="button" and a tabindex) fires its click on Enter
   // or Space; native buttons already do, the timeline's clips have their own.

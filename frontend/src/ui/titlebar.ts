@@ -350,7 +350,12 @@ export function buildTitlebar(engine: ProjectEngine, actions?: AppActions): HTML
           <button class="tool-chip" data-ref="save-cloud" hidden title="${t("cloud.lastExport")}" aria-label="${t("cloud.lastExport")}">${icon("grid")}${t("share.cloud")}</button>
         </div>
         <button class="tool-chip" data-ref="cancel">${t("export.cancel")}</button>
+        <button class="tool-chip" data-ref="queue-add">${icon("plus")}${t("queue.add")}</button>
         <button class="btn-export" data-ref="start">${icon("export")}${t("export.start")}</button>
+      </div>
+      <div class="render-queue" data-ref="queue" hidden>
+        <div class="render-queue-head"><span>${t("queue.title")}</span><span class="spacer"></span><button class="tool-chip" data-ref="queue-clear">${t("queue.clear")}</button><button class="btn-export" data-ref="queue-run">${icon("play")}${t("queue.run")}</button></div>
+        <div class="render-queue-list" data-ref="queue-list"></div>
       </div>
     </div>`;
   document.body.append(modal);
@@ -518,27 +523,96 @@ export function buildTitlebar(engine: ProjectEngine, actions?: AppActions): HTML
     modal.hidden = true;
     openCloudUpload(lastExport);
   });
-  modal.querySelector('[data-ref="start"]')!.addEventListener("click", async () => {
-    if (exporting) return;
-    modal.hidden = true;
+  // what the sheet is set to, with the project as it is now: one export, or one entry of the render queue
+  const exportRequest = () => {
     const format = segValue("fmt");
-    const quality = segValue("quality");
-    const state = engine.snapshot;
-    exporting = true;
-    exportController = new AbortController();
-    cancelExport.hidden = false;
-    showToast("Exporting 0%");
-    try {
-      const colour = (segValue("colour") || "bt709") as "bt709" | "hlg" | "pq";
-      const transparent = modal.querySelector('[data-ref="transparent"]')!.classList.contains("is-on");
-      const sent = transparent ? ({ mp4: "mov", gif: "png" } as Record<string, string>)[format] ?? format : format;
-      const done = await exportProject({ ...state, outputColour: colour }, sent, quality, showToast, exportController.signal, {
+    const colour = (segValue("colour") || "bt709") as "bt709" | "hlg" | "pq";
+    const transparent = modal.querySelector('[data-ref="transparent"]')!.classList.contains("is-on");
+    return {
+      format,
+      project: { ...structuredClone(engine.snapshot), outputColour: colour },
+      sent: transparent ? ({ mp4: "mov", gif: "png" } as Record<string, string>)[format] ?? format : format,
+      quality: segValue("quality"),
+      options: {
         transparent,
         codec: transparent ? null : segValue("codec") || null,
         tenBit: modal.querySelector('[data-ref="tenbit"]')!.classList.contains("is-on"),
         exact: modal.querySelector('[data-ref="exact"]')!.classList.contains("is-on"),
         size: segValue("size") || null,
-      });
+      },
+    };
+  };
+  // 2.34.0: the render queue: entries added from the sheet, each holding the project as it was when added, rendered
+  // one after another in the engine when Render queue is pressed; each row says where it stands
+  type Queued = ReturnType<typeof exportRequest> & { id: string; row: HTMLElement; state: "waiting" | "rendering" | "done" | "failed" };
+  const queued: Queued[] = [];
+  const queueBox = modal.querySelector<HTMLElement>('[data-ref="queue"]')!;
+  const queueList = modal.querySelector<HTMLElement>('[data-ref="queue-list"]')!;
+  const sayRow = (entry: Queued, said: string) => {
+    const status = entry.row.querySelector<HTMLElement>("[data-status]")!;
+    if (status.textContent !== said) status.textContent = said;
+    entry.row.dataset.state = entry.state;
+  };
+  modal.querySelector('[data-ref="queue-add"]')!.addEventListener("click", () => {
+    const request = exportRequest();
+    const row = document.createElement("div");
+    row.className = "render-queue-row";
+    row.innerHTML = `<span class="render-queue-name"></span><span class="render-queue-format" translate="no"></span><span class="render-queue-status" data-status></span>`;
+    row.querySelector(".render-queue-name")!.textContent = request.project.title;
+    row.querySelector(".render-queue-format")!.textContent = `${request.sent.toUpperCase()} · ${request.quality}`;
+    const entry: Queued = { ...request, id: crypto.randomUUID(), row, state: "waiting" };
+    queued.push(entry);
+    queueList.append(row);
+    sayRow(entry, t("queue.waiting"));
+    if (queueBox.hidden) queueBox.hidden = false;
+  });
+  modal.querySelector('[data-ref="queue-clear"]')!.addEventListener("click", () => {
+    for (const entry of [...queued]) {
+      if (entry.state === "rendering") continue;
+      entry.row.remove();
+      queued.splice(queued.indexOf(entry), 1);
+    }
+    if (!queued.length) queueBox.hidden = true;
+  });
+  modal.querySelector('[data-ref="queue-run"]')!.addEventListener("click", async () => {
+    if (exporting) return;
+    exporting = true;
+    exportController = new AbortController();
+    cancelExport.hidden = false;
+    try {
+      for (const entry of queued) {
+        if (entry.state !== "waiting") continue;
+        if (exportController.signal.aborted) break;
+        entry.state = "rendering";
+        sayRow(entry, t("queue.rendering"));
+        try {
+          const done = await exportProject(entry.project, entry.sent, entry.quality, (said) => { sayRow(entry, said); showToast(`${entry.project.title}: ${said}`); }, exportController.signal, entry.options);
+          entry.state = "done";
+          sayRow(entry, t("queue.done"));
+          lastExport = { jobId: done.jobId, name: done.result?.name ?? `formcut-export.${entry.format}` };
+        } catch (error) {
+          entry.state = "failed";
+          sayRow(entry, error instanceof Error ? error.message : t("queue.failed"));
+        }
+      }
+      showToast(t("queue.finished"));
+    } finally {
+      exporting = false;
+      cancelExport.hidden = true;
+      hideToastSoon(5000);
+    }
+  });
+  modal.querySelector('[data-ref="start"]')!.addEventListener("click", async () => {
+    if (exporting) return;
+    modal.hidden = true;
+    const request = exportRequest();
+    const format = request.format;
+    exporting = true;
+    exportController = new AbortController();
+    cancelExport.hidden = false;
+    showToast("Exporting 0%");
+    try {
+      const done = await exportProject(request.project, request.sent, request.quality, showToast, exportController.signal, request.options);
       showToast(done.result?.fellBackTo === "webm" ? t("export.webmFallback") : "Export complete");
       lastExport = { jobId: done.jobId, name: done.result?.name ?? `formcut-export.${format}` };
       // TikTok and Instagram post the last export as a video, which a GIF is

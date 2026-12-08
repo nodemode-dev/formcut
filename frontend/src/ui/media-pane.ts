@@ -76,7 +76,8 @@ export function buildMediaPane(bin: MediaBin, engine: ProjectEngine): HTMLElemen
         ${FILTER_GROUPS.map((c) => `<button class="cat-item" data-mode="filter" data-cat="${c}" hidden>${categoryIcon(c)}<span>${c}</span></button>`).join("")}
       </nav>
       <div class="media-main">
-        <div class="search-field">${icon("search")}<input data-ref="fx-search" placeholder="${t("fx.search")}" /></div>
+        <div class="fx-searchrow"><div class="search-field">${icon("search")}<input data-ref="fx-search" placeholder="${t("fx.search")}" /></div><span class="seg" role="group" aria-label="${t("media.view")}"><button type="button" class="is-active" data-fx-view="grid" title="${t("media.view.grid")}" aria-label="${t("media.view.grid")}">${icon("grid")}</button><button type="button" data-fx-view="tree" title="${t("fx.view.tree")}" aria-label="${t("fx.view.tree")}">${icon("menuLines")}</button></span></div>
+        <div class="fx-tree" data-ref="fx-tree" hidden></div>
         <div class="cap-files"><button type="button" class="tool-chip" data-ref="fx-adjust" title="${t("fx.adjust.hint")}">${icon("sliders")}${t("fx.adjust.add")}</button></div>
         <div class="fx-status" data-ref="fx-status" role="status"></div>
         <div class="fx-package-bar" data-ref="fx-package-bar" hidden><button type="button" class="tool-chip" data-ref="fx-import">${t("fx.importPackage")}</button><input type="file" accept=".zip,.json,application/zip,application/json" data-ref="fx-import-file" hidden /><button type="button" class="tool-chip" data-ref="fx-registry">${t("fx.registry")}</button><div class="fx-registry" data-ref="fx-registry-list" hidden></div></div>
@@ -239,6 +240,8 @@ export function buildMediaPane(bin: MediaBin, engine: ProjectEngine): HTMLElemen
         </div>
         <div class="text-add-hint" data-ref="nest-hint" hidden>${t("media.timelines")}</div>
         <div class="cap-files" data-ref="nest-list" hidden></div>
+        <div class="bin-viewbar"><span class="seg" role="group" aria-label="${t("media.view")}"><button type="button" class="is-active" data-bin-view="grid" title="${t("media.view.grid")}" aria-label="${t("media.view.grid")}">${icon("grid")}</button><button type="button" data-bin-view="list" title="${t("media.view.list")}" aria-label="${t("media.view.list")}">${icon("menuLines")}</button></span></div>
+        <div class="bin-head" data-ref="bin-head" hidden><span>${t("media.col.name")}</span><span>${t("media.col.rate")}</span><span>${t("media.col.frame")}</span><span>${t("media.col.duration")}</span></div>
         <div class="card-grid bin-grid" data-ref="bingrid">
           <div class="bin-empty" data-ref="empty">Import media to start editing</div>
         </div>
@@ -284,7 +287,76 @@ export function buildMediaPane(bin: MediaBin, engine: ProjectEngine): HTMLElemen
     const id = engine.snapshot.selectedClipId;
     return id ? engine.findClip(id)?.clip : undefined;
   };
+  // 2.34.0: the effects library as a tree of folders (by kind, then category), each row applied by a click on the
+  // selected clip or dragged onto a clip; the search below filters it and opens every folder that still holds a row
+  const fxTree = el.querySelector<HTMLElement>('[data-ref="fx-tree"]')!;
+  const fxBody = el.querySelector<HTMLElement>('.media-body[data-view="effects"]')!;
+  let treeBuiltFrom = -1;
+  const KIND_FOLDERS: Record<string, string> = { effect: "fx.tree.video", audio: "fx.tree.audio", look: "fx.tree.looks", mask: "fx.tree.masks", cutout: "fx.tree.cutout" };
+  const buildFxTree = () => {
+    const cards = [...fxGrid.querySelectorAll<HTMLElement>(".fx-card")];
+    const transitions = [...el.querySelectorAll<HTMLElement>(".trans-card")];
+    if (treeBuiltFrom === cards.length + transitions.length) return;
+    treeBuiltFrom = cards.length + transitions.length;
+    const folders = new Map<string, Map<string, HTMLElement[]>>();
+    for (const card of cards) {
+      const kind = card.dataset.kind === "audio" ? "audio" : card.dataset.kind === "look" || card.dataset.mode === "filter" ? "look" : card.dataset.kind === "mask" ? "mask" : card.dataset.kind === "cutout" ? "cutout" : "effect";
+      const cats = folders.get(kind) ?? new Map<string, HTMLElement[]>();
+      folders.set(kind, cats);
+      const cat = card.dataset.cat || "";
+      cats.set(cat, [...(cats.get(cat) ?? []), card]);
+    }
+    const leaf = (attrs: string, name: string) => `<button type="button" class="fx-leaf" draggable="true" ${attrs} data-name="${escapeHtml(name.toLowerCase())}">${escapeHtml(name)}</button>`;
+    const html: string[] = [];
+    for (const [kind, cats] of folders) {
+      html.push(`<details class="fx-folder" data-kind-folder="${kind}"><summary>${icon("folder")}<span>${escapeHtml(t(KIND_FOLDERS[kind]))}</span></summary>`);
+      for (const [cat, items] of cats) {
+        const rows = items.map((card) => leaf(`data-kind="${escapeHtml(card.dataset.kind ?? "")}" data-id="${escapeHtml(card.dataset.id ?? "")}"`, card.dataset.label ?? "")).join("");
+        html.push(cats.size > 1 && cat ? `<details class="fx-folder"><summary>${icon("folder")}<span>${escapeHtml(text(cat))}</span></summary>${rows}</details>` : rows);
+      }
+      html.push("</details>");
+    }
+    if (transitions.length) {
+      html.push(`<details class="fx-folder" data-kind-folder="transition"><summary>${icon("folder")}<span>${escapeHtml(t("fx.tree.transitions"))}</span></summary>`);
+      html.push(transitions.map((card) => leaf(`data-trans="${escapeHtml(card.dataset.trans ?? "")}"`, card.textContent?.trim() ?? "")).join(""));
+      html.push("</details>");
+    }
+    fxTree.innerHTML = html.join("");
+    filterFxTree();
+  };
+  const filterFxTree = () => {
+    if (fxTree.hidden) return;
+    const query = fxSearch.value.trim().toLowerCase();
+    for (const row of fxTree.querySelectorAll<HTMLElement>(".fx-leaf")) {
+      const shown = !query || row.dataset.name!.includes(query);
+      if (row.hidden === shown) row.hidden = !shown;
+    }
+    for (const folder of [...fxTree.querySelectorAll<HTMLDetailsElement>(".fx-folder")].reverse()) {
+      const any = !!folder.querySelector(".fx-leaf:not([hidden])");
+      if (folder.hidden === any) folder.hidden = !any;
+      if (query && any && !folder.open) folder.open = true;
+    }
+  };
+  const setFxView = (mode: string) => {
+    const tree = mode === "tree";
+    fxBody.classList.toggle("is-tree", tree);
+    fxTree.hidden = !tree;
+    for (const button of el.querySelectorAll<HTMLElement>("[data-fx-view]")) button.classList.toggle("is-active", button.dataset.fxView === mode);
+    if (tree) buildFxTree();
+    try { localStorage.setItem("formcut.fxView", mode); } catch { /* the choice lasts this session */ }
+  };
+  el.querySelector(".fx-searchrow")!.addEventListener("click", (ev) => {
+    const button = (ev.target as HTMLElement).closest<HTMLElement>("[data-fx-view]");
+    if (button) setFxView(button.dataset.fxView!);
+  });
+  fxSearch.addEventListener("input", () => filterFxTree());
+  try { if (localStorage.getItem("formcut.fxView") === "tree") setFxView("tree"); } catch { /* grid */ }
+  fxTree.addEventListener("click", (ev) => {
+    const row = (ev.target as HTMLElement).closest<HTMLElement>(".fx-leaf");
+    if (row) document.dispatchEvent(new CustomEvent("formcut:apply-effect", { detail: { kind: row.dataset.kind ?? "", id: row.dataset.id ?? "", trans: row.dataset.trans ?? "" } }));
+  });
   const applyFxFilter = () => {
+    if (fxBody.classList.contains("is-tree")) buildFxTree();
     const query = fxSearch.value.trim().toLowerCase();
     for (const node of cats.querySelectorAll<HTMLElement>("[data-mode]")) {
       const shown = node.dataset.mode === fxMode;
@@ -338,7 +410,7 @@ export function buildMediaPane(bin: MediaBin, engine: ProjectEngine): HTMLElemen
   const favourites = new Set<string>(JSON.parse(localStorage.getItem("formcut.favourites") ?? "[]"));
   const favKey = (kind: string, id: string) => `${kind}:${id}`;
   const fxCard = (mode: string, kind: string, cat: string, id: string, label: string, visual: string) =>
-    `<div class="effect-card fx-card${favourites.has(favKey(kind, id)) ? " is-fav" : ""}" data-mode="${mode}" data-kind="${kind}" data-cat="${escapeHtml(cat)}" data-id="${escapeHtml(id)}" data-label="${escapeHtml(label)}" data-name="${escapeHtml(label.toLowerCase())}" role="button" tabindex="0" aria-label="${escapeHtml(label)}" hidden><button class="fav-star" data-star aria-label="Favourite" aria-pressed="${favourites.has(favKey(kind, id))}">${"\u2605"}</button>${visual}<div class="effect-name">${escapeHtml(label)}</div></div>`;
+    `<div class="effect-card fx-card${favourites.has(favKey(kind, id)) ? " is-fav" : ""}" data-mode="${mode}" data-kind="${kind}" data-cat="${escapeHtml(cat)}" data-id="${escapeHtml(id)}" data-label="${escapeHtml(label)}" data-name="${escapeHtml(label.toLowerCase())}" role="button" tabindex="0" draggable="true" aria-label="${escapeHtml(label)}" hidden><button class="fav-star" data-star aria-label="Favourite" aria-pressed="${favourites.has(favKey(kind, id))}">${"\u2605"}</button>${visual}<div class="effect-name">${escapeHtml(label)}</div></div>`;
   const transitionName = (type: string) =>
     type === "crossfade" ? t("trans.crossfade") : type === "dip" ? t("trans.dip") : text(type.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()));
   type CatalogueEntry = { id: string; name: string; category?: string; group?: string; names?: Record<string, string>; plugin?: PluginRef };
@@ -377,7 +449,7 @@ export function buildMediaPane(bin: MediaBin, engine: ProjectEngine): HTMLElemen
       );
       transGrid.insertAdjacentHTML(
         "beforeend",
-        data.transitions.map((type) => `<div class="effect-card trans-card" data-trans="${escapeHtml(type)}">${thumb("transition", type)}<div class="effect-name">${escapeHtml(transitionName(type))}</div></div>`).join(""),
+        data.transitions.map((type) => `<div class="effect-card trans-card" data-trans="${escapeHtml(type)}" draggable="true">${thumb("transition", type)}<div class="effect-name">${escapeHtml(transitionName(type))}</div></div>`).join(""),
       );
       fxLoaded = true;
       markPackages();
@@ -773,6 +845,22 @@ export function buildMediaPane(bin: MediaBin, engine: ProjectEngine): HTMLElemen
       clipId,
       transition: current?.type === type ? null : { type, duration },
     });
+  });
+  // 2.34.0: an effect, look, mask or transition card dragged onto a clip on the timeline is applied to it, by the same
+  // path as a click with that clip selected (the timeline selects the clip, then sends formcut:apply-effect back)
+  el.addEventListener("dragstart", (ev) => {
+    const card = (ev.target as HTMLElement).closest<HTMLElement>(".fx-card, .trans-card, .fx-leaf");
+    if (!card || !ev.dataTransfer) return;
+    endAudition();
+    ev.dataTransfer.setData("application/x-formcut-effect", JSON.stringify({ kind: card.dataset.kind ?? "", id: card.dataset.id ?? "", trans: card.dataset.trans ?? "" }));
+    ev.dataTransfer.effectAllowed = "copy";
+  });
+  document.addEventListener("formcut:apply-effect", (ev) => {
+    const ref = (ev as CustomEvent<{ kind: string; id: string; trans: string }>).detail;
+    const card = ref.trans
+      ? [...el.querySelectorAll<HTMLElement>(".trans-card")].find((node) => node.dataset.trans === ref.trans)
+      : [...el.querySelectorAll<HTMLElement>(".fx-card")].find((node) => node.dataset.kind === ref.kind && node.dataset.id === ref.id);
+    card?.click();
   });
   engine.subscribe((_state, changed) => {
     if (changed === "clips" || changed === "clip-selection" || changed === "timeline") syncFxActive();
@@ -1182,6 +1270,20 @@ export function buildMediaPane(bin: MediaBin, engine: ProjectEngine): HTMLElemen
   const filters = el.querySelector<HTMLElement>('[data-ref="filters"]')!;
   const fileInput = el.querySelector<HTMLInputElement>('[data-ref="file"]')!;
   let activeKind: MediaKind | "" = "";
+  // 2.34.0: the bin as cards or as a list with its columns, remembered on this computer
+  const binHead = el.querySelector<HTMLElement>('[data-ref="bin-head"]')!;
+  const setBinView = (mode: string) => {
+    const list = mode === "list";
+    grid.classList.toggle("is-list", list);
+    binHead.hidden = !list;
+    for (const button of el.querySelectorAll<HTMLElement>("[data-bin-view]")) button.classList.toggle("is-active", button.dataset.binView === mode);
+    try { localStorage.setItem("formcut.binView", mode); } catch { /* storage unavailable: the choice lasts this session */ }
+  };
+  el.querySelector(".bin-viewbar")!.addEventListener("click", (ev) => {
+    const button = (ev.target as HTMLElement).closest<HTMLElement>("[data-bin-view]");
+    if (button) setBinView(button.dataset.binView!);
+  });
+  try { if (localStorage.getItem("formcut.binView") === "list") setBinView("list"); } catch { /* grid */ }
 
   const cardFor = (item: MediaItem): HTMLElement => {
     const card = document.createElement("div");
@@ -1227,7 +1329,7 @@ export function buildMediaPane(bin: MediaBin, engine: ProjectEngine): HTMLElemen
         ${item.kind === "video" && !live ? `<button type="button" class="bin-post" title="${escapeHtml(t("tiktok.action"))}" aria-label="${escapeHtml(t("tiktok.action"))}">${icon("export")}</button>` : ""}
         ${item.kind === "video" && !live ? `<button type="button" class="bin-ig" title="${escapeHtml(t("instagram.action"))}" aria-label="${escapeHtml(t("instagram.action"))}">${icon("pip")}</button>` : ""}
       </div>
-      <div class="effect-name">${escapeHtml(item.name)}</div>${item.colourHandling && item.colourHandling !== "as decoded" ? `<div class="bin-colour" title="${escapeHtml(item.colourHandling)}">${escapeHtml(item.colour ?? "")} · ${escapeHtml(item.colourHandling)}</div>` : ""}`;
+      <div class="effect-name">${escapeHtml(item.name)}</div><div class="bin-meta" aria-hidden="true"><span data-col="rate">${item.kind === "video" && item.fps ? `${Math.round(item.fps * 100) / 100} fps` : ""}</span><span data-col="frame">${item.width && item.height ? `${item.width}×${item.height}` : ""}</span><span data-col="dur">${mm}:${ss}</span></div>${item.colourHandling && item.colourHandling !== "as decoded" ? `<div class="bin-colour" title="${escapeHtml(item.colourHandling)}">${escapeHtml(item.colour ?? "")} · ${escapeHtml(item.colourHandling)}</div>` : ""}`;
     // P9: video cards carry their proxy's state, so a person can see what is
     // queued, building or ready without opening anything. Added after the
     // markup above, which replaced a badge appended before it.
@@ -1373,8 +1475,10 @@ export function buildMediaPane(bin: MediaBin, engine: ProjectEngine): HTMLElemen
     if (dialogs === null) dialogs = await fetch("/api/system/dialogs").then((r) => r.json()).then((d) => !!d.available).catch(() => false);
     return dialogs;
   };
+  void hasDialogs();
   el.querySelector('[data-ref="import"]')!.addEventListener("click", () => void (async () => {
-    if (!(await hasDialogs())) { fileInput.click(); return; }
+    // the file input is clicked inside the press itself: after an await the system's web view drops the click silently
+    if (dialogs !== true) { fileInput.click(); return; }
     try {
       const chosen = await api<{ paths: string[] }>("/api/system/choose", { kind: "open", multiple: true, title: t("chip.import") });
       if (!chosen.paths.length) return;
@@ -1384,10 +1488,39 @@ export function buildMediaPane(bin: MediaBin, engine: ProjectEngine): HTMLElemen
       if (links.length) await importLinkPaths(links, bin);
       await bin.load();
     } catch (error) {
-      window.alert(error instanceof Error ? error.message : String(error));
+      // the system's dialog failed to open: the window's own picker from the next press on
+      dialogs = false;
+      window.alert(`${error instanceof Error ? error.message : String(error)}\n\n${t("media.importFallback")}`);
     }
   })());
   el.querySelector('[data-ref="cloud"]')!.addEventListener("click", () => openCloudBrowser(bin));
+  // files dropped from the system's file manager anywhere on the media pane are imported as the Import button's are
+  const carriesFiles = (ev: DragEvent) => !!ev.dataTransfer?.types.includes("Files");
+  el.addEventListener("dragover", (ev) => {
+    if (!carriesFiles(ev)) return;
+    ev.preventDefault();
+    ev.dataTransfer!.dropEffect = "copy";
+    if (!el.classList.contains("is-file-drop")) el.classList.add("is-file-drop");
+  });
+  el.addEventListener("dragleave", (ev) => {
+    if (!el.contains(ev.relatedTarget as Node | null)) el.classList.remove("is-file-drop");
+  });
+  el.addEventListener("drop", (ev) => {
+    el.classList.remove("is-file-drop");
+    if (!carriesFiles(ev)) return;
+    ev.preventDefault();
+    const files = Array.from(ev.dataTransfer?.files ?? []);
+    void (async () => {
+      for (const file of files) {
+        try {
+          if (isLinkFile(file.name)) await importLinkFile(file, bin);
+          else await bin.upload(file);
+        } catch (error) {
+          window.alert(error instanceof Error ? error.message : String(error));
+        }
+      }
+    })();
+  });
   fileInput.addEventListener("change", async () => {
     const files = Array.from(fileInput.files ?? []);
     fileInput.value = "";

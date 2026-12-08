@@ -1750,7 +1750,41 @@ Fit to fill|Ajuster pour remplir|Adatta per riempire|フィットして埋める
 1 sample|1 échantillon|1 campione|1 サンプル|1 샘플|1 amostra|1 сэмпл|1 örnek|1 个采样|1 個取樣
 Sample steps trim audio clips only|Les pas d'un échantillon ne découpent que les clips audio|I passi di un campione rifilano solo clip audio|サンプル単位のステップはオーディオクリップだけをトリムします|샘플 단위 단계는 오디오 클립만 트리밍합니다|Passos de amostra aparam apenas clipes de áudio|Шаг в сэмпл подрезает только аудиоклипы|Örnek adımları yalnızca ses kliplerini kırpar|采样步长只修剪音频片段|取樣步長只修剪音訊片段
 That edit does not fit: check the In and Out marks and the source's length|Ce montage ne tient pas : vérifiez les points d'entrée et de sortie et la durée de la source|Questo montaggio non entra: controlla i punti di attacco e stacco e la durata della sorgente|この編集は収まりません。イン点とアウト点、ソースの長さを確認してください|이 편집은 맞지 않습니다. 인/아웃 표시와 소스 길이를 확인하세요|Esta edição não cabe: verifique as marcas de entrada e saída e a duração da origem|Эта вставка не помещается: проверьте метки начала и конца и длину источника|Bu kurgu sığmıyor: giriş ve çıkış işaretlerini ve kaynağın süresini kontrol edin|此编辑放不下：请检查入点、出点和源的长度|此編輯放不下：請檢查入點、出點和來源的長度
-Fit to fill needs the source In and Out and the timeline In and Out|Ajuster pour remplir demande l'entrée et la sortie de la source et de la timeline|Adatta per riempire richiede attacco e stacco della sorgente e della timeline|フィットして埋めるには、ソースとタイムラインのイン点とアウト点が必要です|채우기에 맞춤에는 소스와 타임라인의 인/아웃 지점이 필요합니다|Ajustar para preencher precisa da entrada e saída da origem e da linha do tempo|Для подгонки нужны начало и конец источника и таймлайна|Boşluğa sığdır, kaynağın ve zaman çizelgesinin giriş ve çıkışını gerektirir|适配填充需要源和时间线的入点与出点|符合填充需要來源與時間軸的入點與出點`;
+Fit to fill needs the source In and Out and the timeline In and Out|Ajuster pour remplir demande l'entrée et la sortie de la source et de la timeline|Adatta per riempire richiede attacco e stacco della sorgente e della timeline|フィットして埋めるには、ソースとタイムラインのイン点とアウト点が必要です|채우기에 맞춤에는 소스와 타임라인의 인/아웃 지점이 필요합니다|Ajustar para preencher precisa da entrada e saída da origem e da linha do tempo|Для подгонки нужны начало и конец источника и таймлайна|Boşluğa sığdır, kaynağın ve zaman çizelgesinin giriş ve çıkışını gerektirir|适配填充需要源和时间线的入点与出点|符合填充需要來源與時間軸的入點與出點
+Press Import again to choose files in the window instead.|Appuyez de nouveau sur Importer pour choisir les fichiers dans la fenêtre.|Premi di nuovo Importa per scegliere i file nella finestra.|ウィンドウ内でファイルを選ぶには、もう一度［読み込み］を押してください。|창에서 파일을 선택하려면 가져오기를 다시 누르세요.|Pressione Importar de novo para escolher os arquivos na janela.|Нажмите «Импорт» ещё раз, чтобы выбрать файлы в окне.|Dosyaları pencereden seçmek için İçe aktar'a yeniden basın.|再次按“导入”即可在窗口中选择文件。|再次按「匯入」即可在視窗中選擇檔案。
+Plug-ins|Plug-ins|Plugin|プラグイン|플러그인|Plug-ins|Плагины|Eklentiler|插件|外掛程式
+Folders formcut looks in for plug-ins of each format. Folders you add are looked in first, then the standard ones, and the plug-ins are scanned again when the list changes.|Dossiers où formcut cherche les plug-ins de chaque format. Ceux que vous ajoutez passent avant les dossiers standard, et les plug-ins sont analysés de nouveau quand la liste change.|Cartelle in cui formcut cerca i plugin di ogni formato. Quelle che aggiungi vengono prima di quelle standard, e i plugin vengono analizzati di nuovo quando l'elenco cambia.|formcut が各形式のプラグインを探すフォルダー。追加したフォルダーを先に、次に標準のフォルダーを探します。一覧が変わるとプラグインを再スキャンします。|formcut이 형식별로 플러그인을 찾는 폴더입니다. 추가한 폴더를 먼저, 그다음 표준 폴더를 찾으며 목록이 바뀌면 플러그인을 다시 검색합니다.|Pastas em que o formcut procura plug-ins de cada formato. As que você adiciona vêm antes das padrão, e os plug-ins são verificados de novo quando a lista muda.|Папки, в которых formcut ищет плагины каждого формата. Сначала добавленные вами, затем стандартные; при изменении списка плагины сканируются заново.|formcut'un her biçimin eklentilerini aradığı klasörler. Önce eklediğiniz klasörlere, sonra standart klasörlere bakılır; liste değişince eklentiler yeniden taranır.|formcut 查找各格式插件的文件夹。先查找你添加的文件夹，再查找标准文件夹；列表变化时会重新扫描插件。|formcut 尋找各格式外掛程式的資料夾。先尋找你新增的資料夾，再尋找標準資料夾；清單變更時會重新掃描外掛程式。
+not found|introuvable|non trovata|見つかりません|찾을 수 없음|não encontrada|не найдена|bulunamadı|未找到|找不到
+standard|standard|standard|標準|표준|padrão|стандартная|standart|标准|標準
+Path to a folder|Chemin d'un dossier|Percorso di una cartella|フォルダーのパス|폴더 경로|Caminho de uma pasta|Путь к папке|Bir klasörün yolu|文件夹路径|資料夾路徑
+Choose...|Choisir...|Scegli...|選択...|선택...|Escolher...|Выбрать...|Seç...|选择...|選擇...
+Add folder|Ajouter un dossier|Aggiungi cartella|フォルダーを追加|폴더 추가|Adicionar pasta|Добавить папку|Klasör ekle|添加文件夹|新增資料夾
+{n} plug-ins found|{n} plug-ins trouvés|{n} plugin trovati|{n} 個のプラグインが見つかりました|플러그인 {n}개 찾음|{n} plug-ins encontrados|Найдено плагинов: {n}|{n} eklenti bulundu|找到 {n} 个插件|找到 {n} 個外掛程式
+Scan again|Analyser de nouveau|Analizza di nuovo|再スキャン|다시 검색|Verificar de novo|Сканировать заново|Yeniden tara|重新扫描|重新掃描
+Marker colour|Couleur du marqueur|Colore del marcatore|マーカーの色|마커 색상|Cor do marcador|Цвет маркера|İşaretçi rengi|标记颜色|標記顏色
+Delete marker|Supprimer le marqueur|Elimina marcatore|マーカーを削除|마커 삭제|Excluir marcador|Удалить маркер|İşaretçiyi sil|删除标记|刪除標記
+Add marker|Ajouter un marqueur|Aggiungi marcatore|マーカーを追加|마커 추가|Adicionar marcador|Добавить маркер|İşaretçi ekle|添加标记|新增標記
+Select all|Tout sélectionner|Seleziona tutto|すべて選択|모두 선택|Selecionar tudo|Выделить все|Tümünü seç|全选|全選
+List|Liste|Elenco|リスト|목록|Lista|Список|Liste|列表|清單
+Frame size|Taille d'image|Dimensione fotogramma|フレームサイズ|프레임 크기|Tamanho do quadro|Размер кадра|Kare boyutu|帧尺寸|影格尺寸
+Tree|Arborescence|Albero|ツリー|트리|Árvore|Дерево|Ağaç|树状|樹狀
+Colour looks|Looks couleur|Look colore|カラールック|컬러 룩|Looks de cor|Цветовые стили|Renk görünümleri|色彩风格|色彩風格
+Masks|Masques|Maschere|マスク|마스크|Máscaras|Маски|Maskeler|蒙版|遮罩
+Video transitions|Transitions vidéo|Transizioni video|ビデオトランジション|비디오 전환|Transições de vídeo|Видеопереходы|Video geçişleri|视频转场|影片轉場
+Tools|Outils|Strumenti|ツール|도구|Ferramentas|Инструменты|Araçlar|工具|工具
+Ripple edit|Montage avec décalage|Modifica con ripple|リップル編集|리플 편집|Edição em ondulação|Сдвигающий монтаж|Kaydırmalı kurgu|波纹编辑|漣漪編輯
+Rolling edit|Montage par roulement|Modifica con roll|ローリング編集|롤링 편집|Edição rolante|Перекатывающий монтаж|Yuvarlamalı kurgu|滚动编辑|滾動編輯
+Slip|Glisser le contenu|Scorri contenuto|スリップ|슬립|Deslocar conteúdo|Сдвиг содержимого|İçeriği kaydır|内滑|內滑
+Slide|Glisser le clip|Scorri clip|スライド|슬라이드|Deslizar clipe|Сдвиг клипа|Klibi kaydır|外滑|外滑
+Hand|Main|Mano|手のひら|손|Mão|Рука|El|手形|手形
+Type|Texte|Testo|文字|텍스트|Texto|Текст|Metin|文字|文字
+Add to queue|Ajouter à la file|Aggiungi alla coda|キューに追加|대기열에 추가|Adicionar à fila|Добавить в очередь|Kuyruğa ekle|加入队列|加入佇列
+Render queue|File de rendu|Coda di rendering|レンダーキュー|렌더 대기열|Fila de renderização|Очередь рендеринга|İşleme kuyruğu|渲染队列|算圖佇列
+Clear finished|Retirer les terminés|Rimuovi completati|完了したものを消去|완료된 항목 지우기|Remover concluídos|Убрать завершённые|Bitenleri temizle|清除已完成|清除已完成
+Render all|Tout rendre|Esegui rendering di tutto|すべてレンダリング|모두 렌더링|Renderizar tudo|Рендерить всё|Tümünü işle|全部渲染|全部算圖
+Waiting|En attente|In attesa|待機中|대기 중|Aguardando|Ожидает|Bekliyor|等待中|等待中
+Rendering|Rendu en cours|Rendering in corso|レンダリング中|렌더링 중|Renderizando|Рендеринг|İşleniyor|渲染中|算圖中
+Render queue finished|File de rendu terminée|Coda di rendering completata|レンダーキューが完了しました|렌더 대기열 완료|Fila de renderização concluída|Очередь рендеринга завершена|İşleme kuyruğu tamamlandı|渲染队列已完成|算圖佇列已完成`;
 export const PHRASES: Record<string, Record<string, string>> = Object.fromEntries(codes.map(c => [c, {}]));
 for (const row of rows.split("\n")) {
   const [source, ...values] = row.split("|");

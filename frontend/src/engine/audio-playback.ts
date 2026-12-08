@@ -166,6 +166,33 @@ export class AudioPlayback {
     this.running = false;
   }
 
+  private lastGrain = 0;
+  private grainAt = -1;
+
+  /** Audio scrubbing (2.34.0): a short grain of the mix at this moment while the playhead is dragged, faded in and
+   *  out so it does not click, at most one every 40 ms, and never while playing (the transport is the clock then). */
+  scrub(at: number, length = 0.09): void {
+    if (this.running || !this.buffer || this.silent) return;
+    const ctx = this.context();
+    const now = ctx.currentTime;
+    if (now - this.lastGrain < 0.04 || Math.abs(at - this.grainAt) < 1 / 240) return;
+    this.lastGrain = now;
+    this.grainAt = at;
+    void ctx.resume();
+    const offset = Math.max(0, Math.min(at, this.buffer.duration - length));
+    const source = ctx.createBufferSource();
+    source.buffer = this.buffer;
+    const envelope = ctx.createGain();
+    envelope.gain.setValueAtTime(0, now);
+    envelope.gain.linearRampToValueAtTime(1, now + 0.008);
+    envelope.gain.setValueAtTime(1, now + length - 0.012);
+    envelope.gain.linearRampToValueAtTime(0, now + length);
+    source.connect(envelope);
+    envelope.connect(this.analyser());
+    source.start(now, offset, length);
+    source.onended = () => { source.disconnect(); envelope.disconnect(); };
+  }
+
   // Seeking is a restart: a buffer source cannot be moved, and restarting from
   // memory costs one scheduling call rather than an element seek and reload.
   seek(at: number): void {
