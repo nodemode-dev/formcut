@@ -595,7 +595,12 @@ def _audio_rate() -> int:
 
 @router.get("")
 def list_plugins() -> dict:
-    return listing() if CACHE.exists() else scan()
+    # 2.36.0: a cache an older scanner wrote is brought up to date on first ask (files it described unchanged under
+    # this scanner are reused), so a plugin that failed under the old environment is not left failed until Rescan
+    cache = _read_cache() if CACHE.exists() else None
+    if cache is None or (host_binary() is not None and any(item.get("scanner") != SCANNER for item in cache.values())):
+        return scan()
+    return listing(cache)
 
 
 @router.post("/scan")

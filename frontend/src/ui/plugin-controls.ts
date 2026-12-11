@@ -126,7 +126,8 @@ export function pluginControls(
       const moved = pending.get(key);
       const now = latest.get(key);
       pending.delete(key);
-      if (moved && now) now.update({ ...now.plugin, params: { ...now.plugin.params, ...moved } });
+      // moves made on one plugin are never sent to another the row was switched to meanwhile
+      if (moved && now && now.plugin.uid === plugin.uid && now.plugin.path === plugin.path) now.update({ ...now.plugin, params: { ...now.plugin.params, ...moved } });
     }, 250));
   });
 }
