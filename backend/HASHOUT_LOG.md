@@ -2,6 +2,11 @@
 
 Reasoning behind engine changes, newest first.
 
+## 2.35.0 · the Terminal tab on Windows starts the person's shell when COMSPEC is quoted or gone (`app/terminal.py` `_shell`)
+
+- **What was checked.** The shell tab starts the shell with no words of formcut's, and its folder (the home folder, which may have a space) is the process's working folder, never a word on a command line, so cmd.exe parses nothing formcut made. That part needed no change.
+- **The fix.** `COMSPEC` was used as it stood. A value written with quotes around it (some installers do) named no file, and with it unset the bare `cmd.exe` relied on the search path. The quotes are taken off, and when it names no file the system's own `%SystemRoot%\System32\cmd.exe` is used, then `cmd.exe` as before.
+
 ## 2.35.0 · agent tabs start on Windows when cmd.exe would refuse a word (`app/dock_tabs.py` `Tab._launch`, `Tab._argv`, `Tab._type_when_ready`, `toml_value`, `near`)
 
 - **The problem.** On Windows a .cmd or .bat program goes through cmd.exe, and finder 1.2.0 refuses any word cmd.exe would read as more than text (`CommandLineRefused`). Three words formcut makes could be refused: Claude Code's first prompt (the person's own words, quotes and `&` included), the `--mcp-config` path when the data folder has a space and the volume keeps no short names, and Codex's `-c mcp_servers.formcut_tab...` values, written as JSON with double quotes. A refusal ended the tab with "could not be started".
