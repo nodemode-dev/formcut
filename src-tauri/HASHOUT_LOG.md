@@ -2,6 +2,11 @@
 
 Reasoning behind the shell's startup, newest first.
 
+## 2.35.0 · the Windows installer ends a running engine first (`windows/hooks.nsh` new; `tauri.conf.json` `bundle.windows.nsis.installerHooks`)
+
+- **Why.** An update installed while formcut runs, or a leftover engine from a run that did not close cleanly, kept `formcut-engine.exe` open, and the installer stopped on a file it could not replace. The NSIS hooks run before files are written and before they are removed: `taskkill /F /T /IM formcut-engine.exe` from the system folder (so no other `taskkill` on the path is run), `Pop $0` so a "not running" answer is not an error, then 800 ms for Windows to let go of the files. `/T` also ends the engine's children, the plugin host and ffmpeg, which live in the engine's folder.
+- Not checked: a Windows install. JSON parse of `tauri.conf.json` and `cargo check` here.
+
 ## 2.34.1 · a Linux .deb beside the AppImage, for formcompiler's Flatpak (`setup/build_release`, `setup/package_release.py`, `setup/release_manifest.py`, `setup/release_assets`)
 
 - formcompiler 0.31.0 makes every Linux release's Flatpak from the platform's `.deb`. FormCut built only `--bundles appimage`, so its 2.34.0 release had no Flatpak (and the flatpak job reported failure through a formcompiler bug fixed in 0.31.1). `tauri.conf.json` already carried a `deb` section with its gstreamer recommends, so the Linux build now asks for `--bundles appimage,deb`.
