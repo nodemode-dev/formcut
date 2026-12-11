@@ -79,6 +79,7 @@ The module list and the engine commands are generated from `frontend/src` by
 - `ui/comfyui-page.ts`
 - `ui/compact.ts`
 - `ui/creator-panel.ts`
+- `ui/desktop-entry.ts`
 - `ui/device-inspector.ts`
 - `ui/device-stage.ts`
 - `ui/devices-view.ts`
@@ -132,6 +133,7 @@ The module list and the engine commands are generated from `frontend/src` by
 - `ui/track-height.ts`
 - `ui/track-keyframes.ts`
 - `ui/tracking.ts`
+- `ui/ui-scale.ts`
 - `ui/upscale-dialog.ts`
 - `ui/vfx-link.ts`
 - `ui/viewer.ts`

@@ -52,7 +52,7 @@ def _shell() -> list[str]:
     named = os.environ.get("COMSPEC", "").strip().strip('"')
     if named and os.path.isfile(named):
         return [named]
-    system = os.path.join(os.environ.get("SystemRoot") or "C:\\Windows", "System32", "cmd.exe")
+    system = os.path.join(os.environ.get("SYSTEMROOT") or "C:\\Windows", "System32", "cmd.exe")
     return [system if os.path.isfile(system) else "cmd.exe"]
 
 

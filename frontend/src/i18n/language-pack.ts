@@ -1339,7 +1339,7 @@ Preview|Aperçu|Anteprima|プレビュー|미리보기|Pré-visualização|Пр�
 Smaller previews play faster|Un aperçu plus petit est plus fluide|Anteprime più piccole sono più fluide|小さいプレビューほど滑らかです|작은 미리보기가 더 빠릅니다|Pré-visualizações menores são mais rápidas|Меньший размер просмотра идёт быстрее|Küçük önizlemeler daha akıcı oynar|预览越小越流畅|預覽越小越流暢
 Preview width|Largeur de l'aperçu|Larghezza anteprima|プレビュー幅|미리보기 너비|Largura da pré-visualização|Ширина просмотра|Önizleme genişliği|预览宽度|預覽寬度
 Profiles|Profils|Profili|プロファイル|프로필|Perfis|Профили|Profiller|配置|設定檔
-30 options, two of them random|30 options, dont deux aléatoires|30 opzioni, due casuali|30 種類、うち 2 つはランダム|30가지, 그중 2개는 무작위|30 opções, duas aleatórias|30 вариантов, два случайных|30 seçenek, ikisi rastgele|30 个选项，其中两个随机|30 個選項，其中兩個隨機
+26 options, two of them random|26 options, dont deux aléatoires|26 opzioni, due casuali|26 種類、うち 2 つはランダム|26가지, 그중 2개는 무작위|26 opções, duas aleatórias|26 вариантов, два случайных|26 seçenek, ikisi rastgele|26 个选项，其中两个随机|26 個選項，其中兩個隨機
 Accent colour|Couleur d'accent|Colore d'accento|アクセントカラー|강조 색상|Cor de destaque|Акцентный цвет|Vurgu rengi|强调色|強調色
 Recolours icons and controls|Recolore icônes et contrôles|Ricolora icone e controlli|アイコンとコントロールの色を変えます|아이콘과 컨트롤의 색을 바꿉니다|Recolore ícones e controles|Перекрашивает значки и элементы|Simgeleri ve denetimleri yeniden renklendirir|重新着色图标与控件|重新著色圖示與控制項
 Match the profile|Suivre le profil|Segui il profilo|プロファイルに合わせる|프로필에 맞춤|Seguir o perfil|Как в профиле|Profille eşleştir|跟随配置|跟隨設定檔

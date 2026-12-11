@@ -632,7 +632,7 @@
   "set.preview.hint": "Las vistas previas pequeñas van más rápido",
   "set.previewsize": "Ancho de la vista previa",
   "set.profiles": "Perfiles",
-  "set.profiles.hint": "30 opciones, dos de ellas aleatorias",
+  "set.profiles.hint": "26 opciones, dos de ellas aleatorias",
   "set.accent": "Color de acento",
   "set.accent.hint": "Recolorea iconos y controles",
   "set.accent.default": "Usar el del perfil",
