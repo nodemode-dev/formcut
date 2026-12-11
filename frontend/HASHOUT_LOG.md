@@ -2,6 +2,11 @@
 
 Reasoning behind interface changes, newest first.
 
+## 2.35.0 · the Home side panel opens with the mark, the name and "by nodemode.ai" (`ui/start-screen.ts`; `styles/containers.css`)
+
+- formcut's Home already had a side panel whose head was the mark and the name; it now reads like FormDeck's (`fd-home-brand`): the FormCut mark, "formcut", then "by nodemode.ai" in the faint text colour at 12 px, kept from translation and from wrapping. In the narrow layout, where the panel becomes a row and the name is hidden, the line is hidden with it. The text fits the 248 px rail at 100%, and at any interface size the rail scales with it.
+- About (Settings, About) already shows `formcut v` with `__APP_VERSION__`, which Vite reads from `package.json`, and the Home panel's foot shows the same version; both follow the release bump with no change here.
+
 ## 2.35.0 · Interface size in Settings, Zoom In, Zoom Out and Actual Size in View (`ui/settings-popout.ts` Appearance; `ui/editor-actions.ts` the View menu and the keys; `i18n/*` `scale.*`)
 
 - **Settings, Appearance, Interface size**: the presets 75, 90, 100, 110, 125 and 150% as one segmented row, and a custom size from 50 to 200%. The chosen preset and the number follow `formai:ui-scale`, written only where they changed, so a change from the menu or the keys shows here too.
