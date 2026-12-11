@@ -35,6 +35,10 @@ import { buildMixerPane } from "./ui/mixer-pane";
 import { buildGraphicsPane } from "./ui/graphics-pane";
 import { buildToolTray } from "./ui/tool-tray";
 import { buildStartScreen } from "./ui/start-screen";
+import { announceEntry } from "./ui/desktop-entry";
+import { bootScale, syncScale, zoomIn, zoomOut, zoomReset } from "./ui/ui-scale";
+
+bootScale();
 
 if ("serviceWorker" in navigator) {
   void navigator.serviceWorker.register("/sw.js").catch(() => {});
@@ -88,6 +92,9 @@ const actions = {
     const start = document.querySelector<HTMLElement>(".start-overlay");
     if (start && !start.hidden) start.hidden = true;
   },
+  zoomIn: () => void zoomIn(),
+  zoomOut: () => void zoomOut(),
+  zoomReset: () => void zoomReset(),
 };
 const titlebar = buildTitlebar(engine, actions);
 localizeElement(titlebar);
@@ -131,4 +138,6 @@ Object.defineProperty(window, "formcut", { value: { engine, bin, actions, liveMi
 requestAnimationFrame(() => requestAnimationFrame(() => {
   const shell = (window as unknown as { __TAURI_INTERNALS__?: { invoke: (command: string) => Promise<unknown> } }).__TAURI_INTERNALS__;
   if (shell) requestAnimationFrame(() => void shell.invoke("app_ready").catch(() => undefined));
+  void announceEntry();
 }));
+void syncScale();

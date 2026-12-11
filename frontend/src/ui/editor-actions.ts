@@ -10,6 +10,7 @@ import { addDeviceClip } from "./device-inspector";
 import { installDeviceStage } from "./device-stage";
 import { installKeymap } from "./keymap";
 import { fitMenu, openUnder } from "./menu-fit";
+import { scaleChord, zoomIn, zoomOut, zoomReset } from "./ui-scale";
 
 export const editorVerbs: Record<string, () => void> = {};
 
@@ -131,7 +132,11 @@ export function installEditorActions(engine: ProjectEngine, bin: MediaBin): void
   const editBtn = document.querySelector<HTMLButtonElement>('.titlebar-left .menu-item[data-ref="edit"]');
   const viewBtn = document.querySelector<HTMLButtonElement>('.titlebar-left .menu-item[data-ref="view"]');
   if (editBtn) bindMenu(editBtn, actions);
-  if (viewBtn) bindMenu(viewBtn, [["Fullscreen", () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()], [t("key.play"), () => engine.dispatch("transport.toggle"), undefined, "space"], ["Start", () => engine.dispatch("transport.home"), undefined, "home"], ["End", () => engine.dispatch("transport.end"), undefined, "end"]]);
+  if (viewBtn) bindMenu(viewBtn, [[t("scale.in"), () => zoomIn(), undefined, "mod+="], [t("scale.out"), () => zoomOut(), undefined, "mod+-"], [t("scale.reset"), () => zoomReset(), undefined, "mod+0"], ["Fullscreen", () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()], [t("key.play"), () => engine.dispatch("transport.toggle"), undefined, "space"], ["Start", () => engine.dispatch("transport.home"), undefined, "home"], ["End", () => engine.dispatch("transport.end"), undefined, "end"]]);
+  const menuBarZooms = MAC && "__TAURI_INTERNALS__" in window;
+  window.addEventListener("keydown", (event) => {
+    if (!menuBarZooms && scaleChord(event)) event.preventDefault();
+  });
   // A card that is a button for the keyboard (the effect, look, template and
   // media cards carry role="button" and a tabindex) fires its click on Enter
   // or Space; native buttons already do, the timeline's clips have their own.

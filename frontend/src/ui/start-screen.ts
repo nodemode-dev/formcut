@@ -61,7 +61,7 @@ export function buildStartScreen(engine: ProjectEngine, bin: MediaBin): HTMLElem
   el.className = "start-overlay";
   el.innerHTML = `
     <aside class="home-rail">
-      <div class="start-brand">${icon("logo")}<span>formcut</span></div>
+      <div class="start-brand">${icon("logo")}<span>formcut</span><small translate="no">by nodemode.ai</small></div>
       <p class="home-title">${t("home.library")}</p>
       <nav class="home-nav" data-ref="nav">
         ${VIEWS.map(([id, label, glyph], index) => `<button class="home-tab${index === 0 ? " is-active" : ""}" data-view="${id}">${icon(glyph)}<span>${t(label)}</span></button>`).join("")}

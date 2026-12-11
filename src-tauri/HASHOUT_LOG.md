@@ -2,6 +2,30 @@
 
 Reasoning behind the shell's startup, newest first.
 
+## 2.35.0 · the interface scale is the main window's page zoom (`src/ui_scale.rs` new; `src/main.rs` `on_page_load`, the View menu; `build.rs`; `capabilities/default.json`)
+
+- **The module.** The family's `ui_scale.rs`: the scale is kept as `ui-scale.json` in the app's config folder, clamped to 50 to 200%, and applied with the web view's own zoom, so text stays sharp and each monitor's system scaling still applies on top. `on_page_load` applies it when the page starts loading, so a reload never paints at 100% first. Changed for formcut: it zooms the `main` window only, on load and on `ui_scale_set`, because the splash is a fixed 360 by 200 window that a larger zoom would clip.
+- **Allowed.** `ui_scale_get` and `ui_scale_set` are listed in `build.rs` and allowed in the capability (which covers the window's `http://127.0.0.1` origin), with `core:webview:allow-set-webview-zoom`.
+- **The Mac's menu bar.** View gets Zoom In, Zoom Out and Actual Size on Cmd with =, - and 0, each calling the window's action; elsewhere the native menu is not set and the window's own View menu carries them.
+
+## 2.35.0 · the AppImage adds itself to the applications menu (`src/desktop_entry.rs` new; `src/main.rs` `DESKTOP`, `desktop_entry_status`, `desktop_entry_set`; `build.rs`; `capabilities/default.json`; `tauri.conf.json` `category`, `icon`)
+
+- **Why it applies here.** An AppImage is one file the person runs from wherever they saved it, so nothing puts it in the applications menu. The deb (and the Flatpak formcompiler makes from it) installs its own entry, so the module does nothing there: it acts only when `APPIMAGE` names the running file.
+- **The module.** The family's `desktop_entry.rs`, formatted by rustfmt for this crate. `sync` runs first in `setup`, after `system_wayland` has restarted the process when it needed to: it writes `app.formcut.desktop.desktop` (the bundle identifier as the id, the name FormCut, the catalogue summary, `AudioVideo;Video;AudioVideoEditing;`, `StartupWMClass` from the running program's file name) and copies the AppImage's hicolor icons, or rewrites it when the AppImage moved. A file `desktop-entry-off` in the app's config folder turns it off. `desktop_entry_status` and `desktop_entry_set(on)` are the window's (listed in `build.rs` and allowed in the capability with `app_ready`); elsewhere than Linux they answer `outcome: none`, `appimage: false`. `serde` and `serde_json` are now direct dependencies (both were in the lock through Tauri already).
+- **The deb's entry.** `bundle.category` is `Video` and the icon list names 32x32, 128x128 and 128x128@2x PNGs, made by `tauri icon` from `icons/icon.png` (1024 px) with only those three files kept, so Tauri's deb carries hicolor icons at those sizes and formcompiler's Linux menu check finds a category and icons. `icon.png` stays last for the window icon.
+- Checked: `cargo check`, `cargo clippy --all-targets`, `cargo fmt --check`. Not checked: a real AppImage run.
+
+## 2.35.0 · the AppImage starts on Wayland desktops (`src/system_wayland.rs` new; `src/main.rs` `main`)
+
+- **Why it applies here.** formcut's Linux release is a zip holding the AppImage (`setup/package_release.py`), with the deb beside it. The AppImage carries libwayland-client, -cursor, -egl and -server from the Ubuntu 22.04 builder, and on a newer system Mesa's EGL driver needs the newer libwayland-client: with the bundled one found first, WebKitGTK stops with `EGL_BAD_PARAMETER`, on X11 too.
+- **The fix.** The family's `system_wayland.rs` (FormVis's, with `FORMCUT_BUNDLED_WAYLAND` and `formcut:` in its message), formatted by rustfmt for this crate's `cargo fmt --check`. It runs first in `main()` on Linux, before `reveal::mark_launch`, so the start time is taken in the process that stays: when `APPDIR` is set and the AppImage carries a Wayland library the system also has for this processor, it starts itself again with the system's copies in `LD_PRELOAD`. `FORMCUT_BUNDLED_WAYLAND=1` keeps the bundled copies. Outside an AppImage (the deb, the Flatpak, a development run) `APPDIR` is unset and nothing happens.
+- Checked: `cargo check`, `cargo clippy --all-targets` and `cargo fmt --check`. Not checked: a real Wayland desktop.
+
+## 2.35.0 · the Windows installer ends a running engine first (`windows/hooks.nsh` new; `tauri.conf.json` `bundle.windows.nsis.installerHooks`)
+
+- **Why.** An update installed while formcut runs, or a leftover engine from a run that did not close cleanly, kept `formcut-engine.exe` open, and the installer stopped on a file it could not replace. The NSIS hooks run before files are written and before they are removed: `taskkill /F /T /IM formcut-engine.exe` from the system folder (so no other `taskkill` on the path is run), `Pop $0` so a "not running" answer is not an error, then 800 ms for Windows to let go of the files. `/T` also ends the engine's children, the plugin host and ffmpeg, which live in the engine's folder.
+- Not checked: a Windows install. JSON parse of `tauri.conf.json` and `cargo check` here.
+
 ## 2.34.1 · a Linux .deb beside the AppImage, for formcompiler's Flatpak (`setup/build_release`, `setup/package_release.py`, `setup/release_manifest.py`, `setup/release_assets`)
 
 - formcompiler 0.31.0 makes every Linux release's Flatpak from the platform's `.deb`. FormCut built only `--bundles appimage`, so its 2.34.0 release had no Flatpak (and the flatpak job reported failure through a formcompiler bug fixed in 0.31.1). `tauri.conf.json` already carried a `deb` section with its gstreamer recommends, so the Linux build now asks for `--bundles appimage,deb`.

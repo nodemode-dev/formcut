@@ -1,8 +1,13 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+#[cfg(target_os = "linux")]
+mod desktop_entry;
 mod engine_lifecycle;
 mod engine_start;
 mod reveal;
+#[cfg(target_os = "linux")]
+mod system_wayland;
+mod ui_scale;
 #[cfg(windows)]
 mod win_job;
 use std::sync::Mutex;
@@ -20,6 +25,47 @@ const FALLBACK_LOGICAL: (f64, f64) = (1323.0, 860.0);
 const MIN_LOGICAL: (f64, f64) = (980.0, 640.0);
 const SCREEN_FRACTION: f64 = 0.9;
 
+#[cfg(target_os = "linux")]
+const DESKTOP: desktop_entry::Spec = desktop_entry::Spec {
+    id: "app.formcut.desktop",
+    name: "FormCut",
+    comment: "A local-first multi-track video editor with no account and no upload: timeline, colour grading, captions, effects and export.",
+    categories: "AudioVideo;Video;AudioVideoEditing;",
+};
+
+#[cfg(target_os = "linux")]
+#[tauri::command]
+fn desktop_entry_status(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, desktop_entry::DesktopEntry>,
+) -> desktop_entry::Status {
+    desktop_entry::status(&app, &state, &DESKTOP)
+}
+
+#[cfg(target_os = "linux")]
+#[tauri::command]
+fn desktop_entry_set(
+    app: tauri::AppHandle,
+    state: tauri::State<'_, desktop_entry::DesktopEntry>,
+    on: bool,
+) -> Result<desktop_entry::Status, String> {
+    desktop_entry::set_enabled(&app, &DESKTOP, on)?;
+    Ok(desktop_entry::status(&app, &state, &DESKTOP))
+}
+
+#[cfg(not(target_os = "linux"))]
+#[tauri::command]
+fn desktop_entry_status() -> serde_json::Value {
+    serde_json::json!({ "outcome": "none", "appimage": false, "enabled": false, "path": "" })
+}
+
+#[cfg(not(target_os = "linux"))]
+#[tauri::command]
+fn desktop_entry_set(on: bool) -> serde_json::Value {
+    let _ = on;
+    desktop_entry_status()
+}
+
 fn kill_backend(handle: &tauri::AppHandle) {
     if let Some(child) = handle.state::<Backend>().0.lock().unwrap().take() {
         #[cfg(windows)]
@@ -29,13 +75,31 @@ fn kill_backend(handle: &tauri::AppHandle) {
 }
 
 fn main() {
+    #[cfg(target_os = "linux")]
+    system_wayland::use_system_wayland();
     reveal::mark_launch();
-    let app = tauri::Builder::default()
-        .invoke_handler(tauri::generate_handler![reveal::app_ready])
+    let builder = tauri::Builder::default();
+    #[cfg(target_os = "linux")]
+    let builder = builder.manage(desktop_entry::DesktopEntry::default());
+    let app = builder
+        .invoke_handler(tauri::generate_handler![
+            reveal::app_ready,
+            desktop_entry_status,
+            desktop_entry_set,
+            ui_scale::ui_scale_get,
+            ui_scale::ui_scale_set
+        ])
+        .on_page_load(|webview, payload| {
+            if payload.event() == tauri::webview::PageLoadEvent::Started {
+                ui_scale::apply(webview);
+            }
+        })
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
         .manage(Backend(Mutex::new(None)))
         .setup(|app| {
+            #[cfg(target_os = "linux")]
+            desktop_entry::sync(app.handle(), &DESKTOP);
             reveal::round_splash(app.handle());
             let file_new = MenuItemBuilder::new("New Project")
                 .id("file-new")
@@ -71,7 +135,14 @@ fn main() {
                 .paste()
                 .select_all()
                 .build()?;
+            let zoom_in = MenuItemBuilder::new("Zoom In").id("view-zoom-in").accelerator("CmdOrCtrl+=").build(app)?;
+            let zoom_out = MenuItemBuilder::new("Zoom Out").id("view-zoom-out").accelerator("CmdOrCtrl+-").build(app)?;
+            let zoom_reset = MenuItemBuilder::new("Actual Size").id("view-zoom-reset").accelerator("CmdOrCtrl+0").build(app)?;
             let view = SubmenuBuilder::new(app, "View")
+                .item(&zoom_in)
+                .item(&zoom_out)
+                .item(&zoom_reset)
+                .separator()
                 .item(&PredefinedMenuItem::fullscreen(app, None)?)
                 .build()?;
             let window = SubmenuBuilder::new(app, "Window")
@@ -110,6 +181,9 @@ fn main() {
                 let script = match event.id().as_ref() {
                     "file-new" => "window.formcut && window.formcut.actions.newProject()",
                     "file-save" => "window.formcut && window.formcut.actions.save()",
+                    "view-zoom-in" => "window.formcut && window.formcut.actions.zoomIn()",
+                    "view-zoom-out" => "window.formcut && window.formcut.actions.zoomOut()",
+                    "view-zoom-reset" => "window.formcut && window.formcut.actions.zoomReset()",
                     "help-demo-edit" => "window.formcut && window.formcut.actions.openDemo(\"edit\")",
                     "help-demo-grade" => "window.formcut && window.formcut.actions.openDemo(\"grade\")",
                     "help-demo-deliver" => "window.formcut && window.formcut.actions.openDemo(\"deliver\")",

@@ -122,10 +122,27 @@ export function buildTitlebar(engine: ProjectEngine, actions?: AppActions): HTML
   const toast = document.createElement("div");
   toast.className = "toast";
   toast.hidden = true;
+  const toastText = document.createElement("span");
+  const toastAct = document.createElement("button");
+  toastAct.type = "button";
+  toastAct.className = "tool-chip toast-act";
+  toastAct.hidden = true;
+  toast.append(toastText, toastAct);
   toastRoot.append(toast);
   document.body.append(toastRoot);
-  const showToast = (text: string) => {
-    if (toast.textContent !== text) toast.textContent = text;
+  type ToastAction = { label: string; run: () => void };
+  let toastRun: (() => void) | null = null;
+  toastAct.addEventListener("click", () => {
+    const run = toastRun;
+    toastRun = null;
+    toast.hidden = true;
+    run?.();
+  });
+  const showToast = (text: string, action?: ToastAction) => {
+    if (toastText.textContent !== text) toastText.textContent = text;
+    toastRun = action?.run ?? null;
+    if (action && toastAct.textContent !== action.label) toastAct.textContent = action.label;
+    if (toastAct.hidden !== !action) toastAct.hidden = !action;
     if (toast.hidden) toast.hidden = false;
   };
   let hideTimer = 0;
@@ -136,10 +153,10 @@ export function buildTitlebar(engine: ProjectEngine, actions?: AppActions): HTML
     }, ms);
   };
   document.addEventListener("formcut:toast", (event) => {
-    const message = (event as CustomEvent<{ message?: string }>).detail?.message;
-    if (!message) return;
-    showToast(message);
-    hideToastSoon(4000);
+    const detail = (event as CustomEvent<{ message?: string; action?: ToastAction }>).detail;
+    if (!detail?.message) return;
+    showToast(detail.message, detail.action);
+    hideToastSoon(detail.action ? 12000 : 4000);
   });
 
   const fileBtn = el.querySelector<HTMLElement>('[data-ref="file"]')!;

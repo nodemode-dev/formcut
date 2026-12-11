@@ -2,6 +2,33 @@
 
 Reasoning behind engine changes, newest first.
 
+## 2.35.0 · Install buttons: the maker's installer in a terminal tab (`app/dock_tabs.py` `POST /api/terminal/install`, `InstallProgram`, `Tab.install`)
+
+- **The route.** `POST /api/terminal/install {kind, cols, rows}`, the window's only (under `/api/terminal/`, so `security.WINDOW_ONLY` and the window key cover it), opens a shell tab titled "Install <Program>" that runs `agent_lookup.install_argv(kind)`: PowerShell with the maker's line on Windows, the login shell with it elsewhere. The line is the first thing in the tab's scrollback, so the person sees what runs. A kind that is not one of the five programs is refused (422), and so is one with no line for this system (409, `noInstaller`). A second press while the install still runs answers the same tab.
+- **The tab.** It is a plain shell tab: no tab token, no MCP entry, the same limit of twelve tabs. When it ends, the dock asks `/api/terminal/agents` again and opens the program when it is now found.
+
+## 2.35.0 · the Terminal tab on Windows starts the person's shell when COMSPEC is quoted or gone (`app/terminal.py` `_shell`)
+
+- **What was checked.** The shell tab starts the shell with no words of formcut's, and its folder (the home folder, which may have a space) is the process's working folder, never a word on a command line, so cmd.exe parses nothing formcut made. That part needed no change.
+- **The fix.** `COMSPEC` was used as it stood. A value written with quotes around it (some installers do) named no file, and with it unset the bare `cmd.exe` relied on the search path. The quotes are taken off, and when it names no file the system's own `%SystemRoot%\System32\cmd.exe` is used, then `cmd.exe` as before.
+
+## 2.35.0 · agent tabs start on Windows when cmd.exe would refuse a word (`app/dock_tabs.py` `Tab._launch`, `Tab._argv`, `Tab._type_when_ready`, `toml_value`, `near`)
+
+- **The problem.** On Windows a .cmd or .bat program goes through cmd.exe, and finder 1.2.0 refuses any word cmd.exe would read as more than text (`CommandLineRefused`). Three words formcut makes could be refused: Claude Code's first prompt (the person's own words, quotes and `&` included), the `--mcp-config` path when the data folder has a space and the volume keeps no short names, and Codex's `-c mcp_servers.formcut_tab...` values, written as JSON with double quotes. A refusal ended the tab with "could not be started".
+- **The route.** `_launch` tries the words as before; elsewhere than Windows nothing changes. On Windows, after a refusal, the config path is given by its short name or relative to the tab's folder (the home folder) when either has no space, Codex's values are TOML literal strings in single quotes (the same values to Codex, no character cmd.exe reads) with the engine's path by its short name, and Claude Code's first prompt, when it is the word still refused, is left off the command line and typed into the tab as a bracketed paste once its output has been still for 1.5 s (45 s at most). Cursor, Antigravity and Grok start with no words of formcut's. The tab's MCP connection settings were already a 0600 file passed by path, and no system note is passed.
+- **Checked.** On Linux with `start_argv` given `win32`: a plain prompt stays an argument; a prompt with `"` and `&` is typed later and the config path stays; Codex gets single-quoted values. Not run on Windows.
+
+## 2.35.0 · Grok is the fifth agent tab (`app/dock_tabs.py` `PROGRAMS`, `OVERRIDES`, `TAB_FOLDERS`, `TAB_FILES`, `write_tab_entry`, `remove_tab_entry`)
+
+- **The program.** `grok` (Grok Build, xAI's CLI) is found by finder 1.2.0 like the other four, with `FORMCUT_GROK_BIN` as its override, reported by `GET /api/terminal/agents` and opened as kind `grok`. It starts with no words of formcut's, as Cursor and Antigravity do. Its sign-in cannot be seen without running it, so `signedIn` stays unknown.
+- **Its MCP entry.** Grok Build reads a project's `.mcp.json` in Claude Code's format, not a command-line config, so its tab runs in `agent-tabs/grok` under the data folder, the way Antigravity's runs in `agent-tabs/antigravity`, and `.mcp.json` there gets the `formcut_tab` entry with the tab token in its `env` (mode 0600, the file replaced whole, every other entry and key kept). The entry is taken out when the tab ends, only while it still carries that tab's token. `TAB_FOLDER` stays the Antigravity folder so its test and callers read as before.
+
+## 2.35.0 · the shared finder is 1.2.0: Grok, install words and short names (`app/agent_lookup.py`, replaced; `setup/agents.py` `LOOKUP_HASHES`)
+
+- **The copy.** `app/agent_lookup.py` is the family's 1.2.0 byte for byte (SHA-256 `83cce4f6826747d70ade7f0340e69602187ca27b8e386e0f913ac06b5bfd911b`); the record keeps 1.0.0 to 1.1.0 and adds 1.2.0, so `./formcut agents sync --check` accepts it and still refuses an edit in place.
+- **What changed against 1.1.0.** A `grok` entry (Grok Build's `grok`, found in `~/.grok/bin`, `%USERPROFILE%\.grok\bin` and `%LOCALAPPDATA%\Programs\grok`, installed with its maker's lines), Cursor's own Windows install line, `install_argv` (PowerShell on Windows, the login shell elsewhere, so no command interpreter reads an install line), and `short_name`: when a .cmd or .bat path and another word both have a space, `start_argv` gives every spaced word by its 8.3 short name before it refuses.
+- **The Windows tests.** `tests/test_windows_start.py` expects a refusal for a spaced program path that does not exist; `short_name` leaves a missing path as it is, so the refusal stands on Windows too and that test is unchanged; the test that names the finder's version now names 1.2.0.
+
 ## 2.34.0 · issue #63: the file dialog on Linux, sidechain plugins, plug-in folders (`app/linking.py` `_dialog_env`, `choose`; `native/plughost/src/clap.rs` `extra`, `extra_ports`, `audio_buffer`; `native/plughost/src/vst3.rs` `aux`, `bus_buffers`, `setup`, `run`, `binary`; `app/plugin_host.py` `user_folders`, `folder_listing`, `/api/plugins/folders`)
 
 - **The file dialog.** A frozen engine runs with PyInstaller's library path, so zenity and kdialog loaded the bundle's GTK or Qt and failed, and a failed dialog was read as a cancelled one: Import did nothing. They now start with the library path the system had (the `_ORIG` value, or none), as `startup.open_app` and `agent_lookup.child_env` already did for their programs. Exit 1 (or the Mac's -128) is a cancel; any other failure answers 502 with the program's last line, which the window shows.

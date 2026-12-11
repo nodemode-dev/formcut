@@ -758,6 +758,10 @@ input[type="range"], input[type="checkbox"], input[type="radio"], input[type="co
   font-size: 13px;
   box-shadow: 0 6px 24px var(--veil);
 }
+.toast-act {
+  pointer-events: auto;
+  margin-inline-start: 12px;
+}
 
 .dropdown {
   position: fixed;

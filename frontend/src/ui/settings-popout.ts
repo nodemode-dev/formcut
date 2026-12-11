@@ -9,7 +9,7 @@ import { icon } from "./icons";
 import { escapeHtml } from "./safe-text";
 import type { ProjectEngine } from "../engine/project";
 import type { MediaBin } from "../engine/media";
-import { ACCENTS, PROFILES, apply, read, setAccent, setTheme } from "./appearance";
+import { ACCENTS, DEFAULT_THEME, OFFERED, apply, read, setAccent, setTheme } from "./appearance";
 import { api } from "../engine/api";
 import { reconcile } from "./keyed-list";
 type AccessState = { choice: string; stored: string; seal: string; sealBroken: boolean; notice: string };
@@ -20,6 +20,8 @@ import { buildTikTokSettings } from "./tiktok-settings";
 import { buildInstagramSettings } from "./instagram";
 import { buildCloudSettings } from "./cloud";
 import { buildRemoteSettings } from "./remote-settings";
+import { entryStatus, setEntry, type EntryStatus } from "./desktop-entry";
+import { UI_SCALE_EVENT, UI_SCALE_PRESETS, readScale, setScale } from "./ui-scale";
 import { autosaveEnabled, setAutosaveEnabled } from "../engine/persistence";
 
 const PAGES = [
@@ -187,7 +189,7 @@ export function installSettingsPopout(engine: ProjectEngine, bin: MediaBin, open
   grid.className = "theme-grid";
   themes.append(grid);
   const cards = new Map<string, HTMLElement>();
-  for (const profile of PROFILES) {
+  for (const profile of OFFERED) {
     const card = document.createElement("button");
     card.className = "theme-card";
     card.dataset.theme = profile.id;
@@ -233,6 +235,47 @@ export function installSettingsPopout(engine: ProjectEngine, bin: MediaBin, open
   });
   swatches.append(custom, reset);
   accentRows.append(swatches);
+
+  const sizeRows = group(appearance, "scale.title", "scale.hint");
+  const sizes = document.createElement("div");
+  sizes.className = "seg scale-presets";
+  const sizeButtons = new Map<number, HTMLButtonElement>();
+  for (const value of UI_SCALE_PRESETS) {
+    const preset = document.createElement("button");
+    preset.type = "button";
+    preset.textContent = `${Math.round(value * 100)}%`;
+    preset.addEventListener("click", () => void setScale(value));
+    sizeButtons.set(value, preset);
+    sizes.append(preset);
+  }
+  sizeRows.append(sizes);
+  const customSize = numberField(100, 50, 200);
+  row(sizeRows, "scale.custom", customSize);
+  customSize.addEventListener("change", () => void setScale(Number(customSize.value) / 100));
+  const markScale = (scale = readScale()) => {
+    for (const [value, preset] of sizeButtons) {
+      const on = Math.abs(value - scale) < 0.001;
+      if (preset.classList.contains("is-active") !== on) preset.classList.toggle("is-active", on);
+    }
+    const percent = String(Math.round(scale * 100));
+    if (customSize.value !== percent && document.activeElement !== customSize) customSize.value = percent;
+  };
+  markScale();
+  document.addEventListener(UI_SCALE_EVENT, () => markScale());
+
+  const menuRows = group(appearance, "desk.group");
+  const menuSection = menuRows.parentElement!;
+  menuSection.hidden = true;
+  const menuBox = document.createElement("input");
+  menuBox.type = "checkbox";
+  row(menuRows, "desk.menu", menuBox);
+  const showEntry = (status: EntryStatus | null) => {
+    if (!status) return;
+    if (menuSection.hidden === status.appimage) menuSection.hidden = !status.appimage;
+    if (menuBox.checked !== status.enabled) menuBox.checked = status.enabled;
+  };
+  void entryStatus().then(showEntry);
+  menuBox.addEventListener("change", () => void setEntry(menuBox.checked).then(showEntry));
 
   // --- AI providers ----------------------------------------------------------
   // One panel per provider, all state from the engine: the key lives there, so
@@ -671,7 +714,7 @@ export function installSettingsPopout(engine: ProjectEngine, bin: MediaBin, open
   clearAppearance.className = "tool-chip";
   clearAppearance.textContent = t("set.reset.appearance");
   clearAppearance.addEventListener("click", () => {
-    setTheme("studio");
+    setTheme(DEFAULT_THEME);
     setAccent(null);
     markTheme();
     markAccent();
@@ -758,6 +801,7 @@ export function installSettingsPopout(engine: ProjectEngine, bin: MediaBin, open
     if (page === "appearance") {
       markTheme();
       markAccent();
+      markScale();
     }
   }
 

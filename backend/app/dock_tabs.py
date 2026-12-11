@@ -1,8 +1,8 @@
 """Terminal tabs by id, for the family's shared dock.
 
 A tab is a program on a pseudo-terminal that outlives the socket that shows
-it: a plain shell, or Claude Code, Codex, Cursor's agent or Antigravity when the
-program is found on this computer. The window opens, lists, restarts and closes tabs over
+it: a plain shell, or Claude Code, Codex, Cursor's agent, Antigravity or Grok when
+the program is found on this computer. The window opens, lists, restarts and closes tabs over
 routes under /api/terminal/ (all of them the window's only, and closed to a
 paired device), and attaches to one with a socket that replays the tab's
 scrollback and then relays typed JSON frames both ways.
@@ -81,6 +81,13 @@ PROGRAMS = {
         "key": "",
         "kept": None,
     },
+    "grok": {
+        "bin": "grok",
+        "title": "Grok",
+        "install": agent_lookup.install("grok"),
+        "key": "",
+        "kept": None,
+    },
 }
 KINDS = ("shell", *PROGRAMS)
 OVERRIDES = {
@@ -88,9 +95,12 @@ OVERRIDES = {
     "codex": ("FORMCUT_CODEX_BIN",),
     "cursor": ("FORMCUT_CURSOR_BIN",),
     "antigravity": ("FORMCUT_ANTIGRAVITY_BIN",),
+    "grok": ("FORMCUT_GROK_BIN",),
 }
 OTHERWISE = ""
 TAB_FOLDER = DATA_DIR / "agent-tabs" / "antigravity"
+TAB_FOLDERS = {"antigravity": TAB_FOLDER, "grok": DATA_DIR / "agent-tabs" / "grok"}
+TAB_FILES = {"antigravity": (".agents", "mcp_config.json"), "grok": (".mcp.json",)}
 
 _lock = threading.Lock()
 _tabs: dict[str, Tab] = {}
@@ -138,8 +148,32 @@ def said(kind: str, found: agent_lookup.Found) -> str:
     return agent_lookup.sentence(found, PROGRAMS[kind]["install"], OTHERWISE)
 
 
-def _mcp_file(folder: Path) -> Path:
-    return folder / ".agents" / "mcp_config.json"
+PASTE = ("\x1b[200~", "\x1b[201~")
+
+
+def toml_value(value) -> str:
+    """A TOML value in single-quoted literal strings, which hold no character cmd.exe reads; JSON when one cannot."""
+    if isinstance(value, list):
+        return "[" + ", ".join(toml_value(item) for item in value) + "]"
+    text = str(value)
+    return json.dumps(text) if "'" in text or any(ord(c) < 32 for c in text) else f"'{text}'"
+
+
+def near(path: str, folder: str) -> str:
+    """The path as the program sees it from its folder, when that is shorter and has no space: the short name, or the
+    path relative to the folder. Otherwise the path itself."""
+    short = agent_lookup.short_name(path)
+    if " " not in short:
+        return short
+    with contextlib.suppress(ValueError):
+        relative = os.path.relpath(path, folder)
+        if " " not in relative and not relative.startswith(".."):
+            return relative
+    return path
+
+
+def _mcp_file(folder: Path, kind: str = "antigravity") -> Path:
+    return folder.joinpath(*TAB_FILES[kind])
 
 
 def _servers(path: Path) -> dict:
@@ -160,8 +194,9 @@ def _replace(path: Path, data: dict) -> None:
     os.replace(part, path)
 
 
-def write_tab_entry(folder: Path, token: str) -> None:
-    """The tab's own entry, formcut_tab, in <folder>/.agents/mcp_config.json, where Antigravity reads its MCP servers.
+def write_tab_entry(folder: Path, token: str, kind: str = "antigravity") -> None:
+    """The tab's own entry, formcut_tab, where the program reads its MCP servers in its folder: Antigravity's
+    <folder>/.agents/mcp_config.json, or Grok's <folder>/.mcp.json, which has Claude Code's format.
 
     Every other entry and key in the file is kept; the file is replaced whole and is the user's alone.
     """
@@ -169,15 +204,15 @@ def write_tab_entry(folder: Path, token: str) -> None:
     env = {agent_access.TAB_ENV: token}
     if os.environ.get("FORMCUT_ENGINE", "").strip():
         env["FORMCUT_ENGINE"] = os.environ["FORMCUT_ENGINE"].strip()
-    path = _mcp_file(folder)
+    path = _mcp_file(folder, kind)
     data = _servers(path)
     data.setdefault("mcpServers", {})[MCP_NAME] = {"command": command, "args": args, "env": env}
     _replace(path, data)
 
 
-def remove_tab_entry(folder: Path, token: str) -> None:
+def remove_tab_entry(folder: Path, token: str, kind: str = "antigravity") -> None:
     """Takes the tab's entry out when the tab closes, only while it still carries this tab's token; nothing else is touched."""
-    path = _mcp_file(folder)
+    path = _mcp_file(folder, kind)
     try:
         data = _servers(path)
         entry = data.get("mcpServers", {}).get(MCP_NAME)
@@ -191,8 +226,8 @@ def remove_tab_entry(folder: Path, token: str) -> None:
 
 def _retire(kind: str, token: str) -> None:
     agent_access.close_tab(token)
-    if kind == "antigravity" and token:
-        remove_tab_entry(TAB_FOLDER, token)
+    if kind in TAB_FOLDERS and token:
+        remove_tab_entry(TAB_FOLDERS[kind], token, kind)
 
 
 def _signed_in(kind: str) -> bool | None:
@@ -256,10 +291,11 @@ class Attachment:
 class Tab:
     """One program on one pseudo-terminal, shown by any number of sockets."""
 
-    def __init__(self, kind: str, cols: int, rows: int, prompt: str = "", resume: str = ""):
+    def __init__(self, kind: str, cols: int, rows: int, prompt: str = "", resume: str = "", install: str = ""):
         self.id = secrets.token_urlsafe(9)
         self.kind = kind
-        self.title = PROGRAMS[kind]["title"] if kind in PROGRAMS else "Terminal"
+        self.install = install
+        self.title = PROGRAMS[kind]["title"] if kind in PROGRAMS else f"Install {PROGRAMS[install]['title']}" if install else "Terminal"
         self.cols, self.rows = cols, rows
         self.lock = threading.Lock()
         self.listeners: list[Attachment] = []
@@ -298,7 +334,7 @@ class Tab:
             json.dump(body, file, indent=2)
         return str(path)
 
-    def _argv(self, path: str, config: str, prompt: str, resume: str) -> list[str]:
+    def _argv(self, path: str, config: str, prompt: str, resume: str, literal: bool = False) -> list[str]:
         argv = [path]
         if self.kind == "claude":
             argv += ["--mcp-config", config]
@@ -309,26 +345,62 @@ class Tab:
         elif self.kind == "codex":
             command, args = server_command()
             forwarded = [agent_access.TAB_ENV, "FORMCUT_ENGINE"]
+            if literal:
+                command = agent_lookup.short_name(command)
             for key, value in (("command", command), ("args", args), ("env_vars", forwarded)):
-                argv += ["-c", f"mcp_servers.{MCP_NAME}.{key}={json.dumps(value)}"]
+                argv += ["-c", f"mcp_servers.{MCP_NAME}.{key}={toml_value(value) if literal else json.dumps(value)}"]
         return agent_lookup.start_argv(argv)
 
+    def _launch(self, path: str, config: str, prompt: str, resume: str) -> tuple[list[str], str]:
+        """The words that start the program, and a first message to type once it is ready when cmd.exe would refuse it."""
+        try:
+            return self._argv(path, config, prompt, resume), ""
+        except agent_lookup.CommandLineRefused:
+            if not agent_lookup.windows():
+                raise
+        config = near(config, os.path.expanduser("~"))
+        try:
+            return self._argv(path, config, prompt, resume, True), ""
+        except agent_lookup.CommandLineRefused:
+            if not prompt:
+                raise
+        return self._argv(path, config, "", resume, True), prompt
+
+    def _type_when_ready(self, generation: int, text: str, limit: float = 45.0) -> None:
+        def wait() -> None:
+            started, seen, still = time.monotonic(), "", 0.0
+            while generation == self.generation and self.alive and time.monotonic() - started < limit:
+                time.sleep(0.3)
+                now = self.scroll[-2000:]
+                still = still + 0.3 if now and now == seen else 0.0
+                seen = now
+                if still >= 1.5:
+                    if generation == self.generation:
+                        self.write(PASTE[0] + text + PASTE[1] + "\r")
+                    return
+
+        threading.Thread(target=wait, name=f"first-message-{self.id}", daemon=True).start()
+
     def start(self, prompt: str = "", resume: str = "") -> None:
-        argv, token, path, own = None, "", None, None
+        argv, token, path, own, later = None, "", None, None, ""
         if self.kind in PROGRAMS:
             found = usable(self.kind)
             if found.state != "runs":
                 raise LookupError(said(self.kind, found))
             path = found.path
             token = agent_access.open_tab()
-            own = TAB_FOLDER if self.kind == "antigravity" else None
+            own = TAB_FOLDERS.get(self.kind)
         env = agent_env(path, token) if path else _child_env(token)
+        first = ""
+        if self.install:
+            argv = agent_lookup.install_argv(self.install, env)
+            first = agent_lookup.install(self.install) + "\r\n"
         try:
             if self.kind in PROGRAMS:
                 env[CONFIG_ENV] = self._config()
-                argv = self._argv(path, env[CONFIG_ENV], prompt, resume)
+                argv, later = self._launch(path, env[CONFIG_ENV], prompt, resume)
             if own:
-                write_tab_entry(own, token)
+                write_tab_entry(own, token, self.kind)
             session = terminal.Session(self.cols, self.rows, argv=argv, env=env, cwd=str(own) if own else None)
         except OSError:
             _retire(self.kind, token)
@@ -337,9 +409,11 @@ class Tab:
             self.generation += 1
             generation = self.generation
             self.session, self.token = session, token
-            self.alive, self.code, self.scroll = True, None, ""
+            self.alive, self.code, self.scroll = True, None, first
             self.cols, self.rows = session.cols, session.rows
         threading.Thread(target=self._pump, args=(session, generation, token), daemon=True).start()
+        if later:
+            self._type_when_ready(generation, later)
 
     def _emit(self, message: dict, generation: int, text: str = "") -> None:
         with self.lock:
@@ -455,6 +529,12 @@ class OpenTab(BaseModel):
     resume: str = ""
 
 
+class InstallProgram(BaseModel):
+    kind: str
+    cols: int = 100
+    rows: int = 30
+
+
 def _clear_stale() -> None:
     if not FOLDER.is_dir():
         return
@@ -503,6 +583,34 @@ def open_tab(body: OpenTab, request: Request) -> dict:
     with _lock:
         _tabs[tab.id] = tab
     return tab.describe()
+
+
+@router.post("/install")
+def install_program(body: InstallProgram, request: Request) -> dict:
+    """A shell tab, "Install <Program>", running the maker's install line for this system (PowerShell on Windows, the
+    login shell elsewhere), the line shown at its top. A second press while it runs answers the same tab."""
+    _desktop_only(request.scope)
+    window_key.require(request)
+    if body.kind not in PROGRAMS:
+        raise _fail(422, "unknownKind", f"kind must be one of {', '.join(PROGRAMS)}")
+    line = agent_lookup.install(body.kind)
+    if not line or not agent_lookup.install_argv(body.kind):
+        raise _fail(409, "noInstaller", f"there is no install command for {PROGRAMS[body.kind]['title']} on this system")
+    with _lock:
+        running = next((tab for tab in _tabs.values() if tab.install == body.kind and tab.alive), None)
+        count = len(_tabs)
+    if running is not None:
+        return running.describe() | {"install": line}
+    if count >= MOST_TABS:
+        raise _fail(409, "busy", f"formcut keeps at most {MOST_TABS} terminal tabs open; close one first")
+    _clear_stale()
+    try:
+        tab = Tab("shell", body.cols, body.rows, install=body.kind)
+    except OSError as exc:
+        raise _fail(500, "unreachable", f"the program could not be started: {exc.__class__.__name__}") from exc
+    with _lock:
+        _tabs[tab.id] = tab
+    return tab.describe() | {"install": line}
 
 
 @router.post("/tabs/{tab_id}/restart")

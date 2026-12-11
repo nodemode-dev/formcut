@@ -1339,7 +1339,7 @@ Preview|Aperçu|Anteprima|プレビュー|미리보기|Pré-visualização|Пр�
 Smaller previews play faster|Un aperçu plus petit est plus fluide|Anteprime più piccole sono più fluide|小さいプレビューほど滑らかです|작은 미리보기가 더 빠릅니다|Pré-visualizações menores são mais rápidas|Меньший размер просмотра идёт быстрее|Küçük önizlemeler daha akıcı oynar|预览越小越流畅|預覽越小越流暢
 Preview width|Largeur de l'aperçu|Larghezza anteprima|プレビュー幅|미리보기 너비|Largura da pré-visualização|Ширина просмотра|Önizleme genişliği|预览宽度|預覽寬度
 Profiles|Profils|Profili|プロファイル|프로필|Perfis|Профили|Profiller|配置|設定檔
-30 options, two of them random|30 options, dont deux aléatoires|30 opzioni, due casuali|30 種類、うち 2 つはランダム|30가지, 그중 2개는 무작위|30 opções, duas aleatórias|30 вариантов, два случайных|30 seçenek, ikisi rastgele|30 个选项，其中两个随机|30 個選項，其中兩個隨機
+26 options, two of them random|26 options, dont deux aléatoires|26 opzioni, due casuali|26 種類、うち 2 つはランダム|26가지, 그중 2개는 무작위|26 opções, duas aleatórias|26 вариантов, два случайных|26 seçenek, ikisi rastgele|26 个选项，其中两个随机|26 個選項，其中兩個隨機
 Accent colour|Couleur d'accent|Colore d'accento|アクセントカラー|강조 색상|Cor de destaque|Акцентный цвет|Vurgu rengi|强调色|強調色
 Recolours icons and controls|Recolore icônes et contrôles|Ricolora icone e controlli|アイコンとコントロールの色を変えます|아이콘과 컨트롤의 색을 바꿉니다|Recolore ícones e controles|Перекрашивает значки и элементы|Simgeleri ve denetimleri yeniden renklendirir|重新着色图标与控件|重新著色圖示與控制項
 Match the profile|Suivre le profil|Segui il profilo|プロファイルに合わせる|프로필에 맞춤|Seguir o perfil|Как в профиле|Profille eşleştir|跟随配置|跟隨設定檔
@@ -1784,7 +1784,16 @@ Clear finished|Retirer les terminés|Rimuovi completati|完了したものを消
 Render all|Tout rendre|Esegui rendering di tutto|すべてレンダリング|모두 렌더링|Renderizar tudo|Рендерить всё|Tümünü işle|全部渲染|全部算圖
 Waiting|En attente|In attesa|待機中|대기 중|Aguardando|Ожидает|Bekliyor|等待中|等待中
 Rendering|Rendu en cours|Rendering in corso|レンダリング中|렌더링 중|Renderizando|Рендеринг|İşleniyor|渲染中|算圖中
-Render queue finished|File de rendu terminée|Coda di rendering completata|レンダーキューが完了しました|렌더 대기열 완료|Fila de renderização concluída|Очередь рендеринга завершена|İşleme kuyruğu tamamlandı|渲染队列已完成|算圖佇列已完成`;
+Render queue finished|File de rendu terminée|Coda di rendering completata|レンダーキューが完了しました|렌더 대기열 완료|Fila de renderização concluída|Очередь рендеринга завершена|İşleme kuyruğu tamamlandı|渲染队列已完成|算圖佇列已完成
+FormCut was added to your applications menu. You can remove it now or turn this off at any time in Settings.|FormCut a été ajouté à votre menu des applications. Vous pouvez le retirer maintenant ou désactiver cette option à tout moment dans les Paramètres.|FormCut è stato aggiunto al menu delle applicazioni. Puoi rimuoverlo ora o disattivare questa opzione in qualsiasi momento nelle Impostazioni.|FormCut をアプリケーションメニューに追加しました。今すぐ削除することも、設定でいつでもオフにすることもできます。|FormCut을 애플리케이션 메뉴에 추가했습니다. 지금 제거하거나 설정에서 언제든지 끌 수 있습니다.|O FormCut foi adicionado ao seu menu de aplicativos. Você pode removê-lo agora ou desativar isso a qualquer momento em Configurações.|FormCut добавлен в меню приложений. Вы можете убрать его сейчас или отключить это в любой момент в настройках.|FormCut uygulamalar menünüze eklendi. Şimdi kaldırabilir veya bunu istediğiniz zaman Ayarlar'dan kapatabilirsiniz.|FormCut 已添加到你的应用程序菜单。你可以现在移除它，也可以随时在设置中关闭此功能。|FormCut 已加入你的應用程式選單。你可以現在移除，也可以隨時在設定中關閉此功能。
+Applications menu|Menu des applications|Menu delle applicazioni|アプリケーションメニュー|애플리케이션 메뉴|Menu de aplicativos|Меню приложений|Uygulamalar menüsü|应用程序菜单|應用程式選單
+Add to the applications menu (AppImage)|Ajouter au menu des applications (AppImage)|Aggiungi al menu delle applicazioni (AppImage)|アプリケーションメニューに追加 (AppImage)|애플리케이션 메뉴에 추가 (AppImage)|Adicionar ao menu de aplicativos (AppImage)|Добавить в меню приложений (AppImage)|Uygulamalar menüsüne ekle (AppImage)|添加到应用程序菜单 (AppImage)|加入應用程式選單 (AppImage)
+Interface size|Taille de l'interface|Dimensione dell'interfaccia|インターフェースのサイズ|인터페이스 크기|Tamanho da interface|Размер интерфейса|Arayüz boyutu|界面大小|介面大小
+Makes the whole window larger or smaller: text, panels and controls.|Agrandit ou réduit toute la fenêtre : texte, panneaux et commandes.|Ingrandisce o rimpicciolisce l'intera finestra: testo, pannelli e controlli.|ウィンドウ全体（文字、パネル、操作部）を大きくまたは小さくします。|텍스트, 패널, 컨트롤 등 창 전체를 크게 또는 작게 만듭니다.|Deixa a janela inteira maior ou menor: texto, painéis e controles.|Делает всё окно крупнее или мельче: текст, панели и элементы управления.|Tüm pencereyi büyütür veya küçültür: metin, paneller ve denetimler.|放大或缩小整个窗口：文字、面板和控件。|放大或縮小整個視窗：文字、面板和控制項。
+Custom size (%)|Taille personnalisée (%)|Dimensione personalizzata (%)|カスタムサイズ (%)|사용자 지정 크기 (%)|Tamanho personalizado (%)|Свой размер (%)|Özel boyut (%)|自定义大小 (%)|自訂大小 (%)
+Zoom In|Agrandir|Ingrandisci|拡大|확대|Ampliar|Увеличить|Büyüt|放大|放大
+Zoom Out|Réduire|Riduci|縮小|축소|Reduzir|Уменьшить|Küçült|缩小|縮小
+Actual Size|Taille réelle|Dimensioni effettive|実際のサイズ|실제 크기|Tamanho real|Фактический размер|Gerçek boyut|实际大小|實際大小`;
 export const PHRASES: Record<string, Record<string, string>> = Object.fromEntries(codes.map(c => [c, {}]));
 for (const row of rows.split("\n")) {
   const [source, ...values] = row.split("|");

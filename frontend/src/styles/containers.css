@@ -213,7 +213,8 @@
   overflow-y: auto;
 }
 .home-rail .start-brand { padding: var(--sp-1) var(--sp-2) var(--sp-3); font-size: 17px; }
-.home-rail .start-brand svg { width: 22px; height: 22px; }
+.home-rail .start-brand svg { width: 22px; height: 22px; flex: none; }
+.home-rail .start-brand small { color: var(--ink-faint); font-size: 12px; font-weight: 400; white-space: nowrap; }
 .home-title {
   padding: 0 var(--sp-2); margin: var(--sp-3) 0 var(--sp-1);
   font-size: 11px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase;
@@ -289,7 +290,7 @@
 @media (max-width: 940px), (max-height: 500px) {
   .start-overlay { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr); }
   .home-rail { flex-direction: row; align-items: center; gap: var(--sp-2); border-right: 0; border-bottom: 1px solid var(--edge); padding: var(--sp-2); overflow-x: auto; }
-  .home-rail .start-brand span { display: none; }
+  .home-rail .start-brand span, .home-rail .start-brand small { display: none; }
   .home-nav { flex-direction: row; }
   .home-rail-foot { margin: 0; flex-direction: row; align-items: center; }
   .home-rail-foot .start-sub { display: none; }

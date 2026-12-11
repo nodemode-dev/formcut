@@ -2,6 +2,48 @@
 
 Reasoning behind interface changes, newest first.
 
+## 2.35.0 · the Home side panel opens with the mark, the name and "by nodemode.ai" (`ui/start-screen.ts`; `styles/containers.css`)
+
+- formcut's Home already had a side panel whose head was the mark and the name; it now reads like FormDeck's (`fd-home-brand`): the FormCut mark, "formcut", then "by nodemode.ai" in the faint text colour at 12 px, kept from translation and from wrapping. In the narrow layout, where the panel becomes a row and the name is hidden, the line is hidden with it. The text fits the 248 px rail at 100%, and at any interface size the rail scales with it.
+- About (Settings, About) already shows `formcut v` with `__APP_VERSION__`, which Vite reads from `package.json`, and the Home panel's foot shows the same version; both follow the release bump with no change here.
+
+## 2.35.0 · Interface size in Settings, Zoom In, Zoom Out and Actual Size in View (`ui/settings-popout.ts` Appearance; `ui/editor-actions.ts` the View menu and the keys; `i18n/*` `scale.*`)
+
+- **Settings, Appearance, Interface size**: the presets 75, 90, 100, 110, 125 and 150% as one segmented row, and a custom size from 50 to 200%. The chosen preset and the number follow `formai:ui-scale`, written only where they changed, so a change from the menu or the keys shows here too.
+- **View** (the window's own menu) gets Zoom In, Zoom Out and Actual Size with Ctrl or Cmd and =, - and 0, shown in each system's key style. No editor key uses those chords (the timeline zooms with its buttons and the wheel), so `scaleChord` takes them everywhere, inputs included, and stops the browser's own zoom. In the Mac app the menu bar's accelerators run the same actions, so the window's listener stands aside there and a key never zooms twice.
+- **Words.** Six new keys in en, de and es and their English in the language pack for the other nine.
+
+## 2.35.0 · the interface scale, applied before the first paint (`ui/ui-scale.ts` new; `main.ts` `bootScale`, `syncScale`, the zoom actions; `index.html`)
+
+- `ui/ui-scale.ts` is the family's file. In the desktop app the shell zooms the window as the page loads and `syncScale` copies the shell's saved value into `formai.uiScale`, so Settings shows it; in a browser tab the pre-paint script in `index.html` sets CSS `zoom` on the root from `formai.uiScale` before the first paint, and `bootScale` runs first in `main.ts` for the same case. `window.formcut.actions` gains `zoomIn`, `zoomOut` and `zoomReset` for the Mac's menu bar. formcut had no interface size of its own, so nothing older is carried over.
+
+## 2.35.0 · 26 themes with FORM-DARK, true-black AMOLED, FORM-DARK and the FormCut accent for new people, black or white text on any accent (`setup/gen_appearance.py`; `styles/themes.css` regenerated; `ui/appearance.ts` `PROFILES`, `OFFERED`, `DEFAULT_THEME`, `accentInk`, `derive`; `ui/settings-popout.ts`; `index.html`; `tests/test_theme_contrast.py`)
+
+- **The count.** formcut offered 32 profiles: 30 palettes and the two Crazy behaviours. The family asks for exactly 26 with FORM-DARK, AMOLED Black and at least five light ones, keeping an app's own extras. formcut's own extras are kept whole: formcut Dark, High Contrast (its own, beside the family's idea of one), Obsidian, Crimson, Copper, Amber, Olive, Arctic, Indigo, Plum, Linen, Pearl, Dove Grey and the two Crazy profiles. Of the family's set it already had Studio, AMOLED Black, Graphite, Mono Ink, GitHub Dark, Slate, Rose Noir, Ember, Forest, Terminal Green, Aurora, Deep Ocean, Midnight Blue, Violet Haze, Light, Sand and Mist. FORM-DARK is added, so seven family dark themes leave the picker, taken from the end of formcut's dark list: Ember, Forest, Terminal Green, Aurora, Deep Ocean, Midnight Blue and Violet Haze (`kept: true`). Their palettes stay in `themes.css` and `PROFILES`, so anyone who chose one keeps it exactly; only `OFFERED` (the Settings grid) leaves them out. Six light themes are offered.
+- **FORM-DARK** is FormPortal's AMOLED surfaces as the family gives them (black page, panels and menus, #141414 fields, #262626 and #3a3a3a edges, #ededed text) with FormCut's hue #ffae2b as its accent, written as a fixed block in the generator like Studio, so `themes.css` is still generated, not hand-tuned. `data-oled` is set for it as for AMOLED.
+- **AMOLED Black is true black.** Its raised surface (menus, popovers) and its time ruler were #141414; they are #000000 now, like the page and the panels, and the family's #1f1f1f and #333333 edges and #f2f2f2 text replace the grey ones. Fields are #0d0d0d so they still read as fields, and faint text stays #858585 so it keeps 4.5:1 on them (`tests/test_theme_contrast.py`, now 31 blocks, passes).
+- **Defaults for new people only.** With nothing stored, `read()` answers FORM-DARK (theme and the dark half of Automatic), and the pre-paint script in `index.html` sets `data-theme="form-dark"` and `data-oled` before the first paint, so a first start shows no Studio frame. The accent stays "the theme's own", which for FORM-DARK is #ffae2b. A stored appearance is read exactly as before (no new store version), so a saved theme and accent do not change; only places that picked a default dark theme (a store without its dark half, an unknown theme id, Reset appearance) now pick FORM-DARK.
+- **Text on the accent.** `--on-cue` was already the colour every accent-filled control writes its text in; a chosen accent's `--on-cue` now comes from `accentInk`, black or white by WCAG contrast (the family's rule), instead of a fixed luminance cut that gave white on some mid-light accents.
+
+## 2.35.0 · the applications menu notice and its switch (`ui/desktop-entry.ts` new; `ui/titlebar.ts` the toast; `ui/settings-popout.ts` Appearance; `main.ts`; `styles/app.css` `.toast-act`; `i18n/*` `desk.*`)
+
+- **The notice.** After the window's first paint, `announceEntry` asks the shell for `desktop_entry_status` (only in the desktop app; a browser tab asks nothing). When the outcome is `added`, the app's own toast says so once with a Remove button. The toast gained an optional action through its `formcut:toast` event: a text span and a button made once with the toast, the button shown only when an action comes, so a plain toast looks as before; with an action it stays 12 s.
+- **The switch.** Settings, Appearance gets an Applications menu group with "Add to the applications menu (AppImage)", hidden until the status says the window runs from an AppImage; the status is asked once and shared with the notice.
+- **Words.** Three new keys in en, de and es, and their English in the language pack for the other nine; Remove was already in the pack.
+
+## 2.35.0 · Install buttons in the dock (`dock-adapter.ts` `install`)
+
+- The adapter gives the dock's optional `install(kind, {cols, rows})`: it posts to `/api/terminal/install` and returns the tab's record, so a missing program gets an Install button in More agents and Claude Code's not-installed note gets one too. formcut has no command palette and its window menus hold editing commands only, so there are no separate Install menu items; the dock's rows are the one place, as in the family's module.
+
+## 2.35.0 · Grok is the fifth agent tab (`dock-adapter.ts` `Extra`, `KINDS`, `tabs`, `agentStatus`)
+
+- The adapter's further kinds are `antigravity` and `grok` (one `Extra` type for the dock's type argument), `tabs().builtin` lists `grok` last, and `agentStatus()` reports it from `GET /api/terminal/agents`. The dock then gives Grok its button, its More agents row and its tab like the others. `agents/manifest.json` lists the tab, and `tests/test_dock_module.py` checks that the manifest and the adapter agree.
+
+## 2.35.0 · the panel is module 2.3.0 (`frontend/src/dock/`, copied; `setup/agents.py` `DOCK_VERSION`)
+
+- **The change.** Every file of `frontend/src/dock/` copied unchanged from the family's 2.3.0, `MANIFEST.json` and `CONTRACT.md` included; `DOCK_VERSION` and the version `tests/test_dock_module.py` expects are 2.3.0. The module adds Grok as a kind an adapter may offer, an Install button for a program that is missing when the adapter gives `install`, and Claude Code as the tab the dock opens on when it is installed. An adapter written for 2.2.x compiles unchanged, so this commit changes nothing else in the window; the Grok tab and the install route follow in their own commits.
+- **Words.** formcut does not translate the panel's own sentences (the adapter's `t` falls back to the English the module gives), so the new and changed sentences need no table rows.
+
 ## 2.34.0 · issue #63: Import, drops and right-click fixed; tools column, markers, shortcuts, bin list, effects tree, dragged effects, audio scrubbing, plug-in folders, render queue (`main.ts`; `ui/media-pane.ts`; `ui/timeline-pane.ts`; `ui/editor-actions.ts` `chord`; `ui/settings-popout.ts` the Plug-ins page; `ui/titlebar.ts` the render queue; `engine/audio-playback.ts` `scrub`; `styles/app.css`, `settings.css`, `tokens.css` `--mark-1` to `--mark-8`; `i18n/*`)
 
 - **Import did nothing** in the Linux desktop app. The first press awaited `/api/system/dialogs` before calling `fileInput.click()`, and the system web view drops a file input's click that is no longer inside the press. The answer is now fetched when the pane is built, the input is clicked inside the press whenever the system dialog is not known to work, and a dialog that fails to open says so and turns the window's own picker on for the next press.

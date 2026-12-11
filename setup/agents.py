@@ -33,9 +33,9 @@ MANIFEST = ROOT / "agents" / "manifest.json"
 APP = "formcut"
 SERVER = ROOT / "backend" / "app" / "agent_mcp.py"
 HOST = ROOT / "backend" / "app" / "formext_host.py"
-DOCK = {"present": True, "positions": ["bottom", "right"], "tabs": ["shell", "claude", "codex", "cursor", "antigravity"]}
+DOCK = {"present": True, "positions": ["bottom", "right"], "tabs": ["shell", "claude", "codex", "cursor", "antigravity", "grok"]}
 DOCK_DIR = ROOT / "frontend" / "src" / "dock"
-DOCK_VERSION = "2.2.1"
+DOCK_VERSION = "2.3.0"
 
 
 def dock_problems(folder: Path = DOCK_DIR) -> list[str]:
@@ -75,6 +75,7 @@ LOOKUP_HASHES = {
     "1.0.1": "62667f9b68b7d101e1896ce617240424e33b7e498c560bc79d45f0ab26c77d51",
     "1.0.2": "c3e2a64f16a4f592b28d091bbe7bdceaf07d027738324e8ac6b44c905c5bea7e",
     "1.1.0": "313fcd40541199c920314516026a0b225aeb4915e9a5dc26bf51d1ba05f1da8e",
+    "1.2.0": "83cce4f6826747d70ade7f0340e69602187ca27b8e386e0f913ac06b5bfd911b",
 }
 
 

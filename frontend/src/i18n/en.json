@@ -632,7 +632,7 @@
   "set.preview.hint": "Smaller previews play faster",
   "set.previewsize": "Preview width",
   "set.profiles": "Profiles",
-  "set.profiles.hint": "30 options, two of them random",
+  "set.profiles.hint": "26 options, two of them random",
   "set.accent": "Accent colour",
   "set.accent.hint": "Recolours icons and controls",
   "set.accent.default": "Match the profile",
@@ -1758,5 +1758,15 @@
   "queue.rendering": "Rendering",
   "queue.done": "Done",
   "queue.failed": "Failed",
-  "queue.finished": "Render queue finished"
+  "queue.finished": "Render queue finished",
+  "desk.added": "FormCut was added to your applications menu. You can remove it now or turn this off at any time in Settings.",
+  "desk.remove": "Remove",
+  "desk.group": "Applications menu",
+  "desk.menu": "Add to the applications menu (AppImage)",
+  "scale.title": "Interface size",
+  "scale.hint": "Makes the whole window larger or smaller: text, panels and controls.",
+  "scale.custom": "Custom size (%)",
+  "scale.in": "Zoom In",
+  "scale.out": "Zoom Out",
+  "scale.reset": "Actual Size"
 }

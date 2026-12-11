@@ -632,7 +632,7 @@
   "set.preview.hint": "Kleinere Vorschauen laufen schneller",
   "set.previewsize": "Vorschaubreite",
   "set.profiles": "Profile",
-  "set.profiles.hint": "30 Optionen, zwei davon zufällig",
+  "set.profiles.hint": "26 Optionen, zwei davon zufällig",
   "set.accent": "Akzentfarbe",
   "set.accent.hint": "Färbt Symbole und Steuerelemente",
   "set.accent.default": "Profilfarbe verwenden",
@@ -1758,5 +1758,15 @@
   "queue.rendering": "Wird gerendert",
   "queue.done": "Fertig",
   "queue.failed": "Fehlgeschlagen",
-  "queue.finished": "Render-Warteschlange abgeschlossen"
+  "queue.finished": "Render-Warteschlange abgeschlossen",
+  "desk.added": "FormCut wurde zu deinem Anwendungsmenü hinzugefügt. Du kannst den Eintrag jetzt entfernen oder dies jederzeit in den Einstellungen abschalten.",
+  "desk.remove": "Entfernen",
+  "desk.group": "Anwendungsmenü",
+  "desk.menu": "Zum Anwendungsmenü hinzufügen (AppImage)",
+  "scale.title": "Größe der Oberfläche",
+  "scale.hint": "Macht das ganze Fenster größer oder kleiner: Text, Bereiche und Bedienelemente.",
+  "scale.custom": "Eigene Größe (%)",
+  "scale.in": "Vergrößern",
+  "scale.out": "Verkleinern",
+  "scale.reset": "Originalgröße"
 }

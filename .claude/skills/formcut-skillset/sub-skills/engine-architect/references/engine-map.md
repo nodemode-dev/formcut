@@ -35,7 +35,7 @@ The rest is written by hand.
 | demo.py | /api/demo | 3 |
 | device_templates.py | /api/devices | 2 |
 | devices.py | /api/devices | 3 |
-| dock_tabs.py | /api/terminal | 6 |
+| dock_tabs.py | /api/terminal | 7 |
 | effect_previews.py | /api/catalogue/preview | 1 |
 | engine_report.py | /api/engine | 1 |
 | extensions.py | /api/extensions | 9 |
