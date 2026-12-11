@@ -152,7 +152,7 @@ def test_the_finder_is_the_family_copy_recorded_for_its_version():
     spec = importlib.util.spec_from_file_location("formcut_setup_agents", Path(__file__).resolve().parents[1] / "setup" / "agents.py")
     agents = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(agents)
-    assert agent_lookup.VERSION == "1.1.0"
+    assert agent_lookup.VERSION == "1.2.0"
     assert agents.lookup_problems() == []
 
 
