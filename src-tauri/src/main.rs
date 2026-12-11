@@ -7,6 +7,7 @@ mod engine_start;
 mod reveal;
 #[cfg(target_os = "linux")]
 mod system_wayland;
+mod ui_scale;
 #[cfg(windows)]
 mod win_job;
 use std::sync::Mutex;
@@ -84,8 +85,15 @@ fn main() {
         .invoke_handler(tauri::generate_handler![
             reveal::app_ready,
             desktop_entry_status,
-            desktop_entry_set
+            desktop_entry_set,
+            ui_scale::ui_scale_get,
+            ui_scale::ui_scale_set
         ])
+        .on_page_load(|webview, payload| {
+            if payload.event() == tauri::webview::PageLoadEvent::Started {
+                ui_scale::apply(webview);
+            }
+        })
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
         .manage(Backend(Mutex::new(None)))
@@ -127,7 +135,14 @@ fn main() {
                 .paste()
                 .select_all()
                 .build()?;
+            let zoom_in = MenuItemBuilder::new("Zoom In").id("view-zoom-in").accelerator("CmdOrCtrl+=").build(app)?;
+            let zoom_out = MenuItemBuilder::new("Zoom Out").id("view-zoom-out").accelerator("CmdOrCtrl+-").build(app)?;
+            let zoom_reset = MenuItemBuilder::new("Actual Size").id("view-zoom-reset").accelerator("CmdOrCtrl+0").build(app)?;
             let view = SubmenuBuilder::new(app, "View")
+                .item(&zoom_in)
+                .item(&zoom_out)
+                .item(&zoom_reset)
+                .separator()
                 .item(&PredefinedMenuItem::fullscreen(app, None)?)
                 .build()?;
             let window = SubmenuBuilder::new(app, "Window")
@@ -166,6 +181,9 @@ fn main() {
                 let script = match event.id().as_ref() {
                     "file-new" => "window.formcut && window.formcut.actions.newProject()",
                     "file-save" => "window.formcut && window.formcut.actions.save()",
+                    "view-zoom-in" => "window.formcut && window.formcut.actions.zoomIn()",
+                    "view-zoom-out" => "window.formcut && window.formcut.actions.zoomOut()",
+                    "view-zoom-reset" => "window.formcut && window.formcut.actions.zoomReset()",
                     "help-demo-edit" => "window.formcut && window.formcut.actions.openDemo(\"edit\")",
                     "help-demo-grade" => "window.formcut && window.formcut.actions.openDemo(\"grade\")",
                     "help-demo-deliver" => "window.formcut && window.formcut.actions.openDemo(\"deliver\")",

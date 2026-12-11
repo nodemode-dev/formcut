@@ -2,6 +2,12 @@
 
 Reasoning behind the shell's startup, newest first.
 
+## 2.35.0 · the interface scale is the main window's page zoom (`src/ui_scale.rs` new; `src/main.rs` `on_page_load`, the View menu; `build.rs`; `capabilities/default.json`)
+
+- **The module.** The family's `ui_scale.rs`: the scale is kept as `ui-scale.json` in the app's config folder, clamped to 50 to 200%, and applied with the web view's own zoom, so text stays sharp and each monitor's system scaling still applies on top. `on_page_load` applies it when the page starts loading, so a reload never paints at 100% first. Changed for formcut: it zooms the `main` window only, on load and on `ui_scale_set`, because the splash is a fixed 360 by 200 window that a larger zoom would clip.
+- **Allowed.** `ui_scale_get` and `ui_scale_set` are listed in `build.rs` and allowed in the capability (which covers the window's `http://127.0.0.1` origin), with `core:webview:allow-set-webview-zoom`.
+- **The Mac's menu bar.** View gets Zoom In, Zoom Out and Actual Size on Cmd with =, - and 0, each calling the window's action; elsewhere the native menu is not set and the window's own View menu carries them.
+
 ## 2.35.0 · the AppImage adds itself to the applications menu (`src/desktop_entry.rs` new; `src/main.rs` `DESKTOP`, `desktop_entry_status`, `desktop_entry_set`; `build.rs`; `capabilities/default.json`; `tauri.conf.json` `category`, `icon`)
 
 - **Why it applies here.** An AppImage is one file the person runs from wherever they saved it, so nothing puts it in the applications menu. The deb (and the Flatpak formcompiler makes from it) installs its own entry, so the module does nothing there: it acts only when `APPIMAGE` names the running file.

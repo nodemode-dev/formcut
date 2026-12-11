@@ -8,6 +8,9 @@
     "allow-app-ready",
     "allow-desktop-entry-status",
     "allow-desktop-entry-set",
+    "allow-ui-scale-get",
+    "allow-ui-scale-set",
+    "core:webview:allow-set-webview-zoom",
     {
       "identifier": "shell:allow-execute",
       "allow": [{ "name": "binaries/formcut-engine", "sidecar": true }]

@@ -51,6 +51,13 @@
           // A blocked store leaves the default profile in place, which is fine.
         }
       })();
+      (function () {
+        try {
+          if (window.__TAURI_INTERNALS__) return;
+          var scale = Number(localStorage.getItem("formai.uiScale"));
+          if (scale >= 0.5 && scale <= 2 && scale !== 1) document.documentElement.style.setProperty("zoom", String(Math.round(scale * 100) / 100));
+        } catch (error) {}
+      })();
       // The terminal panel's row or column is reserved before the first paint from formcut.dock, with the limits dock-adapter.ts gives the panel.
       (function () {
         try {

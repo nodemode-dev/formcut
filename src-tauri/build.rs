@@ -1,4 +1,10 @@
-const APP_COMMANDS: &[&str] = &["app_ready", "desktop_entry_status", "desktop_entry_set"];
+const APP_COMMANDS: &[&str] = &[
+    "app_ready",
+    "desktop_entry_status",
+    "desktop_entry_set",
+    "ui_scale_get",
+    "ui_scale_set",
+];
 
 fn main() {
     tauri_build::try_build(

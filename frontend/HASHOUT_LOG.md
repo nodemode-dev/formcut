@@ -2,6 +2,10 @@
 
 Reasoning behind interface changes, newest first.
 
+## 2.35.0 · the interface scale, applied before the first paint (`ui/ui-scale.ts` new; `main.ts` `bootScale`, `syncScale`, the zoom actions; `index.html`)
+
+- `ui/ui-scale.ts` is the family's file. In the desktop app the shell zooms the window as the page loads and `syncScale` copies the shell's saved value into `formai.uiScale`, so Settings shows it; in a browser tab the pre-paint script in `index.html` sets CSS `zoom` on the root from `formai.uiScale` before the first paint, and `bootScale` runs first in `main.ts` for the same case. `window.formcut.actions` gains `zoomIn`, `zoomOut` and `zoomReset` for the Mac's menu bar. formcut had no interface size of its own, so nothing older is carried over.
+
 ## 2.35.0 · 26 themes with FORM-DARK, true-black AMOLED, FORM-DARK and the FormCut accent for new people, black or white text on any accent (`setup/gen_appearance.py`; `styles/themes.css` regenerated; `ui/appearance.ts` `PROFILES`, `OFFERED`, `DEFAULT_THEME`, `accentInk`, `derive`; `ui/settings-popout.ts`; `index.html`; `tests/test_theme_contrast.py`)
 
 - **The count.** formcut offered 32 profiles: 30 palettes and the two Crazy behaviours. The family asks for exactly 26 with FORM-DARK, AMOLED Black and at least five light ones, keeping an app's own extras. formcut's own extras are kept whole: formcut Dark, High Contrast (its own, beside the family's idea of one), Obsidian, Crimson, Copper, Amber, Olive, Arctic, Indigo, Plum, Linen, Pearl, Dove Grey and the two Crazy profiles. Of the family's set it already had Studio, AMOLED Black, Graphite, Mono Ink, GitHub Dark, Slate, Rose Noir, Ember, Forest, Terminal Green, Aurora, Deep Ocean, Midnight Blue, Violet Haze, Light, Sand and Mist. FORM-DARK is added, so seven family dark themes leave the picker, taken from the end of formcut's dark list: Ember, Forest, Terminal Green, Aurora, Deep Ocean, Midnight Blue and Violet Haze (`kept: true`). Their palettes stay in `themes.css` and `PROFILES`, so anyone who chose one keeps it exactly; only `OFFERED` (the Settings grid) leaves them out. Six light themes are offered.
