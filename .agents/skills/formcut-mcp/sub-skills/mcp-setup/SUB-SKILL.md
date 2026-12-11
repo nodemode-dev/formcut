@@ -15,7 +15,7 @@ The installed app includes it: its engine, run as `formcut-engine --mcp`, is the
 
 ## A checkout is already connected
 
-Opened in a formcut checkout, Claude Code reads `.mcp.json`, Codex `.codex/config.toml` and Cursor `.cursor/mcp.json`, and all three run `./formcut mcp`; `./formcut claude` starts Claude Code there with the server connected and its tools allowed. To set the clients up for the user account instead, so formcut is reachable from any folder, run `./formcut agents install` (or name one: `claude`, `codex`, `cursor`; `--dry-run` shows what it would write). It registers `./formcut mcp` from that checkout and copies this skill to `~/.claude/skills` and `~/.agents/skills`. `./formcut agents status` lists the clients found.
+Opened in a formcut checkout, Claude Code reads `.mcp.json`, Codex `.codex/config.toml` and Cursor `.cursor/mcp.json`, and all three run `./formcut mcp`; `./formcut claude` starts Claude Code there with the server connected and its tools allowed. To set the clients up for the user account instead, so formcut is reachable from any folder, run `./formcut agents install` (or name one: `claude`, `codex`, `cursor`, `antigravity`, `grok`; `--dry-run` shows what it would write). It registers `./formcut mcp` from that checkout and copies this skill to `~/.claude/skills` and `~/.agents/skills`; for Antigravity and Grok Build it writes the MCP server only, Grok Build's as `[mcp_servers.formcut]` in `~/.grok/config.toml` (or `$GROK_HOME/config.toml`). `./formcut agents status` lists the clients found.
 
 ## Add it to a client
 

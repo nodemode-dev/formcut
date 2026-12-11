@@ -16,19 +16,32 @@ export interface PluginInfo {
   /** 2.32.0: OFX effects work on the picture, the rest on the sound */
   kind: "audio" | "video";
   problem?: string;
+  /** 2.36.0: why the scan found it unusable, when it did */
+  reason?: string;
 }
 
-export interface PluginParam { id: number; name: string; min: number; max: number; default: number; stepped: boolean }
+/** `value` is what the plugin holds when loaded with no settings of the project's (2.36.0: shown until one is set). */
+export interface PluginParam { id: number; name: string; min: number; max: number; default: number; stepped: boolean; value?: number }
 
-let listed: Promise<{ plugins: PluginInfo[]; host: boolean }> | null = null;
+/** 2.36.0: `skipped` names the plugin files the scan could not use, with the reason */
+export interface PluginListing { plugins: PluginInfo[]; host: boolean; skipped?: Array<{ path: string; reason: string }> }
+
+let listed: Promise<PluginListing> | null = null;
 const described = new Map<string, Promise<PluginParam[]>>();
 
 /** The plugins installed here; asked once, and again after rescan. */
-export function listPlugins(rescan = false): Promise<{ plugins: PluginInfo[]; host: boolean }> {
+export function listPlugins(rescan = false): Promise<PluginListing> {
   if (!listed || rescan) {
     listed = (rescan ? api("/api/plugins/scan", { force: true }) : api("/api/plugins")).catch(() => ({ plugins: [], host: false }));
   }
   return listed;
+}
+
+/** 2.36.0: a scan made elsewhere (Settings) becomes the list, and the panels that show plugins hear of it. */
+export const PLUGINS_EVENT = "formcut:plugins";
+export function pluginsScanned(result: PluginListing): void {
+  listed = Promise.resolve(result);
+  document.dispatchEvent(new CustomEvent<PluginListing>(PLUGINS_EVENT, { detail: result }));
 }
 
 /** A plugin effect entry for a plugin from the list, at full mix. */

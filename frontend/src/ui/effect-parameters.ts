@@ -15,6 +15,21 @@ export interface ParamDeclaration {
 
 const fmt = (value: number, step: number) => step >= 1 ? String(Math.round(value)) : String(Math.round(value * 1000) / 1000);
 
+/**
+ * 2.36.0: the callbacks of the latest call for each panel. A row's listeners are attached once, when the row is made,
+ * so they read the callbacks from here: a listener that kept the first call's `update` wrote every later change on
+ * top of the settings the row first had, putting back each slider moved since (issue #66).
+ */
+const current = new WeakMap<HTMLElement, { update: (name: string, value: number) => void; keying?: ParamKeying }>();
+
+/** Where the slider's filled part ends: at the centre of its thumb, so the fill and the thumb agree at every value. */
+function paintFill(slider: HTMLInputElement, decl: ParamDeclaration, value: number): void {
+  const span = decl.max - decl.min;
+  const share = span > 0 ? Math.min(1, Math.max(0, (value - decl.min) / span)) : 0;
+  const next = share.toFixed(4);
+  if (slider.style.getPropertyValue("--share") !== next) slider.style.setProperty("--share", next);
+}
+
 /** How a parameter row keys itself: whether the parameter has keys, whether one sits at the playhead, its value there, and the toggle. */
 export interface ParamKeying {
   state: (key: string) => "none" | "keyed" | "here";
@@ -40,6 +55,8 @@ export function effectParameters(
     panel.append(summary);
     row.append(panel);
   }
+  current.set(panel, { update, keying });
+  const live = panel;
   panel.hidden = !declarations.length;
   const keys = declarations.map((d) => d.key);
   for (const line of panel.querySelectorAll<HTMLElement>("[data-parameter]")) if (!keys.includes(line.dataset.parameter!)) line.remove();
@@ -68,11 +85,12 @@ export function effectParameters(
       slider.addEventListener("input", () => {
         const value = Number(slider.value);
         readout.textContent = fmt(value, decl.step) + (decl.unit ? ` ${decl.unit}` : "");
-        update(decl.key, value);
+        paintFill(slider, decl, value);
+        current.get(live)?.update(decl.key, value);
       });
       reset.addEventListener("click", (event) => {
         event.preventDefault();
-        update(decl.key, decl.default);
+        current.get(live)?.update(decl.key, decl.default);
       });
       line.append(text, slider, readout, reset);
       if (keying) {
@@ -86,7 +104,7 @@ export function effectParameters(
         diamond.innerHTML = icon("diamond");
         diamond.addEventListener("click", (event) => {
           event.preventDefault();
-          keying.toggle(decl.key, Number(slider.value));
+          (current.get(live)?.keying ?? keying).toggle(decl.key, Number(slider.value));
         });
         line.append(diamond);
       }
@@ -98,6 +116,7 @@ export function effectParameters(
     const base = entry.params?.[decl.key] ?? decl.default;
     const value = state === "none" ? base : keying!.value(decl.key, base);
     if (document.activeElement !== slider && Number(slider.value) !== value) slider.value = String(value);
+    paintFill(slider, decl, Number(slider.value));
     const shown = fmt(value, decl.step) + (decl.unit ? ` ${decl.unit}` : "");
     if (readout.textContent !== shown) readout.textContent = shown;
     const diamond = line.querySelector<HTMLElement>(".param-key");

@@ -1170,13 +1170,34 @@ export class ProjectEngine {
         break;
       }
       case "clip.transition": {
-        const p = payload as { clipId: string; transition: ClipTransition | null };
+        const p = payload as { clipId: string; transition: ClipTransition | null; align?: "start" | "center" };
         const found = this.findClip(p.clipId);
         if (!found) break;
         this.pushHistory();
         if (p.transition) {
+          const had = Boolean(found.clip.transitionIn);
           const dur = Math.min(found.clip.duration / 2, Math.max(0.1, p.transition.duration));
           found.clip.transitionIn = { type: p.transition.type, duration: Math.round(dur * 100) / 100 };
+          // 2.36.0: centred on the cut (once: a clip that already has a transition keeps where it is). The band runs over the incoming clip's first seconds while the outgoing clip
+          // keeps playing beneath it, so to straddle the cut the incoming clip starts half the band earlier (from
+          // that much earlier in its source) and the outgoing clip ends there. Each move is held to what the clips
+          // have: the incoming clip's source before its In, and the outgoing clip's own length.
+          const clip = found.clip;
+          const lane = this.state.timelines[this.state.activeTimeline].tracks[found.trackIndex].clips;
+          const before = lane.find((c) => c.id !== clip.id && Math.abs(c.start + c.duration - clip.start) < 0.05);
+          if (p.align === "center" && !had && before && !clip.speedCurve?.length) {
+            const rate = clip.speed ?? 1;
+            const timed = clip.kind === "video" || clip.kind === "audio";
+            const head = timed ? (clip.sourceIn ?? 0) / rate : Infinity;
+            const shift = Math.round(Math.min(dur / 2, head, before.duration - 0.1) * 1000) / 1000;
+            if (shift > 0.01) {
+              before.duration = Math.round((before.duration - shift) * 1000) / 1000;
+              clip.start = Math.round((clip.start - shift) * 1000) / 1000;
+              clip.duration = Math.round((clip.duration + shift) * 1000) / 1000;
+              if (timed) clip.sourceIn = Math.max(0, Math.round(((clip.sourceIn ?? 0) - shift * rate) * 1000) / 1000);
+              for (const frame of clip.keyframes ?? []) frame.t = Math.round((frame.t + shift) * 1000) / 1000;
+            }
+          }
         } else {
           found.clip.transitionIn = undefined;
         }

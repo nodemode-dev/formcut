@@ -410,7 +410,7 @@ fn module(binary: &Path) -> Result<Rc<Library>, String> {
         return Ok(found);
     }
     // SAFETY: loading a plugin runs its code; that is the point of this process, and why it is a process of its own.
-    let library = Rc::new(unsafe { Library::new(binary) }.map_err(|e| format!("cannot load {}: {e}", binary.display()))?);
+    let library = Rc::new(unsafe { Library::new(binary) }.map_err(|e| crate::plugin::load_error(binary, &e))?);
     MODULES.with(|m| m.borrow_mut().insert(binary.to_path_buf(), library.clone()));
     Ok(library)
 }
@@ -538,6 +538,38 @@ fn take<'a>(data: &'a [u8], at: &mut usize) -> Option<&'a [u8]> {
     let found = data.get(*at + 4..*at + 4 + size)?;
     *at += 4 + size;
     Some(found)
+}
+
+/// 2.36.0: the size of the X11 window an LV2 UI made inside the editor's window, so the editor fits it when the UI
+/// never asks through ui:resize (DPF's do not). Read on a connection of its own, with a handler that ignores an
+/// error only while it reads, since the UI's window may not have reached the server yet.
+#[cfg(all(unix, not(target_os = "macos")))]
+fn x11_size(window: u64) -> Option<(u32, u32)> {
+    type Handler = unsafe extern "C" fn(*mut c_void, *mut c_void) -> i32;
+    unsafe extern "C" fn ignore(_display: *mut c_void, _event: *mut c_void) -> i32 {
+        0
+    }
+    // SAFETY: libX11 is the system's; every call below is a documented Xlib entry point with its own signature.
+    unsafe {
+        let library = Library::new("libX11.so.6").ok()?;
+        let open = library.get::<unsafe extern "C" fn(*const c_char) -> *mut c_void>(b"XOpenDisplay\0").ok()?;
+        let close = library.get::<unsafe extern "C" fn(*mut c_void) -> i32>(b"XCloseDisplay\0").ok()?;
+        let sync = library.get::<unsafe extern "C" fn(*mut c_void, i32) -> i32>(b"XSync\0").ok()?;
+        let handler = library.get::<unsafe extern "C" fn(Option<Handler>) -> Option<Handler>>(b"XSetErrorHandler\0").ok()?;
+        type Geometry = unsafe extern "C" fn(*mut c_void, u64, *mut u64, *mut i32, *mut i32, *mut u32, *mut u32, *mut u32, *mut u32) -> i32;
+        let geometry = library.get::<Geometry>(b"XGetGeometry\0").ok()?;
+        let display = open(ptr::null());
+        if display.is_null() {
+            return None;
+        }
+        let before = handler(Some(ignore));
+        let (mut root, mut x, mut y, mut width, mut height, mut border, mut depth) = (0u64, 0i32, 0i32, 0u32, 0u32, 0u32, 0u32);
+        let found = geometry(display, window, &mut root, &mut x, &mut y, &mut width, &mut height, &mut border, &mut depth);
+        sync(display, 0);
+        handler(before);
+        close(display);
+        (found != 0 && width > 1 && height > 1).then_some((width, height))
+    }
 }
 
 struct Ui {
@@ -931,7 +963,9 @@ impl Plugin for Lv2Plugin {
         };
         let handle = &*self.host as *const HostData as *mut c_void;
         let resize = Box::new(UiResize { handle, ui_resize });
-        let names: Vec<CString> = [format!("{UI}parent"), format!("{UI}resize"), INSTANCE_ACCESS.to_string()]
+        // 2.36.0: ui:idleInterface is offered as a feature too (its data is null), which is how a UI learns the host
+        // calls its idle; a UI that does not see it may wait for events that never come and stay blank
+        let names: Vec<CString> = [format!("{UI}parent"), format!("{UI}resize"), INSTANCE_ACCESS.to_string(), format!("{UI}idleInterface")]
             .into_iter()
             .map(|u| CString::new(u).unwrap())
             .collect();
@@ -939,6 +973,7 @@ impl Plugin for Lv2Plugin {
             Feature { uri: names[0].as_ptr(), data: parent_data },
             Feature { uri: names[1].as_ptr(), data: &*resize as *const UiResize as *mut c_void },
             Feature { uri: names[2].as_ptr(), data: self.instance },
+            Feature { uri: names[3].as_ptr(), data: ptr::null_mut() },
         ];
         self._names.extend(names);
         let mut list: Vec<*const Feature> = self.features.iter().chain(ui_features.iter()).map(|f| f as *const Feature).collect();
@@ -958,6 +993,14 @@ impl Plugin for Lv2Plugin {
             for port in self.info.ports.iter().filter(|p| p.kind == PortKind::Control) {
                 let value = self.controls[port.index as usize];
                 unsafe { port_event(ui, port.index, 4, 0, &value as *const f32 as *const c_void) };
+            }
+        }
+        #[cfg(all(unix, not(target_os = "macos")))]
+        if let Parent::X11(_) = parent {
+            if !widget.is_null() && self.host.resize.borrow().is_none() {
+                if let Some(size) = x11_size(widget as usize as u64) {
+                    *self.host.resize.borrow_mut() = Some(size);
+                }
             }
         }
         self._ui_features = ui_features;

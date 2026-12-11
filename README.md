@@ -11,12 +11,12 @@
 </p>
 
 <p align="center">
-  <img alt="version v2.35.0" src="https://img.shields.io/badge/version-v2.35.0-eef0f4?style=flat-square">
+  <img alt="version v2.36.0" src="https://img.shields.io/badge/version-v2.36.0-eef0f4?style=flat-square">
   <img alt="TypeScript and Vite" src="https://img.shields.io/badge/TypeScript-Vite-3178c6?style=flat-square&logo=typescript&logoColor=white">
   <img alt="Python FastAPI" src="https://img.shields.io/badge/Python-FastAPI-3776ab?style=flat-square">
   <img alt="macOS, Windows, Linux" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-native-2f7bf5?style=flat-square">
   <img alt="License: Apache 2.0" src="https://img.shields.io/badge/license-Apache--2.0-3a3a3a?style=flat-square">
-  <img alt="Status: Live - v2.35.0" src="https://img.shields.io/badge/status-Live%20--%20v2.35.0-2ea043?style=flat-square">
+  <img alt="Status: Live - v2.36.0" src="https://img.shields.io/badge/status-Live%20--%20v2.36.0-2ea043?style=flat-square">
 </p>
 
 <p align="center">
@@ -98,7 +98,7 @@ FormCut ships an MCP server with 48 workflow tools; the interface, the JSON-RPC 
 ```sh
 ./formcut mcp            # MCP server on stdio, starts the engine if nothing answers
 ./formcut claude         # Claude Code here, already connected to the formcut tools
-./formcut agents status  # show how Claude Code, Codex, Cursor and Antigravity are set up
+./formcut agents status  # show how Claude Code, Codex, Cursor, Antigravity and Grok Build are set up
 ```
 
 `.mcp.json`, `.codex/config.toml` and `.cursor/mcp.json` are already wired in this repo; Grok Build reads the same `.mcp.json`. In the app, the terminal panel opens Claude Code, Codex, Cursor, Antigravity or Grok in a tab already connected to FormCut, and installs any of them that is missing with the maker's own installer. See [`AGENTS.md`](AGENTS.md).

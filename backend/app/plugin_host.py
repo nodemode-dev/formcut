@@ -34,6 +34,9 @@ from .paths import DATA_DIR
 router = APIRouter(prefix="/api/plugins", tags=["plugins"])
 NAME = "formcut-plughost" + (".exe" if sys.platform == "win32" else "")
 CACHE = DATA_DIR / "plugins" / "scan.json"
+# what the scan cache's entries were described by; a different value describes every file again
+SCANNER = "2.36.0"
+LOG = DATA_DIR / "plugins" / "host.log"
 BLOCK = 4096
 CHUNK = 16384
 FORMATS = ("clap", "vst3", "lv2", "ofx", "au")
@@ -73,6 +76,58 @@ def host_binary() -> Path | None:
     native = Path(__file__).resolve().parents[1] / "native" / "target"
     places += [native / "release" / NAME, native / "debug" / NAME]
     return next((place for place in places if place.is_file()), None)
+
+
+LIBRARY_VARS = ("LD_LIBRARY_PATH", "DYLD_LIBRARY_PATH")
+TOOLKIT_VARS = (
+    "GTK_PATH",
+    "GTK_EXE_PREFIX",
+    "GTK_DATA_PREFIX",
+    "GTK_IM_MODULE_FILE",
+    "GDK_PIXBUF_MODULE_FILE",
+    "GDK_PIXBUF_MODULEDIR",
+    "GIO_MODULE_DIR",
+    "GIO_EXTRA_MODULES",
+    "QT_PLUGIN_PATH",
+    "QT_QPA_PLATFORM_PLUGIN_PATH",
+    "GST_PLUGIN_SYSTEM_PATH",
+    "GST_PLUGIN_SYSTEM_PATH_1_0",
+    "GST_PLUGIN_PATH",
+    "FONTCONFIG_FILE",
+    "FONTCONFIG_PATH",
+    "PYTHONHOME",
+    "PYTHONPATH",
+)
+
+
+def host_env(base: dict | None = None) -> dict:
+    """2.36.0: the environment the plugin host starts in. A plugin loads the system's libraries (libstdc++, libGL,
+    libX11, cairo, GTK); a frozen engine runs with PyInstaller's library path, OpenCV adds its own folder, and an AppImage
+    points GTK and Qt at its own modules. Inherited, those made plugin windows open empty or not at all and OFX effects
+    fail their scan. The library path is put back as the system had it, and toolkit paths into the app's folders go."""
+    env = dict(os.environ if base is None else base)
+    frozen = getattr(sys, "frozen", False) or bool(env.get("_MEIPASS2"))
+    own = [p for p in (getattr(sys, "_MEIPASS", None), env.get("APPDIR")) if p]
+    for name in LIBRARY_VARS:
+        original = env.pop(name + "_ORIG", None)
+        if original is not None:
+            env[name] = original
+        elif frozen:
+            env.pop(name, None)
+        kept = [
+            part
+            for part in env.get(name, "").split(os.pathsep)
+            if part and "cv2" not in Path(part).parts and not any(part.startswith(root) for root in own)
+        ]
+        if kept:
+            env[name] = os.pathsep.join(kept)
+        else:
+            env.pop(name, None)
+    for name in TOOLKIT_VARS:
+        value = env.get(name, "")
+        if value and ((frozen and name.startswith("PYTHON")) or any(root in value for root in own)):
+            env.pop(name, None)
+    return env
 
 
 def plugin_dirs() -> list[Path]:
@@ -194,6 +249,8 @@ def _entry(record: dict) -> dict:
         "version": record.get("version", ""),
         "effect": bool(record.get("effect", True)),
         "kind": "video" if record["format"] in VIDEO_FORMATS else "audio",
+        # 2.36.0: why the scan found it unusable, when it did (an OFX effect with no filter context, an LV2 feature)
+        "reason": str(record.get("problem") or ", ".join(map(str, record.get("unsupported") or [])))[:300],
     }
 
 
@@ -209,19 +266,25 @@ def scan(force: bool = False, timeout: float = 30) -> dict:
         if sys.platform == "darwin":
             # 2.33.0: AudioUnits are components the system registers, listed in one pass rather than file by file
             jobs.append((AU_KEY, _au_stamp(), ["--scan-au"]))
+        env = host_env()
         for key, stamp, arguments in jobs:
             known = cache.get(key)
-            if known and known.get("mtime") == stamp:
+            # 2.36.0: a file is described again when an older scanner described it, so a failure that the scanner's
+            # own environment caused is not kept until the plugin's file changes
+            if known and known.get("mtime") == stamp and known.get("scanner") == SCANNER:
                 fresh[key] = known
                 continue
             try:
-                done = subprocess.run([str(binary), *arguments], capture_output=True, timeout=timeout, check=False)
+                done = subprocess.run([str(binary), *arguments], capture_output=True, timeout=timeout, check=False, env=env)
                 described = json.loads(done.stdout.decode(errors="replace").strip().splitlines()[-1] or "{}")
-                fresh[key] = {"mtime": stamp, "plugins": described.get("plugins", []), "error": described.get("error")}
+                error = described.get("error")
+                if not described.get("plugins") and not error and done.returncode:
+                    error = (done.stderr.decode(errors="replace").strip().splitlines() or ["crashed while being scanned"])[-1][:300]
+                fresh[key] = {"mtime": stamp, "plugins": described.get("plugins", []), "error": error, "scanner": SCANNER}
             except subprocess.TimeoutExpired:
-                fresh[key] = {"mtime": stamp, "plugins": [], "error": "did not answer while being scanned"}
+                fresh[key] = {"mtime": stamp, "plugins": [], "error": "did not answer while being scanned", "scanner": SCANNER}
             except (OSError, ValueError, IndexError):
-                fresh[key] = {"mtime": stamp, "plugins": [], "error": "crashed while being scanned"}
+                fresh[key] = {"mtime": stamp, "plugins": [], "error": "crashed while being scanned", "scanner": SCANNER}
         CACHE.parent.mkdir(parents=True, exist_ok=True)
         staged = CACHE.with_suffix(".tmp")
         staged.write_text(json.dumps(fresh, indent=1))
@@ -283,7 +346,19 @@ class Host:
         if binary is None:
             raise PluginOffline("the plugin host is not installed with this engine")
         arguments = [str(binary)] + (["--editor"] if editor else [])
-        self.process = subprocess.Popen(arguments, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.DEVNULL)
+        # 2.36.0: what a plugin prints goes to plugins/host.log, so a window that opens empty or fails says why there
+        try:
+            LOG.parent.mkdir(parents=True, exist_ok=True)
+            if LOG.is_file() and LOG.stat().st_size > 1024 * 1024:
+                LOG.replace(LOG.with_suffix(".old.log"))
+            errors = open(LOG, "ab")  # noqa: SIM115
+        except OSError:
+            errors = subprocess.DEVNULL
+        try:
+            self.process = subprocess.Popen(arguments, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=errors, env=host_env())
+        finally:
+            if errors is not subprocess.DEVNULL:
+                errors.close()
         self.lock = threading.Lock()
 
     def alive(self) -> bool:
@@ -520,7 +595,12 @@ def _audio_rate() -> int:
 
 @router.get("")
 def list_plugins() -> dict:
-    return listing() if CACHE.exists() else scan()
+    # 2.36.0: a cache an older scanner wrote is brought up to date on first ask (files it described unchanged under
+    # this scanner are reused), so a plugin that failed under the old environment is not left failed until Rescan
+    cache = _read_cache() if CACHE.exists() else None
+    if cache is None or (host_binary() is not None and any(item.get("scanner") != SCANNER for item in cache.values())):
+        return scan()
+    return listing(cache)
 
 
 @router.post("/scan")

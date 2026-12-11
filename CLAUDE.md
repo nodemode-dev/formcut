@@ -76,9 +76,9 @@ path.
 `.mcp.json` (Claude Code), `.codex/config.toml` (Codex) and `.cursor/mcp.json`
 (Cursor) connect this checkout; `AGENTS.md` is the brief for agents other than
 Claude Code, and `.agents/skills/formcut-mcp` mirrors the skill for them.
-`./formcut agents install` sets all four clients up for the user account (Claude
-Code, Codex, Cursor and Antigravity, whose file is
-`~/.gemini/config/mcp_config.json`) from any folder, and `./formcut agents status` says what it found. After changing the
+`./formcut agents install` sets all five clients up for the user account (Claude
+Code, Codex, Cursor, Antigravity, whose file is
+`~/.gemini/config/mcp_config.json`, and Grok Build, whose file is `~/.grok/config.toml`) from any folder, and `./formcut agents status` says what it found. After changing the
 MCP tools, run `./formcut agents sync` so the tool reference, the mirror and
 `agents/manifest.json` (what formcut offers agents: its tools, which only read,
 which ask first, and its skills; the family's spec reads it) follow;

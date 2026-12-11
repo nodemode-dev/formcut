@@ -11,6 +11,7 @@ import type { ProjectEngine } from "../engine/project";
 import type { MediaBin } from "../engine/media";
 import { ACCENTS, DEFAULT_THEME, OFFERED, apply, read, setAccent, setTheme } from "./appearance";
 import { api } from "../engine/api";
+import { pluginsScanned, type PluginListing } from "../engine/plugins";
 import { reconcile } from "./keyed-list";
 type AccessState = { choice: string; stored: string; seal: string; sealBroken: boolean; notice: string };
 import { rateLabel } from "../engine/rates";
@@ -599,6 +600,7 @@ export function installSettingsPopout(engine: ProjectEngine, bin: MediaBin, open
     if (listing.plugins) {
       const said = t("plug.found").replace("{n}", String(listing.plugins.plugins.length));
       if (pluginCount.textContent !== said) pluginCount.textContent = said;
+      pluginsScanned(listing.plugins as PluginListing);
     }
   };
   const changeFolders = async (route: string, format: string, path: string) => {

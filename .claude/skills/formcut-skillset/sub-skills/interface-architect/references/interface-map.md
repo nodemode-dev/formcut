@@ -133,6 +133,7 @@ The module list and the engine commands are generated from `frontend/src` by
 - `ui/track-height.ts`
 - `ui/track-keyframes.ts`
 - `ui/tracking.ts`
+- `ui/transition-name.ts`
 - `ui/ui-scale.ts`
 - `ui/upscale-dialog.ts`
 - `ui/vfx-link.ts`

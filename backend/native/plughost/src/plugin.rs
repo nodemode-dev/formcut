@@ -22,6 +22,15 @@ impl Param {
     }
 }
 
+/// 2.36.0: why a plugin's library did not load, with the system's own reason (a missing library, a libstdc++ too old
+/// for it), which libloading keeps as the error's source rather than in its message.
+pub fn load_error(path: &std::path::Path, error: &libloading::Error) -> String {
+    match std::error::Error::source(error) {
+        Some(reason) => format!("cannot load {}: {reason}", path.display()),
+        None => format!("cannot load {}: {error}", path.display()),
+    }
+}
+
 /// A platform window the plugin's editor is placed in.
 #[derive(Clone, Copy, Debug)]
 pub enum Parent {

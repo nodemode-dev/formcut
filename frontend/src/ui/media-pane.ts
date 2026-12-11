@@ -16,6 +16,8 @@ import { icon } from "./icons";
 import { reconcile as orderNodes } from "./keyed-list";
 import { categoryIcon } from "./category-icons";
 import { api } from "../engine/api";
+import { PLUGINS_EVENT, listPlugins, type PluginListing } from "../engine/plugins";
+import { transitionName } from "./transition-name";
 import { buildLibraryView } from "./library-view";
 import { openUpscale } from "./upscale-dialog";
 import { openTikTok } from "./tiktok-dialog";
@@ -45,7 +47,7 @@ const TABS: Array<[string, string]> = [
 ];
 const EFFECT_GROUPS: Array<[string, string[]]> = [
   ["Video effects", ["Blur", "Stylize", "Distort", "Texture", "Layer", "Burn-in", "Looks", "Packages", "Plugins", "Mask", "Cutout"]],
-  ["Audio effects", ["Mix", "Voice", "Tone", "Space", "Clean"]],
+  ["Audio effects", ["Mix", "Voice", "Tone", "Space", "Clean", "Audio plugins"]],
 ];
 const FILTER_GROUPS = ["Adjust", "Film", "Warm", "Cool", "Split"];
 // Every mask shape the renderer draws, except the pen path, which is drawn by hand.
@@ -196,6 +198,13 @@ export function buildMediaPane(bin: MediaBin, engine: ProjectEngine): HTMLElemen
           <div class="prop-row trans-dur">
             <span>${t("trans.duration")}</span>
             <span class="num-field"><input data-ref="trans-dur" value="0.6" /><span class="unit">s</span></span>
+          </div>
+          <div class="prop-row trans-place">
+            <span>${t("trans.place")}</span>
+            <select class="mini-select" data-ref="trans-place">
+              <option value="center">${t("trans.place.cut")}</option>
+              <option value="start">${t("trans.place.start")}</option>
+            </select>
           </div>
           <div class="card-grid trans-grid" data-ref="trans-grid"></div>
         </div>
@@ -372,7 +381,9 @@ export function buildMediaPane(bin: MediaBin, engine: ProjectEngine): HTMLElemen
     const packagesOpen = fxMode === "effect" && !query && activeCats[fxMode] === "Packages";
     if (fxPackageBar.hidden === packagesOpen) fxPackageBar.hidden = !packagesOpen;
     // Say why a category is empty rather than show nothing at all.
-    const message = !fxLoaded || any ? "" : query ? t("fx.noMatch") : activeCats[fxMode] === "Packages" ? t("fx.packagesEmpty") : t("fx.categoryEmpty");
+    const pluginKind = activeCats[fxMode] === "Plugins" ? "video" : activeCats[fxMode] === "Audio plugins" ? "audio" : "";
+    const message = !fxLoaded || any ? "" : query ? t("fx.noMatch") : activeCats[fxMode] === "Packages" ? t("fx.packagesEmpty")
+      : pluginKind ? pluginTrouble[pluginKind] || t("fx.plugins.empty") : t("fx.categoryEmpty");
     if (fxEmpty.textContent !== message) fxEmpty.textContent = message;
     const hide = !message;
     if (fxEmpty.hidden !== hide) fxEmpty.hidden = hide;
@@ -411,8 +422,6 @@ export function buildMediaPane(bin: MediaBin, engine: ProjectEngine): HTMLElemen
   const favKey = (kind: string, id: string) => `${kind}:${id}`;
   const fxCard = (mode: string, kind: string, cat: string, id: string, label: string, visual: string) =>
     `<div class="effect-card fx-card${favourites.has(favKey(kind, id)) ? " is-fav" : ""}" data-mode="${mode}" data-kind="${kind}" data-cat="${escapeHtml(cat)}" data-id="${escapeHtml(id)}" data-label="${escapeHtml(label)}" data-name="${escapeHtml(label.toLowerCase())}" role="button" tabindex="0" draggable="true" aria-label="${escapeHtml(label)}" hidden><button class="fav-star" data-star aria-label="Favourite" aria-pressed="${favourites.has(favKey(kind, id))}">${"\u2605"}</button>${visual}<div class="effect-name">${escapeHtml(label)}</div></div>`;
-  const transitionName = (type: string) =>
-    type === "crossfade" ? t("trans.crossfade") : type === "dip" ? t("trans.dip") : text(type.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()));
   type CatalogueEntry = { id: string; name: string; category?: string; group?: string; names?: Record<string, string>; plugin?: PluginRef };
   // An effect's, look's or package's name comes from the catalogue, in every
   // language it has; a change of language relabels the cards from these, since
@@ -430,6 +439,40 @@ export function buildMediaPane(bin: MediaBin, engine: ProjectEngine): HTMLElemen
   };
   document.addEventListener("formcut:locale", relabelEffects);
   document.addEventListener("formcut:locales", relabelEffects);
+  // 2.36.0: every installed plugin as a card of its own, from the plugin list rather than the catalogue, so they are
+  // there on the first run (the catalogue reads only a scan that has already happened) and after a scan in Settings.
+  // OFX effects go under Video effects, Plugins; CLAP, VST3, LV2 and AudioUnit effects under Audio effects, Audio
+  // plugins. Cards are only added, at the end of the grid, hidden until their category or a search shows them.
+  const PLUGIN_CATS: Record<string, string> = { video: "Plugins", audio: "Audio plugins" };
+  const pluginTrouble: Record<string, string> = { video: "", audio: "" };
+  const addPluginCards = (listing: PluginListing) => {
+    const have = new Set([...fxGrid.querySelectorAll<HTMLElement>(".fx-card")].map((card) => `${card.dataset.kind}:${card.dataset.id}`));
+    const cards: string[] = [];
+    for (const plugin of listing.plugins) {
+      if (!plugin.effect) continue;
+      const ref = { format: plugin.format, path: plugin.path, uid: plugin.uid, name: plugin.name };
+      const label = plugin.kind === "video" ? plugin.name : `${plugin.name} (${plugin.format.toUpperCase()})`;
+      catalogueNames.set(`${plugin.kind}:${plugin.id}`, { id: plugin.id, name: label, group: PLUGIN_CATS[plugin.kind], plugin: ref });
+      if (have.has(`${plugin.kind}:${plugin.id}`)) continue;
+      // an OFX card is drawn by the effect itself; a sound plugin's is a plug and its format, so three hundred of them
+      // do not each load their plugin to be drawn
+      const visual = plugin.kind === "video"
+        ? thumb("effect", plugin.id)
+        : `<div class="effect-thumb has-glyph plugin-thumb">${categoryIcon("Audio plugins")}<span class="plugin-format">${escapeHtml(plugin.format.toUpperCase())}</span></div>`;
+      cards.push(fxCard("effect", plugin.kind, PLUGIN_CATS[plugin.kind], plugin.id, label, visual));
+    }
+    if (cards.length) fxGrid.insertAdjacentHTML("beforeend", cards.join(""));
+    for (const kind of ["video", "audio"]) {
+      const unusable = listing.plugins.filter((p) => p.kind === kind && !p.effect && p.reason).map((p) => [p.name, p.reason!] as const);
+      const files = (listing.skipped ?? []).filter((s) => (kind === "video") === /\.ofx\.bundle$/i.test(s.path));
+      const reasons = [...unusable, ...files.map((s) => [s.path.split(/[\\/]/).pop() ?? s.path, s.reason] as const)];
+      pluginTrouble[kind] = reasons.length
+        ? t("fx.plugins.unusable").replace("{n}", String(reasons.length)).replace("{name}", reasons[0][0]).replace("{reason}", reasons[0][1])
+        : "";
+    }
+    if (fxLoaded) { applyFxFilter(); syncFxActive(); }
+  };
+  document.addEventListener(PLUGINS_EVENT, (event) => addPluginCards((event as CustomEvent<PluginListing>).detail));
   void fetch("/api/catalogue")
     .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
     .then((data: { video: CatalogueEntry[]; audio: CatalogueEntry[]; transitions: string[]; cutouts?: CutoutPreset[]; previewVersion?: string }) => {
@@ -455,6 +498,7 @@ export function buildMediaPane(bin: MediaBin, engine: ProjectEngine): HTMLElemen
       markPackages();
       applyFxFilter();
       syncFxActive();
+      void listPlugins().then(addPluginCards);
     })
     .catch(() => say(t("fx.offline")));
   cats.addEventListener("click", (ev) => {
@@ -668,7 +712,9 @@ export function buildMediaPane(bin: MediaBin, engine: ProjectEngine): HTMLElemen
           return;
         }
         const on = (clip.audioEffects ?? []).some((e) => e.id === value);
-        engine.dispatch("clip.creator", { clipId: clip.id, patch: { audioEffects: toggle(clip.audioEffects, { id: value, amount: 1 }) } });
+        // 2.36.0: an audio plugin's entry carries its plugin, as an OFX effect's does
+        const plugin = catalogueNames.get(`audio:${value}`)?.plugin;
+        engine.dispatch("clip.creator", { clipId: clip.id, patch: { audioEffects: toggle(clip.audioEffects, plugin ? { id: value, amount: 1, plugin } : { id: value, amount: 1 }) } });
         say(`${on ? t("fx.removed") : t("fx.added")}: ${label}`);
       } else if (card.dataset.kind === "mask") {
         const on = clip.mask?.shape === value;
@@ -833,18 +879,25 @@ export function buildMediaPane(bin: MediaBin, engine: ProjectEngine): HTMLElemen
   });
 
   const transDur = el.querySelector<HTMLInputElement>('[data-ref="trans-dur"]')!;
-  transView.addEventListener("click", (ev) => {
-    const card = (ev.target as HTMLElement).closest<HTMLElement>(".trans-card");
-    if (!card) return;
+  // 2.36.0: where a transition goes: centred on the cut before the clip (the default), or from the clip's start
+  const transPlace = el.querySelector<HTMLSelectElement>('[data-ref="trans-place"]')!;
+  try { if (localStorage.getItem("formcut.transPlace") === "start") transPlace.value = "start"; } catch { /* centred */ }
+  transPlace.addEventListener("change", () => { try { localStorage.setItem("formcut.transPlace", transPlace.value); } catch { /* this session */ } });
+  const applyTransition = (type: string, align?: string) => {
     const clipId = engine.snapshot.selectedClipId;
     if (!clipId) return;
-    const type = card.dataset.trans as NonNullable<Clip["transitionIn"]>["type"];
+    const kind = type as NonNullable<Clip["transitionIn"]>["type"];
     const current = engine.findClip(clipId)?.clip.transitionIn;
     const duration = Number(transDur.value) || 0.6;
     engine.dispatch("clip.transition", {
       clipId,
-      transition: current?.type === type ? null : { type, duration },
+      transition: current?.type === kind ? null : { type: kind, duration },
+      align: align ?? transPlace.value,
     });
+  };
+  transView.addEventListener("click", (ev) => {
+    const card = (ev.target as HTMLElement).closest<HTMLElement>(".trans-card");
+    if (card) applyTransition(card.dataset.trans!);
   });
   // 2.34.0: an effect, look, mask or transition card dragged onto a clip on the timeline is applied to it, by the same
   // path as a click with that clip selected (the timeline selects the clip, then sends formcut:apply-effect back)
@@ -853,13 +906,17 @@ export function buildMediaPane(bin: MediaBin, engine: ProjectEngine): HTMLElemen
     if (!card || !ev.dataTransfer) return;
     endAudition();
     ev.dataTransfer.setData("application/x-formcut-effect", JSON.stringify({ kind: card.dataset.kind ?? "", id: card.dataset.id ?? "", trans: card.dataset.trans ?? "" }));
+    // 2.36.0: named apart, so the timeline can show a cut as the drop place while the drag is still over it
+    if (card.dataset.trans) ev.dataTransfer.setData("application/x-formcut-transition", card.dataset.trans);
     ev.dataTransfer.effectAllowed = "copy";
   });
   document.addEventListener("formcut:apply-effect", (ev) => {
-    const ref = (ev as CustomEvent<{ kind: string; id: string; trans: string }>).detail;
-    const card = ref.trans
-      ? [...el.querySelectorAll<HTMLElement>(".trans-card")].find((node) => node.dataset.trans === ref.trans)
-      : [...el.querySelectorAll<HTMLElement>(".fx-card")].find((node) => node.dataset.kind === ref.kind && node.dataset.id === ref.id);
+    const ref = (ev as CustomEvent<{ kind: string; id: string; trans: string; align?: string }>).detail;
+    if (ref.trans) {
+      applyTransition(ref.trans, ref.align);
+      return;
+    }
+    const card = [...el.querySelectorAll<HTMLElement>(".fx-card")].find((node) => node.dataset.kind === ref.kind && node.dataset.id === ref.id);
     card?.click();
   });
   engine.subscribe((_state, changed) => {

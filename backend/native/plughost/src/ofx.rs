@@ -1020,7 +1020,7 @@ fn module(bundle: &Path) -> Result<Rc<Module>, String> {
     }
     let path = binary(bundle)?;
     // SAFETY: loading a plugin runs its code; that is the point of this process, and why it is a process of its own.
-    let library = unsafe { Library::new(&path) }.map_err(|e| format!("cannot load {}: {e}", path.display()))?;
+    let library = unsafe { Library::new(&path) }.map_err(|e| crate::plugin::load_error(&path, &e))?;
     let count =
         unsafe { library.get::<unsafe extern "C" fn() -> c_int>(b"OfxGetNumberOfPlugins\0") }.map_err(|_| "no OfxGetNumberOfPlugins")?;
     let get =
