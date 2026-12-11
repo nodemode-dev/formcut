@@ -1762,5 +1762,11 @@
   "desk.added": "FormCut wurde zu deinem Anwendungsmenü hinzugefügt. Du kannst den Eintrag jetzt entfernen oder dies jederzeit in den Einstellungen abschalten.",
   "desk.remove": "Entfernen",
   "desk.group": "Anwendungsmenü",
-  "desk.menu": "Zum Anwendungsmenü hinzufügen (AppImage)"
+  "desk.menu": "Zum Anwendungsmenü hinzufügen (AppImage)",
+  "scale.title": "Größe der Oberfläche",
+  "scale.hint": "Macht das ganze Fenster größer oder kleiner: Text, Bereiche und Bedienelemente.",
+  "scale.custom": "Eigene Größe (%)",
+  "scale.in": "Vergrößern",
+  "scale.out": "Verkleinern",
+  "scale.reset": "Originalgröße"
 }

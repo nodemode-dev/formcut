@@ -2,6 +2,12 @@
 
 Reasoning behind interface changes, newest first.
 
+## 2.35.0 · Interface size in Settings, Zoom In, Zoom Out and Actual Size in View (`ui/settings-popout.ts` Appearance; `ui/editor-actions.ts` the View menu and the keys; `i18n/*` `scale.*`)
+
+- **Settings, Appearance, Interface size**: the presets 75, 90, 100, 110, 125 and 150% as one segmented row, and a custom size from 50 to 200%. The chosen preset and the number follow `formai:ui-scale`, written only where they changed, so a change from the menu or the keys shows here too.
+- **View** (the window's own menu) gets Zoom In, Zoom Out and Actual Size with Ctrl or Cmd and =, - and 0, shown in each system's key style. No editor key uses those chords (the timeline zooms with its buttons and the wheel), so `scaleChord` takes them everywhere, inputs included, and stops the browser's own zoom. In the Mac app the menu bar's accelerators run the same actions, so the window's listener stands aside there and a key never zooms twice.
+- **Words.** Six new keys in en, de and es and their English in the language pack for the other nine.
+
 ## 2.35.0 · the interface scale, applied before the first paint (`ui/ui-scale.ts` new; `main.ts` `bootScale`, `syncScale`, the zoom actions; `index.html`)
 
 - `ui/ui-scale.ts` is the family's file. In the desktop app the shell zooms the window as the page loads and `syncScale` copies the shell's saved value into `formai.uiScale`, so Settings shows it; in a browser tab the pre-paint script in `index.html` sets CSS `zoom` on the root from `formai.uiScale` before the first paint, and `bootScale` runs first in `main.ts` for the same case. `window.formcut.actions` gains `zoomIn`, `zoomOut` and `zoomReset` for the Mac's menu bar. formcut had no interface size of its own, so nothing older is carried over.

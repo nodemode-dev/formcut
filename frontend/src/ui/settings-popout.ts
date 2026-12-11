@@ -21,6 +21,7 @@ import { buildInstagramSettings } from "./instagram";
 import { buildCloudSettings } from "./cloud";
 import { buildRemoteSettings } from "./remote-settings";
 import { entryStatus, setEntry, type EntryStatus } from "./desktop-entry";
+import { UI_SCALE_EVENT, UI_SCALE_PRESETS, readScale, setScale } from "./ui-scale";
 import { autosaveEnabled, setAutosaveEnabled } from "../engine/persistence";
 
 const PAGES = [
@@ -234,6 +235,33 @@ export function installSettingsPopout(engine: ProjectEngine, bin: MediaBin, open
   });
   swatches.append(custom, reset);
   accentRows.append(swatches);
+
+  const sizeRows = group(appearance, "scale.title", "scale.hint");
+  const sizes = document.createElement("div");
+  sizes.className = "seg scale-presets";
+  const sizeButtons = new Map<number, HTMLButtonElement>();
+  for (const value of UI_SCALE_PRESETS) {
+    const preset = document.createElement("button");
+    preset.type = "button";
+    preset.textContent = `${Math.round(value * 100)}%`;
+    preset.addEventListener("click", () => void setScale(value));
+    sizeButtons.set(value, preset);
+    sizes.append(preset);
+  }
+  sizeRows.append(sizes);
+  const customSize = numberField(100, 50, 200);
+  row(sizeRows, "scale.custom", customSize);
+  customSize.addEventListener("change", () => void setScale(Number(customSize.value) / 100));
+  const markScale = (scale = readScale()) => {
+    for (const [value, preset] of sizeButtons) {
+      const on = Math.abs(value - scale) < 0.001;
+      if (preset.classList.contains("is-active") !== on) preset.classList.toggle("is-active", on);
+    }
+    const percent = String(Math.round(scale * 100));
+    if (customSize.value !== percent && document.activeElement !== customSize) customSize.value = percent;
+  };
+  markScale();
+  document.addEventListener(UI_SCALE_EVENT, () => markScale());
 
   const menuRows = group(appearance, "desk.group");
   const menuSection = menuRows.parentElement!;
@@ -773,6 +801,7 @@ export function installSettingsPopout(engine: ProjectEngine, bin: MediaBin, open
     if (page === "appearance") {
       markTheme();
       markAccent();
+      markScale();
     }
   }
 

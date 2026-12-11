@@ -1762,5 +1762,11 @@
   "desk.added": "FormCut was added to your applications menu. You can remove it now or turn this off at any time in Settings.",
   "desk.remove": "Remove",
   "desk.group": "Applications menu",
-  "desk.menu": "Add to the applications menu (AppImage)"
+  "desk.menu": "Add to the applications menu (AppImage)",
+  "scale.title": "Interface size",
+  "scale.hint": "Makes the whole window larger or smaller: text, panels and controls.",
+  "scale.custom": "Custom size (%)",
+  "scale.in": "Zoom In",
+  "scale.out": "Zoom Out",
+  "scale.reset": "Actual Size"
 }
