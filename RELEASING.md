@@ -9,7 +9,7 @@ reviews and publishes. This repository supplies the build scripts
 
 ## Before releasing
 
-Bump the version at every site in one `chore(release)` commit, then run:
+Bump the version at every site in one `chore(release)` commit (the ten `setup/preflight.py` checks, the README's version and status badges among them), then run:
 
 ```sh
 python setup/preflight.py

@@ -10,6 +10,8 @@ from conftest import ROOT
 SITES = [
     ("README.md", r'alt="version v(\d+\.\d+\.\d+)"'),
     ("README.md", r"badge/version-v(\d+\.\d+\.\d+)-"),
+    ("README.md", r'alt="Status: Live - v(\d+\.\d+\.\d+)"'),
+    ("README.md", r"badge/status-Live%20--%20v(\d+\.\d+\.\d+)-"),
     ("backend/app/main.py", r'^APP_VERSION = "([^"]+)"'),
     ("frontend/package.json", r'^  "version": "([^"]+)"'),
     ("frontend/package-lock.json", r'\A\{\s*"name": "[^"]+",\s*"version": "([^"]+)"'),
