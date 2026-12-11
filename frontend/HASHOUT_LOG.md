@@ -2,6 +2,11 @@
 
 Reasoning behind interface changes, newest first.
 
+## 2.35.0 · the panel is module 2.3.0 (`frontend/src/dock/`, copied; `setup/agents.py` `DOCK_VERSION`)
+
+- **The change.** Every file of `frontend/src/dock/` copied unchanged from the family's 2.3.0, `MANIFEST.json` and `CONTRACT.md` included; `DOCK_VERSION` and the version `tests/test_dock_module.py` expects are 2.3.0. The module adds Grok as a kind an adapter may offer, an Install button for a program that is missing when the adapter gives `install`, and Claude Code as the tab the dock opens on when it is installed. An adapter written for 2.2.x compiles unchanged, so this commit changes nothing else in the window; the Grok tab and the install route follow in their own commits.
+- **Words.** formcut does not translate the panel's own sentences (the adapter's `t` falls back to the English the module gives), so the new and changed sentences need no table rows.
+
 ## 2.34.0 · issue #63: Import, drops and right-click fixed; tools column, markers, shortcuts, bin list, effects tree, dragged effects, audio scrubbing, plug-in folders, render queue (`main.ts`; `ui/media-pane.ts`; `ui/timeline-pane.ts`; `ui/editor-actions.ts` `chord`; `ui/settings-popout.ts` the Plug-ins page; `ui/titlebar.ts` the render queue; `engine/audio-playback.ts` `scrub`; `styles/app.css`, `settings.css`, `tokens.css` `--mark-1` to `--mark-8`; `i18n/*`)
 
 - **Import did nothing** in the Linux desktop app. The first press awaited `/api/system/dialogs` before calling `fileInput.click()`, and the system web view drops a file input's click that is no longer inside the press. The answer is now fetched when the pane is built, the input is clicked inside the press whenever the system dialog is not known to work, and a dialog that fails to open says so and turns the window's own picker on for the next press.
