@@ -137,7 +137,8 @@ input[type="range"], input[type="checkbox"], input[type="radio"], input[type="co
 .fx-searchrow > .search-field { flex: 1 1 auto; min-width: 0; }
 .fx-searchrow .seg button { display: inline-grid; place-items: center; width: 28px; height: 24px; }
 .media-body.is-tree > .media-cats, .media-body.is-tree [data-ref="fx-grid"], .media-body.is-tree [data-ref="fx-empty"] { display: none; }
-.fx-tree { display: flex; flex-direction: column; padding: var(--sp-1) 0; font-size: 12.5px; }
+.fx-tree { display: flex; flex-direction: column; padding: var(--sp-1) 0; font-size: 12.5px; flex: 1 1 auto; min-height: 0; overflow-y: auto; overscroll-behavior: contain; }
+.fx-tree > * { flex: none; }
 .fx-tree[hidden] { display: none; }
 .fx-folder > summary { display: flex; align-items: center; gap: var(--sp-2); min-height: 26px; padding: 0 var(--sp-1); color: var(--ink); cursor: pointer; list-style: none; border-radius: var(--radius-s); }
 .fx-folder > summary::-webkit-details-marker { display: none; }

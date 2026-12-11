@@ -47,7 +47,13 @@ def audio_card(item: str) -> np.ndarray:
     burst = np.where((t > 0.8) & (t < 1.1), np.sin(2 * np.pi * 2200 * t) * 0.12, 0)
     hum = np.sin(2 * np.pi * 60 * t) * 0.05
     dry = np.stack([pluck + burst + hum] * 2, 1).astype(np.float32)
-    wet = apply_audio(dry.copy(), [{"id": item, "amount": 1, **AUDIO_CARDS.get(item, {})}])[: len(dry)]
+    entry = {"id": item, "amount": 1, **AUDIO_CARDS.get(item, {})}
+    if item.startswith("plugin:"):
+        from .plugin_host import find
+
+        found = find(item) or {}
+        entry["plugin"] = {k: found.get(k) for k in ("format", "path", "uid", "name")}
+    wet = apply_audio(dry.copy(), [entry])[: len(dry)]
     card = np.zeros((HEIGHT, WIDTH, 4), np.uint8)
     card[:, :, :3] = 28
     card[:, :, 3] = 255
@@ -126,6 +132,12 @@ def known(kind: str, item: str) -> bool:
         from .plugin_host import find
 
         return find(item) is not None
+    if kind == "audio" and item.startswith("plugin:"):
+        # 2.36.0: an audio plugin's card in the Effects panel, drawn by the plugin through the render host
+        from .plugin_host import find
+
+        found = find(item)
+        return bool(found and found["kind"] == "audio")
     return (
         (kind == "effect" and (item in GRADES or item in VIDEO_EFFECTS or _is_stack(item)))
         or (kind == "audio" and (item in AUDIO_CHAINS or _is_audio_package(item)))

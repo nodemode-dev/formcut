@@ -28,6 +28,8 @@ CATEGORY_ICONS["Burn-in"] = { body: `<g fill="none" stroke-linecap="round" strok
 CATEGORY_ICONS.Mix = { body: `<g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M6 3v18M12 3v18M18 3v18"/><path d="M4 14h4M10 8h4M16 16h4"/></g>`, stroked: true };
 // 2.32.0: a plug, for the OFX effects installed on the computer.
 CATEGORY_ICONS.Plugins = { body: `<g fill="none" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M9 2v5M15 2v5"/><path d="M6 7h12v4a6 6 0 0 1-12 0z"/><path d="M12 17v5"/></g>`, stroked: true };
+// 2.36.0: the same plug for the CLAP, VST3, LV2 and AudioUnit effects, under Audio effects.
+CATEGORY_ICONS["Audio plugins"] = CATEGORY_ICONS.Plugins;
 // The owner's icons for the library of looks and for a person's own packages.
 CATEGORY_ICONS.Looks = { body: `<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M21 17v2a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2M21 7V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v2"/><circle cx="12" cy="12" r="1"/><path d="M18.944 12.33a1 1 0 0 0 0-.66a7.5 7.5 0 0 0-13.888 0a1 1 0 0 0 0 .66a7.5 7.5 0 0 0 13.888 0"/></g>`, stroked: true };
 CATEGORY_ICONS.Packages = { body: `<g fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"><path d="M12 22v-9m3.17-10.79a1.67 1.67 0 0 1 1.63 0L21 4.57a1.93 1.93 0 0 1 0 3.36L8.82 14.79a1.66 1.66 0 0 1-1.64 0L3 12.43a1.93 1.93 0 0 1 0-3.36z"/><path d="M20 13v3.87a2.06 2.06 0 0 1-1.11 1.83l-6 3.08a1.93 1.93 0 0 1-1.78 0l-6-3.08A2.06 2.06 0 0 1 4 16.87V13"/><path d="M21 12.43a1.93 1.93 0 0 0 0-3.36L8.83 2.2a1.64 1.64 0 0 0-1.63 0L3 4.57a1.93 1.93 0 0 0 0 3.36l12.18 6.86a1.64 1.64 0 0 0 1.63 0z"/></g>`, stroked: true };

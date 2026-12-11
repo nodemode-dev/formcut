@@ -16,6 +16,7 @@ import { icon } from "./icons";
 import { reconcile as orderNodes } from "./keyed-list";
 import { categoryIcon } from "./category-icons";
 import { api } from "../engine/api";
+import { PLUGINS_EVENT, listPlugins, type PluginListing } from "../engine/plugins";
 import { buildLibraryView } from "./library-view";
 import { openUpscale } from "./upscale-dialog";
 import { openTikTok } from "./tiktok-dialog";
@@ -45,7 +46,7 @@ const TABS: Array<[string, string]> = [
 ];
 const EFFECT_GROUPS: Array<[string, string[]]> = [
   ["Video effects", ["Blur", "Stylize", "Distort", "Texture", "Layer", "Burn-in", "Looks", "Packages", "Plugins", "Mask", "Cutout"]],
-  ["Audio effects", ["Mix", "Voice", "Tone", "Space", "Clean"]],
+  ["Audio effects", ["Mix", "Voice", "Tone", "Space", "Clean", "Audio plugins"]],
 ];
 const FILTER_GROUPS = ["Adjust", "Film", "Warm", "Cool", "Split"];
 // Every mask shape the renderer draws, except the pen path, which is drawn by hand.
@@ -372,7 +373,9 @@ export function buildMediaPane(bin: MediaBin, engine: ProjectEngine): HTMLElemen
     const packagesOpen = fxMode === "effect" && !query && activeCats[fxMode] === "Packages";
     if (fxPackageBar.hidden === packagesOpen) fxPackageBar.hidden = !packagesOpen;
     // Say why a category is empty rather than show nothing at all.
-    const message = !fxLoaded || any ? "" : query ? t("fx.noMatch") : activeCats[fxMode] === "Packages" ? t("fx.packagesEmpty") : t("fx.categoryEmpty");
+    const pluginKind = activeCats[fxMode] === "Plugins" ? "video" : activeCats[fxMode] === "Audio plugins" ? "audio" : "";
+    const message = !fxLoaded || any ? "" : query ? t("fx.noMatch") : activeCats[fxMode] === "Packages" ? t("fx.packagesEmpty")
+      : pluginKind ? pluginTrouble[pluginKind] || t("fx.plugins.empty") : t("fx.categoryEmpty");
     if (fxEmpty.textContent !== message) fxEmpty.textContent = message;
     const hide = !message;
     if (fxEmpty.hidden !== hide) fxEmpty.hidden = hide;
@@ -430,6 +433,35 @@ export function buildMediaPane(bin: MediaBin, engine: ProjectEngine): HTMLElemen
   };
   document.addEventListener("formcut:locale", relabelEffects);
   document.addEventListener("formcut:locales", relabelEffects);
+  // 2.36.0: every installed plugin as a card of its own, from the plugin list rather than the catalogue, so they are
+  // there on the first run (the catalogue reads only a scan that has already happened) and after a scan in Settings.
+  // OFX effects go under Video effects, Plugins; CLAP, VST3, LV2 and AudioUnit effects under Audio effects, Audio
+  // plugins. Cards are only added, at the end of the grid, hidden until their category or a search shows them.
+  const PLUGIN_CATS: Record<string, string> = { video: "Plugins", audio: "Audio plugins" };
+  const pluginTrouble: Record<string, string> = { video: "", audio: "" };
+  const addPluginCards = (listing: PluginListing) => {
+    const have = new Set([...fxGrid.querySelectorAll<HTMLElement>(".fx-card")].map((card) => `${card.dataset.kind}:${card.dataset.id}`));
+    const cards: string[] = [];
+    for (const plugin of listing.plugins) {
+      if (!plugin.effect) continue;
+      const ref = { format: plugin.format, path: plugin.path, uid: plugin.uid, name: plugin.name };
+      const label = plugin.kind === "video" ? plugin.name : `${plugin.name} (${plugin.format.toUpperCase()})`;
+      catalogueNames.set(`${plugin.kind}:${plugin.id}`, { id: plugin.id, name: label, group: PLUGIN_CATS[plugin.kind], plugin: ref });
+      if (have.has(`${plugin.kind}:${plugin.id}`)) continue;
+      cards.push(fxCard("effect", plugin.kind, PLUGIN_CATS[plugin.kind], plugin.id, label, thumb(plugin.kind === "video" ? "effect" : "audio", plugin.id)));
+    }
+    if (cards.length) fxGrid.insertAdjacentHTML("beforeend", cards.join(""));
+    for (const kind of ["video", "audio"]) {
+      const unusable = listing.plugins.filter((p) => p.kind === kind && !p.effect && p.reason).map((p) => [p.name, p.reason!] as const);
+      const files = (listing.skipped ?? []).filter((s) => (kind === "video") === /\.ofx\.bundle$/i.test(s.path));
+      const reasons = [...unusable, ...files.map((s) => [s.path.split(/[\\/]/).pop() ?? s.path, s.reason] as const)];
+      pluginTrouble[kind] = reasons.length
+        ? t("fx.plugins.unusable").replace("{n}", String(reasons.length)).replace("{name}", reasons[0][0]).replace("{reason}", reasons[0][1])
+        : "";
+    }
+    if (fxLoaded) { applyFxFilter(); syncFxActive(); }
+  };
+  document.addEventListener(PLUGINS_EVENT, (event) => addPluginCards((event as CustomEvent<PluginListing>).detail));
   void fetch("/api/catalogue")
     .then((res) => (res.ok ? res.json() : Promise.reject(new Error(String(res.status)))))
     .then((data: { video: CatalogueEntry[]; audio: CatalogueEntry[]; transitions: string[]; cutouts?: CutoutPreset[]; previewVersion?: string }) => {
@@ -455,6 +487,7 @@ export function buildMediaPane(bin: MediaBin, engine: ProjectEngine): HTMLElemen
       markPackages();
       applyFxFilter();
       syncFxActive();
+      void listPlugins().then(addPluginCards);
     })
     .catch(() => say(t("fx.offline")));
   cats.addEventListener("click", (ev) => {
@@ -668,7 +701,9 @@ export function buildMediaPane(bin: MediaBin, engine: ProjectEngine): HTMLElemen
           return;
         }
         const on = (clip.audioEffects ?? []).some((e) => e.id === value);
-        engine.dispatch("clip.creator", { clipId: clip.id, patch: { audioEffects: toggle(clip.audioEffects, { id: value, amount: 1 }) } });
+        // 2.36.0: an audio plugin's entry carries its plugin, as an OFX effect's does
+        const plugin = catalogueNames.get(`audio:${value}`)?.plugin;
+        engine.dispatch("clip.creator", { clipId: clip.id, patch: { audioEffects: toggle(clip.audioEffects, plugin ? { id: value, amount: 1, plugin } : { id: value, amount: 1 }) } });
         say(`${on ? t("fx.removed") : t("fx.added")}: ${label}`);
       } else if (card.dataset.kind === "mask") {
         const on = clip.mask?.shape === value;
