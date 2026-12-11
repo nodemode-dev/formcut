@@ -49,6 +49,20 @@ fn binary(path: &Path) -> PathBuf {
         if let Some(entry) = std::fs::read_dir(&macos).ok().and_then(|mut dir| dir.find_map(|e| e.ok())) {
             return entry.path();
         }
+        // 2.36.0: elsewhere a folder named like a plugin holds the plugin's file (DPF installs ProM.clap/ProM.clap)
+        if let Some(name) = path.file_name() {
+            if path.join(name).is_file() {
+                return path.join(name);
+            }
+        }
+        let inner = std::fs::read_dir(path).ok().and_then(|dir| {
+            dir.filter_map(|e| e.ok().map(|e| e.path())).find(|p| {
+                p.is_file() && p.extension().and_then(|e| e.to_str()).is_some_and(|e| e.eq_ignore_ascii_case("clap") || e == "so")
+            })
+        });
+        if let Some(found) = inner {
+            return found;
+        }
     }
     path.to_path_buf()
 }
@@ -58,7 +72,7 @@ fn module(path: &Path) -> Result<Rc<Module>, String> {
         return Ok(found);
     }
     // SAFETY: loading a plugin runs its code; that is the point of this process, and why it is a process of its own.
-    let library = unsafe { Library::new(binary(path)) }.map_err(|e| format!("cannot load {}: {e}", path.display()))?;
+    let library = unsafe { Library::new(binary(path)) }.map_err(|e| crate::plugin::load_error(path, &e))?;
     let entry = unsafe { library.get::<*const clap_plugin_entry>(b"clap_entry\0") }.map_err(|_| "no clap_entry".to_string())?;
     let entry = *entry;
     if entry.is_null() || !clap_version_is_compatible(unsafe { (*entry).clap_version }) {

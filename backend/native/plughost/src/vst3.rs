@@ -111,7 +111,7 @@ fn module(path: &Path) -> Result<Rc<Module>, String> {
     }
     let file = binary(path);
     // SAFETY: loading a plugin runs its code; that is the point of this process, and why it is a process of its own.
-    let library = unsafe { Library::new(&file) }.map_err(|e| format!("cannot load {}: {e}", file.display()))?;
+    let library = unsafe { Library::new(&file) }.map_err(|e| crate::plugin::load_error(&file, &e))?;
     unsafe { enter(&library, &file)? };
     let get = unsafe { library.get::<unsafe extern "system" fn() -> *mut IPluginFactory>(b"GetPluginFactory\0") }
         .map_err(|_| "no GetPluginFactory".to_string())?;
@@ -202,9 +202,164 @@ impl IHostApplicationTrait for HostApp {
         kResultOk
     }
 
-    unsafe fn createInstance(&self, _cid: *mut TUID, _iid: *mut TUID, obj: *mut *mut c_void) -> tresult {
+    /// 2.36.0: a plugin whose editor and processor talk through messages (DPF's, and others with a separate
+    /// controller) asks the host for each message; without one its editor could not tell the processor anything.
+    unsafe fn createInstance(&self, cid: *mut TUID, iid: *mut TUID, obj: *mut *mut c_void) -> tresult {
+        if obj.is_null() {
+            return kInvalidArgument;
+        }
         *obj = ptr::null_mut();
-        kNotImplemented
+        let is = |id: *mut TUID, wanted: &[u8; 16]| !id.is_null() && std::slice::from_raw_parts(id as *const u8, 16) == wanted;
+        if is(cid, &IMessage::IID) && (iid.is_null() || is(iid, &IMessage::IID)) {
+            if let Some(message) = ComWrapper::new(Message::default()).to_com_ptr::<IMessage>() {
+                *obj = message.into_raw() as *mut c_void;
+                return kResultOk;
+            }
+        } else if is(cid, &IAttributeList::IID) && (iid.is_null() || is(iid, &IAttributeList::IID)) {
+            if let Some(list) = ComWrapper::new(Attributes::default()).to_com_ptr::<IAttributeList>() {
+                *obj = list.into_raw() as *mut c_void;
+                return kResultOk;
+            }
+        }
+        kNoInterface
+    }
+}
+
+use vst3::Steinberg::Vst::IAttributeList_::AttrID;
+
+/// A value in a message's attribute list.
+#[derive(Clone)]
+enum Attribute {
+    Int(i64),
+    Float(f64),
+    Text(Vec<TChar>),
+    Bytes(Vec<u8>),
+}
+
+#[derive(Default)]
+struct Attributes {
+    values: RefCell<HashMap<Vec<u8>, Attribute>>,
+}
+
+impl Class for Attributes {
+    type Interfaces = (IAttributeList,);
+}
+
+unsafe fn attribute_key(id: AttrID) -> Option<Vec<u8>> {
+    (!id.is_null()).then(|| std::ffi::CStr::from_ptr(id).to_bytes().to_vec())
+}
+
+impl IAttributeListTrait for Attributes {
+    unsafe fn setInt(&self, id: AttrID, value: int64) -> tresult {
+        let Some(key) = attribute_key(id) else { return kInvalidArgument };
+        self.values.borrow_mut().insert(key, Attribute::Int(value));
+        kResultOk
+    }
+
+    unsafe fn getInt(&self, id: AttrID, value: *mut int64) -> tresult {
+        match (attribute_key(id).and_then(|k| self.values.borrow().get(&k).cloned()), value.is_null()) {
+            (Some(Attribute::Int(found)), false) => {
+                *value = found;
+                kResultOk
+            }
+            _ => kResultFalse,
+        }
+    }
+
+    unsafe fn setFloat(&self, id: AttrID, value: f64) -> tresult {
+        let Some(key) = attribute_key(id) else { return kInvalidArgument };
+        self.values.borrow_mut().insert(key, Attribute::Float(value));
+        kResultOk
+    }
+
+    unsafe fn getFloat(&self, id: AttrID, value: *mut f64) -> tresult {
+        match (attribute_key(id).and_then(|k| self.values.borrow().get(&k).cloned()), value.is_null()) {
+            (Some(Attribute::Float(found)), false) => {
+                *value = found;
+                kResultOk
+            }
+            _ => kResultFalse,
+        }
+    }
+
+    unsafe fn setString(&self, id: AttrID, string: *const TChar) -> tresult {
+        let Some(key) = attribute_key(id) else { return kInvalidArgument };
+        let mut text = Vec::new();
+        if !string.is_null() {
+            let mut at = 0;
+            while *string.add(at) != 0 {
+                text.push(*string.add(at));
+                at += 1;
+            }
+        }
+        self.values.borrow_mut().insert(key, Attribute::Text(text));
+        kResultOk
+    }
+
+    unsafe fn getString(&self, id: AttrID, string: *mut TChar, size: uint32) -> tresult {
+        let found = attribute_key(id).and_then(|k| self.values.borrow().get(&k).cloned());
+        let (Some(Attribute::Text(text)), false) = (found, string.is_null()) else { return kResultFalse };
+        // the size is in bytes; the text is cut to fit and always ends with a zero
+        let room = (size as usize / std::mem::size_of::<TChar>()).saturating_sub(1);
+        let count = text.len().min(room);
+        ptr::copy_nonoverlapping(text.as_ptr(), string, count);
+        if size as usize >= std::mem::size_of::<TChar>() {
+            *string.add(count) = 0;
+        }
+        kResultOk
+    }
+
+    unsafe fn setBinary(&self, id: AttrID, data: *const c_void, size: uint32) -> tresult {
+        let Some(key) = attribute_key(id) else { return kInvalidArgument };
+        let bytes = if data.is_null() { Vec::new() } else { std::slice::from_raw_parts(data as *const u8, size as usize).to_vec() };
+        self.values.borrow_mut().insert(key, Attribute::Bytes(bytes));
+        kResultOk
+    }
+
+    unsafe fn getBinary(&self, id: AttrID, data: *mut *const c_void, size: *mut uint32) -> tresult {
+        if data.is_null() || size.is_null() {
+            return kInvalidArgument;
+        }
+        let Some(key) = attribute_key(id) else { return kInvalidArgument };
+        // the bytes stay where they are while the list lives, as the interface promises the caller
+        match self.values.borrow().get(&key) {
+            Some(Attribute::Bytes(bytes)) => {
+                *data = bytes.as_ptr() as *const c_void;
+                *size = bytes.len() as uint32;
+                kResultOk
+            }
+            _ => kResultFalse,
+        }
+    }
+}
+
+struct Message {
+    id: RefCell<std::ffi::CString>,
+    attributes: ComWrapper<Attributes>,
+}
+
+impl Default for Message {
+    fn default() -> Self {
+        Message { id: RefCell::new(std::ffi::CString::default()), attributes: ComWrapper::new(Attributes::default()) }
+    }
+}
+
+impl Class for Message {
+    type Interfaces = (IMessage,);
+}
+
+impl IMessageTrait for Message {
+    unsafe fn getMessageID(&self) -> FIDString {
+        self.id.borrow().as_ptr()
+    }
+
+    unsafe fn setMessageID(&self, id: FIDString) {
+        let text = if id.is_null() { std::ffi::CString::default() } else { std::ffi::CStr::from_ptr(id).to_owned() };
+        *self.id.borrow_mut() = text;
+    }
+
+    unsafe fn getAttributes(&self) -> *mut IAttributeList {
+        self.attributes.as_com_ref::<IAttributeList>().map(|list| list.as_ptr()).unwrap_or(ptr::null_mut())
     }
 }
 
