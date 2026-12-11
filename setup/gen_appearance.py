@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generate frontend/src/styles/themes.css: the appearance profiles.
 
-One ladder table drives every profile but the fixed Studio and AMOLED Black ones, so all 30 palettes keep the same
+One ladder table drives every profile but the fixed Studio, FORM-DARK and AMOLED Black ones, so all 31 palettes keep the same
 contrast relationships between page, panel, field and text. Edit the table and
 regenerate; do not hand-tune a single value in the output.
 
@@ -20,6 +20,7 @@ def hexed(h, s, lightness):
 
 
 DARK = [
+    ("form-dark", "FORM-DARK", 0, 0, "form-dark", "#ffae2b"),
     ("studio", "Studio", 0, 0, "studio", "#f97316"),
     ("formcut-dark", "formcut Dark", 188, 12, "dark", "#ffae2b"),
     ("high-contrast", "High Contrast", 0, 0, "hard", "#ffffff"),
@@ -94,27 +95,49 @@ FIXED = {
         scrim="rgb(0 0 0 / 0.6)",
         on_accent="#271407",
     ),
-    "amoled": dict(
+    "form-dark": dict(
         light=False,
         page="#000000",
         well="#000000",
         panel="#000000",
-        raised="#141414",
+        raised="#000000",
         field="#141414",
         hover="#1f1f1f",
         active="#2a2a2a",
         fg="#ededed",
         muted="#a6a6a6",
         dim="#858585",
-        accent_hover="#fb8f4e",
+        accent_hover="#ffc15e",
         line="#262626",
         strong="#3a3a3a",
         lane="#000000",
         lane_alt="#000000",
-        ruler="#141414",
+        ruler="#000000",
         stage="#000000",
         scrim="rgb(0 0 0 / 0.6)",
-        on_accent="#271407",
+        on_accent="#000000",
+    ),
+    "amoled": dict(
+        light=False,
+        page="#000000",
+        well="#000000",
+        panel="#000000",
+        raised="#000000",
+        field="#0d0d0d",
+        hover="#1a1a1a",
+        active="#262626",
+        fg="#f2f2f2",
+        muted="#a6a6a6",
+        dim="#858585",
+        accent_hover="#fb8f4e",
+        line="#1f1f1f",
+        strong="#333333",
+        lane="#000000",
+        lane_alt="#000000",
+        ruler="#000000",
+        stage="#000000",
+        scrim="rgb(0 0 0 / 0.6)",
+        on_accent="#000000",
     ),
 }
 

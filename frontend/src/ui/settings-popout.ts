@@ -9,7 +9,7 @@ import { icon } from "./icons";
 import { escapeHtml } from "./safe-text";
 import type { ProjectEngine } from "../engine/project";
 import type { MediaBin } from "../engine/media";
-import { ACCENTS, PROFILES, apply, read, setAccent, setTheme } from "./appearance";
+import { ACCENTS, DEFAULT_THEME, OFFERED, apply, read, setAccent, setTheme } from "./appearance";
 import { api } from "../engine/api";
 import { reconcile } from "./keyed-list";
 type AccessState = { choice: string; stored: string; seal: string; sealBroken: boolean; notice: string };
@@ -188,7 +188,7 @@ export function installSettingsPopout(engine: ProjectEngine, bin: MediaBin, open
   grid.className = "theme-grid";
   themes.append(grid);
   const cards = new Map<string, HTMLElement>();
-  for (const profile of PROFILES) {
+  for (const profile of OFFERED) {
     const card = document.createElement("button");
     card.className = "theme-card";
     card.dataset.theme = profile.id;
@@ -686,7 +686,7 @@ export function installSettingsPopout(engine: ProjectEngine, bin: MediaBin, open
   clearAppearance.className = "tool-chip";
   clearAppearance.textContent = t("set.reset.appearance");
   clearAppearance.addEventListener("click", () => {
-    setTheme("studio");
+    setTheme(DEFAULT_THEME);
     setAccent(null);
     markTheme();
     markAccent();

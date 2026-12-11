@@ -1,4 +1,4 @@
-// Appearance: 32 profiles and a free accent, applied by writing custom
+// Appearance: 26 profiles offered and a free accent, applied by writing custom
 // properties on the root element. Nothing re-renders, so a theme change cannot
 // flash, rebuild a container or lose focus. The palettes live in themes.css as
 // [data-theme] blocks; this module owns the choice, its persistence and the two
@@ -10,9 +10,11 @@ export interface Profile {
   light?: boolean;
   oled?: boolean;
   behaviour?: "click" | "cycle";
+  kept?: boolean;
 }
 
 export const PROFILES: Profile[] = [
+  { id: "form-dark", label: "FORM-DARK", oled: true },
   { id: "studio", label: "Studio" },
   { id: "formcut-dark", label: "formcut Dark" },
   { id: "high-contrast", label: "High Contrast" },
@@ -24,18 +26,18 @@ export const PROFILES: Profile[] = [
   { id: "slate", label: "Slate" },
   { id: "rose-noir", label: "Rose Noir" },
   { id: "crimson", label: "Crimson" },
-  { id: "ember", label: "Ember" },
+  { id: "ember", label: "Ember", kept: true },
   { id: "copper", label: "Copper" },
   { id: "amber", label: "Amber" },
   { id: "olive", label: "Olive" },
-  { id: "forest", label: "Forest" },
-  { id: "terminal-green", label: "Terminal Green" },
-  { id: "aurora", label: "Aurora" },
-  { id: "deep-ocean", label: "Deep Ocean" },
+  { id: "forest", label: "Forest", kept: true },
+  { id: "terminal-green", label: "Terminal Green", kept: true },
+  { id: "aurora", label: "Aurora", kept: true },
+  { id: "deep-ocean", label: "Deep Ocean", kept: true },
   { id: "arctic", label: "Arctic" },
-  { id: "midnight-blue", label: "Midnight Blue" },
+  { id: "midnight-blue", label: "Midnight Blue", kept: true },
   { id: "indigo", label: "Indigo" },
-  { id: "violet-haze", label: "Violet Haze" },
+  { id: "violet-haze", label: "Violet Haze", kept: true },
   { id: "plum", label: "Plum" },
   { id: "crazy-click-random", label: "Crazy Click Random", behaviour: "click" },
   { id: "crazy-cycle-random", label: "Crazy Cycle Random", behaviour: "cycle" },
@@ -46,6 +48,9 @@ export const PROFILES: Profile[] = [
   { id: "pearl", label: "Pearl", light: true },
   { id: "dove-grey", label: "Dove Grey", light: true },
 ];
+
+export const OFFERED = PROFILES.filter((profile) => !profile.kept);
+export const DEFAULT_THEME = "form-dark";
 
 export const ACCENTS = ["#ffae2b", "#f97316", "#ef4444", "#ec4899", "#a855f7", "#6366f1", "#3b82f6", "#22d3ee", "#14b8a6", "#22c55e", "#eab308", "#f5f5f7"];
 
@@ -79,13 +84,21 @@ export function derive(hex: string): Record<string, string> {
   const [r, g, b] = channels(hex);
   const lift = (value: number) => clamp(value + (255 - value) * 0.22);
   const hover = `#${[lift(r), lift(g), lift(b)].map((value) => value.toString(16).padStart(2, "0")).join("")}`;
-  const luminance = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
   return {
     "--cue": hex,
     "--cue-hover": hover,
     "--cue-wash": `rgb(${r} ${g} ${b} / 0.22)`,
-    "--on-cue": luminance > 0.55 ? "#101014" : "#ffffff",
+    "--on-cue": accentInk(hex),
   };
+}
+
+/** Black or white, whichever reads better on the accent, by WCAG contrast. */
+export function accentInk(hex: string): "#000000" | "#ffffff" {
+  const [r, g, b] = channels(hex);
+  if ([r, g, b].some(Number.isNaN)) return "#ffffff";
+  const lin = (c: number): number => { const s = c / 255; return s <= 0.03928 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4; };
+  const lum = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+  return (lum + 0.05) / 0.05 >= 1.05 / (lum + 0.05) ? "#000000" : "#ffffff";
 }
 
 /** P5: Automatic follows the OS setting, using the two chosen profiles. */
@@ -101,7 +114,7 @@ export function osPrefersDark(): boolean {
 
 export function resolveTheme(state: Appearance): string {
   if (state.theme !== AUTOMATIC) return state.theme;
-  return osPrefersDark() ? (state.dark ?? "studio") : (state.light ?? "light");
+  return osPrefersDark() ? (state.dark ?? DEFAULT_THEME) : (state.light ?? "light");
 }
 
 export function read(): Appearance {
@@ -114,7 +127,7 @@ export function read(): Appearance {
       const dark = moved(parsed.dark);
       const state: Appearance = {
         theme: typeof theme === "string" ? theme : "studio",
-        dark: typeof dark === "string" ? dark : "studio",
+        dark: typeof dark === "string" ? dark : DEFAULT_THEME,
         light: typeof parsed.light === "string" ? parsed.light : "light",
         accent: typeof parsed.accent === "string" ? parsed.accent : null,
         derived: parsed.derived && typeof parsed.derived === "object" ? parsed.derived as Record<string, string> : null,
@@ -126,7 +139,7 @@ export function read(): Appearance {
   } catch {
     // A blocked or corrupt store must not stop the editor from opening.
   }
-  return { theme: "studio", dark: "studio", light: "light", accent: null, derived: null, family: FAMILY };
+  return { theme: DEFAULT_THEME, dark: DEFAULT_THEME, light: "light", accent: null, derived: null, family: FAMILY };
 }
 
 function write(state: Appearance): void {
@@ -195,7 +208,7 @@ export function apply(state: Appearance, persist = true): void {
   } else if (profile?.behaviour === "click") {
     paint(randomPalette());
   } else {
-    paint(profile ? profile.id : "studio");
+    paint(profile ? profile.id : DEFAULT_THEME);
   }
   paintAccent(state.accent, state.derived);
   if (persist) write(state);
