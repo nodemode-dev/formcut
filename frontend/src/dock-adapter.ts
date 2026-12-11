@@ -156,6 +156,7 @@ const adapter: DockAdapter<Extra> = {
     close: async (id) => { await call(`/api/terminal/tabs/${encodeURIComponent(id)}`, "DELETE"); },
     channel,
   },
+  install: async (kind, options) => terminal(await call<Row>("/api/terminal/install", "POST", { kind, ...options })),
   agentStatus: async (): Promise<DockAgentStatus<Extra> | null> => {
     try {
       const told = await call<Partial<Record<"claude" | "codex" | "cursor" | Extra, Told>>>("/api/terminal/agents");

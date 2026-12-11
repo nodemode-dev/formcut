@@ -2,6 +2,11 @@
 
 Reasoning behind engine changes, newest first.
 
+## 2.35.0 · Install buttons: the maker's installer in a terminal tab (`app/dock_tabs.py` `POST /api/terminal/install`, `InstallProgram`, `Tab.install`)
+
+- **The route.** `POST /api/terminal/install {kind, cols, rows}`, the window's only (under `/api/terminal/`, so `security.WINDOW_ONLY` and the window key cover it), opens a shell tab titled "Install <Program>" that runs `agent_lookup.install_argv(kind)`: PowerShell with the maker's line on Windows, the login shell with it elsewhere. The line is the first thing in the tab's scrollback, so the person sees what runs. A kind that is not one of the five programs is refused (422), and so is one with no line for this system (409, `noInstaller`). A second press while the install still runs answers the same tab.
+- **The tab.** It is a plain shell tab: no tab token, no MCP entry, the same limit of twelve tabs. When it ends, the dock asks `/api/terminal/agents` again and opens the program when it is now found.
+
 ## 2.35.0 · the Terminal tab on Windows starts the person's shell when COMSPEC is quoted or gone (`app/terminal.py` `_shell`)
 
 - **What was checked.** The shell tab starts the shell with no words of formcut's, and its folder (the home folder, which may have a space) is the process's working folder, never a word on a command line, so cmd.exe parses nothing formcut made. That part needed no change.

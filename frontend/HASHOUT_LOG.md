@@ -2,6 +2,10 @@
 
 Reasoning behind interface changes, newest first.
 
+## 2.35.0 · Install buttons in the dock (`dock-adapter.ts` `install`)
+
+- The adapter gives the dock's optional `install(kind, {cols, rows})`: it posts to `/api/terminal/install` and returns the tab's record, so a missing program gets an Install button in More agents and Claude Code's not-installed note gets one too. formcut has no command palette and its window menus hold editing commands only, so there are no separate Install menu items; the dock's rows are the one place, as in the family's module.
+
 ## 2.35.0 · Grok is the fifth agent tab (`dock-adapter.ts` `Extra`, `KINDS`, `tabs`, `agentStatus`)
 
 - The adapter's further kinds are `antigravity` and `grok` (one `Extra` type for the dock's type argument), `tabs().builtin` lists `grok` last, and `agentStatus()` reports it from `GET /api/terminal/agents`. The dock then gives Grok its button, its More agents row and its tab like the others. `agents/manifest.json` lists the tab, and `tests/test_dock_module.py` checks that the manifest and the adapter agree.

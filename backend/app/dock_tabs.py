@@ -291,10 +291,11 @@ class Attachment:
 class Tab:
     """One program on one pseudo-terminal, shown by any number of sockets."""
 
-    def __init__(self, kind: str, cols: int, rows: int, prompt: str = "", resume: str = ""):
+    def __init__(self, kind: str, cols: int, rows: int, prompt: str = "", resume: str = "", install: str = ""):
         self.id = secrets.token_urlsafe(9)
         self.kind = kind
-        self.title = PROGRAMS[kind]["title"] if kind in PROGRAMS else "Terminal"
+        self.install = install
+        self.title = PROGRAMS[kind]["title"] if kind in PROGRAMS else f"Install {PROGRAMS[install]['title']}" if install else "Terminal"
         self.cols, self.rows = cols, rows
         self.lock = threading.Lock()
         self.listeners: list[Attachment] = []
@@ -390,6 +391,10 @@ class Tab:
             token = agent_access.open_tab()
             own = TAB_FOLDERS.get(self.kind)
         env = agent_env(path, token) if path else _child_env(token)
+        first = ""
+        if self.install:
+            argv = agent_lookup.install_argv(self.install, env)
+            first = agent_lookup.install(self.install) + "\r\n"
         try:
             if self.kind in PROGRAMS:
                 env[CONFIG_ENV] = self._config()
@@ -404,7 +409,7 @@ class Tab:
             self.generation += 1
             generation = self.generation
             self.session, self.token = session, token
-            self.alive, self.code, self.scroll = True, None, ""
+            self.alive, self.code, self.scroll = True, None, first
             self.cols, self.rows = session.cols, session.rows
         threading.Thread(target=self._pump, args=(session, generation, token), daemon=True).start()
         if later:
@@ -524,6 +529,12 @@ class OpenTab(BaseModel):
     resume: str = ""
 
 
+class InstallProgram(BaseModel):
+    kind: str
+    cols: int = 100
+    rows: int = 30
+
+
 def _clear_stale() -> None:
     if not FOLDER.is_dir():
         return
@@ -572,6 +583,34 @@ def open_tab(body: OpenTab, request: Request) -> dict:
     with _lock:
         _tabs[tab.id] = tab
     return tab.describe()
+
+
+@router.post("/install")
+def install_program(body: InstallProgram, request: Request) -> dict:
+    """A shell tab, "Install <Program>", running the maker's install line for this system (PowerShell on Windows, the
+    login shell elsewhere), the line shown at its top. A second press while it runs answers the same tab."""
+    _desktop_only(request.scope)
+    window_key.require(request)
+    if body.kind not in PROGRAMS:
+        raise _fail(422, "unknownKind", f"kind must be one of {', '.join(PROGRAMS)}")
+    line = agent_lookup.install(body.kind)
+    if not line or not agent_lookup.install_argv(body.kind):
+        raise _fail(409, "noInstaller", f"there is no install command for {PROGRAMS[body.kind]['title']} on this system")
+    with _lock:
+        running = next((tab for tab in _tabs.values() if tab.install == body.kind and tab.alive), None)
+        count = len(_tabs)
+    if running is not None:
+        return running.describe() | {"install": line}
+    if count >= MOST_TABS:
+        raise _fail(409, "busy", f"formcut keeps at most {MOST_TABS} terminal tabs open; close one first")
+    _clear_stale()
+    try:
+        tab = Tab("shell", body.cols, body.rows, install=body.kind)
+    except OSError as exc:
+        raise _fail(500, "unreachable", f"the program could not be started: {exc.__class__.__name__}") from exc
+    with _lock:
+        _tabs[tab.id] = tab
+    return tab.describe() | {"install": line}
 
 
 @router.post("/tabs/{tab_id}/restart")
