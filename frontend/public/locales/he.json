@@ -2197,5 +2197,15 @@
   "queue.rendering": "ברינדור",
   "queue.done": "הסתיים",
   "queue.failed": "נכשל",
-  "queue.finished": "תור הרינדור הסתיים"
+  "queue.finished": "תור הרינדור הסתיים",
+  "desk.added": "FormCut נוסף לתפריט היישומים. אפשר להסיר אותו עכשיו או לכבות זאת בכל עת בהגדרות.",
+  "desk.remove": "הסרה",
+  "desk.group": "תפריט היישומים",
+  "desk.menu": "הוספה לתפריט היישומים (AppImage)",
+  "scale.title": "גודל הממשק",
+  "scale.hint": "מגדיל או מקטין את כל החלון: טקסט, חלוניות ופקדים.",
+  "scale.custom": "גודל מותאם (%)",
+  "scale.in": "הגדלה",
+  "scale.out": "הקטנה",
+  "scale.reset": "גודל אמיתי"
 }

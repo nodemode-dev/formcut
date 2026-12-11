@@ -2197,5 +2197,15 @@
   "queue.rendering": "Renderira se",
   "queue.done": "Gotovo",
   "queue.failed": "Neuspjelo",
-  "queue.finished": "Red za renderiranje je završen"
+  "queue.finished": "Red za renderiranje je završen",
+  "desk.added": "FormCut je dodan u izbornik aplikacija. Možete ga sada ukloniti ili to isključiti bilo kada u Postavkama.",
+  "desk.remove": "Ukloni",
+  "desk.group": "Izbornik aplikacija",
+  "desk.menu": "Dodaj u izbornik aplikacija (AppImage)",
+  "scale.title": "Veličina sučelja",
+  "scale.hint": "Povećava ili smanjuje cijeli prozor: tekst, ploče i kontrole.",
+  "scale.custom": "Prilagođena veličina (%)",
+  "scale.in": "Uvećaj",
+  "scale.out": "Umanji",
+  "scale.reset": "Stvarna veličina"
 }
