@@ -2,6 +2,12 @@
 
 Reasoning behind the shell's startup, newest first.
 
+## 2.35.0 · the AppImage starts on Wayland desktops (`src/system_wayland.rs` new; `src/main.rs` `main`)
+
+- **Why it applies here.** formcut's Linux release is a zip holding the AppImage (`setup/package_release.py`), with the deb beside it. The AppImage carries libwayland-client, -cursor, -egl and -server from the Ubuntu 22.04 builder, and on a newer system Mesa's EGL driver needs the newer libwayland-client: with the bundled one found first, WebKitGTK stops with `EGL_BAD_PARAMETER`, on X11 too.
+- **The fix.** The family's `system_wayland.rs` (FormVis's, with `FORMCUT_BUNDLED_WAYLAND` and `formcut:` in its message), formatted by rustfmt for this crate's `cargo fmt --check`. It runs first in `main()` on Linux, before `reveal::mark_launch`, so the start time is taken in the process that stays: when `APPDIR` is set and the AppImage carries a Wayland library the system also has for this processor, it starts itself again with the system's copies in `LD_PRELOAD`. `FORMCUT_BUNDLED_WAYLAND=1` keeps the bundled copies. Outside an AppImage (the deb, the Flatpak, a development run) `APPDIR` is unset and nothing happens.
+- Checked: `cargo check`, `cargo clippy --all-targets` and `cargo fmt --check`. Not checked: a real Wayland desktop.
+
 ## 2.35.0 · the Windows installer ends a running engine first (`windows/hooks.nsh` new; `tauri.conf.json` `bundle.windows.nsis.installerHooks`)
 
 - **Why.** An update installed while formcut runs, or a leftover engine from a run that did not close cleanly, kept `formcut-engine.exe` open, and the installer stopped on a file it could not replace. The NSIS hooks run before files are written and before they are removed: `taskkill /F /T /IM formcut-engine.exe` from the system folder (so no other `taskkill` on the path is run), `Pop $0` so a "not running" answer is not an error, then 800 ms for Windows to let go of the files. `/T` also ends the engine's children, the plugin host and ffmpeg, which live in the engine's folder.
