@@ -148,6 +148,30 @@ def said(kind: str, found: agent_lookup.Found) -> str:
     return agent_lookup.sentence(found, PROGRAMS[kind]["install"], OTHERWISE)
 
 
+PASTE = ("\x1b[200~", "\x1b[201~")
+
+
+def toml_value(value) -> str:
+    """A TOML value in single-quoted literal strings, which hold no character cmd.exe reads; JSON when one cannot."""
+    if isinstance(value, list):
+        return "[" + ", ".join(toml_value(item) for item in value) + "]"
+    text = str(value)
+    return json.dumps(text) if "'" in text or any(ord(c) < 32 for c in text) else f"'{text}'"
+
+
+def near(path: str, folder: str) -> str:
+    """The path as the program sees it from its folder, when that is shorter and has no space: the short name, or the
+    path relative to the folder. Otherwise the path itself."""
+    short = agent_lookup.short_name(path)
+    if " " not in short:
+        return short
+    with contextlib.suppress(ValueError):
+        relative = os.path.relpath(path, folder)
+        if " " not in relative and not relative.startswith(".."):
+            return relative
+    return path
+
+
 def _mcp_file(folder: Path, kind: str = "antigravity") -> Path:
     return folder.joinpath(*TAB_FILES[kind])
 
@@ -309,7 +333,7 @@ class Tab:
             json.dump(body, file, indent=2)
         return str(path)
 
-    def _argv(self, path: str, config: str, prompt: str, resume: str) -> list[str]:
+    def _argv(self, path: str, config: str, prompt: str, resume: str, literal: bool = False) -> list[str]:
         argv = [path]
         if self.kind == "claude":
             argv += ["--mcp-config", config]
@@ -320,12 +344,44 @@ class Tab:
         elif self.kind == "codex":
             command, args = server_command()
             forwarded = [agent_access.TAB_ENV, "FORMCUT_ENGINE"]
+            if literal:
+                command = agent_lookup.short_name(command)
             for key, value in (("command", command), ("args", args), ("env_vars", forwarded)):
-                argv += ["-c", f"mcp_servers.{MCP_NAME}.{key}={json.dumps(value)}"]
+                argv += ["-c", f"mcp_servers.{MCP_NAME}.{key}={toml_value(value) if literal else json.dumps(value)}"]
         return agent_lookup.start_argv(argv)
 
+    def _launch(self, path: str, config: str, prompt: str, resume: str) -> tuple[list[str], str]:
+        """The words that start the program, and a first message to type once it is ready when cmd.exe would refuse it."""
+        try:
+            return self._argv(path, config, prompt, resume), ""
+        except agent_lookup.CommandLineRefused:
+            if not agent_lookup.windows():
+                raise
+        config = near(config, os.path.expanduser("~"))
+        try:
+            return self._argv(path, config, prompt, resume, True), ""
+        except agent_lookup.CommandLineRefused:
+            if not prompt:
+                raise
+        return self._argv(path, config, "", resume, True), prompt
+
+    def _type_when_ready(self, generation: int, text: str, limit: float = 45.0) -> None:
+        def wait() -> None:
+            started, seen, still = time.monotonic(), "", 0.0
+            while generation == self.generation and self.alive and time.monotonic() - started < limit:
+                time.sleep(0.3)
+                now = self.scroll[-2000:]
+                still = still + 0.3 if now and now == seen else 0.0
+                seen = now
+                if still >= 1.5:
+                    if generation == self.generation:
+                        self.write(PASTE[0] + text + PASTE[1] + "\r")
+                    return
+
+        threading.Thread(target=wait, name=f"first-message-{self.id}", daemon=True).start()
+
     def start(self, prompt: str = "", resume: str = "") -> None:
-        argv, token, path, own = None, "", None, None
+        argv, token, path, own, later = None, "", None, None, ""
         if self.kind in PROGRAMS:
             found = usable(self.kind)
             if found.state != "runs":
@@ -337,7 +393,7 @@ class Tab:
         try:
             if self.kind in PROGRAMS:
                 env[CONFIG_ENV] = self._config()
-                argv = self._argv(path, env[CONFIG_ENV], prompt, resume)
+                argv, later = self._launch(path, env[CONFIG_ENV], prompt, resume)
             if own:
                 write_tab_entry(own, token, self.kind)
             session = terminal.Session(self.cols, self.rows, argv=argv, env=env, cwd=str(own) if own else None)
@@ -351,6 +407,8 @@ class Tab:
             self.alive, self.code, self.scroll = True, None, ""
             self.cols, self.rows = session.cols, session.rows
         threading.Thread(target=self._pump, args=(session, generation, token), daemon=True).start()
+        if later:
+            self._type_when_ready(generation, later)
 
     def _emit(self, message: dict, generation: int, text: str = "") -> None:
         with self.lock:

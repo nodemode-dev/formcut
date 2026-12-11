@@ -2,6 +2,12 @@
 
 Reasoning behind engine changes, newest first.
 
+## 2.35.0 · agent tabs start on Windows when cmd.exe would refuse a word (`app/dock_tabs.py` `Tab._launch`, `Tab._argv`, `Tab._type_when_ready`, `toml_value`, `near`)
+
+- **The problem.** On Windows a .cmd or .bat program goes through cmd.exe, and finder 1.2.0 refuses any word cmd.exe would read as more than text (`CommandLineRefused`). Three words formcut makes could be refused: Claude Code's first prompt (the person's own words, quotes and `&` included), the `--mcp-config` path when the data folder has a space and the volume keeps no short names, and Codex's `-c mcp_servers.formcut_tab...` values, written as JSON with double quotes. A refusal ended the tab with "could not be started".
+- **The route.** `_launch` tries the words as before; elsewhere than Windows nothing changes. On Windows, after a refusal, the config path is given by its short name or relative to the tab's folder (the home folder) when either has no space, Codex's values are TOML literal strings in single quotes (the same values to Codex, no character cmd.exe reads) with the engine's path by its short name, and Claude Code's first prompt, when it is the word still refused, is left off the command line and typed into the tab as a bracketed paste once its output has been still for 1.5 s (45 s at most). Cursor, Antigravity and Grok start with no words of formcut's. The tab's MCP connection settings were already a 0600 file passed by path, and no system note is passed.
+- **Checked.** On Linux with `start_argv` given `win32`: a plain prompt stays an argument; a prompt with `"` and `&` is typed later and the config path stays; Codex gets single-quoted values. Not run on Windows.
+
 ## 2.35.0 · Grok is the fifth agent tab (`app/dock_tabs.py` `PROGRAMS`, `OVERRIDES`, `TAB_FOLDERS`, `TAB_FILES`, `write_tab_entry`, `remove_tab_entry`)
 
 - **The program.** `grok` (Grok Build, xAI's CLI) is found by finder 1.2.0 like the other four, with `FORMCUT_GROK_BIN` as its override, reported by `GET /api/terminal/agents` and opened as kind `grok`. It starts with no words of formcut's, as Cursor and Antigravity do. Its sign-in cannot be seen without running it, so `signedIn` stays unknown.
