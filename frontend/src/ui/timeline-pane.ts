@@ -14,6 +14,7 @@ import { activeProfile, onInterfaceMode } from "./interface-mode";
 import { openUnder } from "./menu-fit";
 import { AudioPlayback } from "../engine/audio-playback";
 import { chord } from "./editor-actions";
+import { transitionName } from "./transition-name";
 
 let PX_PER_SEC = 90;
 const HEAD_W = 248;
@@ -28,10 +29,37 @@ function clipHtml(c: Clip, selectedId: string | null): string {
     : `<div class="bar">${label}</div><div class="body"></div>`;
   const sel = c.id === selectedId ? " is-selected" : "";
   const badges =
-    (c.transitionIn ? `<span class="clip-badge badge-trans" title="${c.transitionIn.type}">${icon("diamond")}</span>` : "") +
     (c.keyframes && c.keyframes.length ? `<span class="clip-badge badge-kf">${icon("diamond")}</span>` : "") +
     (c.muted ? `<span class="clip-badge badge-mute">M</span>` : "");
-  return `<div class="clip k-${escapeHtml(c.kind)}${sel}" data-clip="${escapeHtml(c.id)}" role="button" tabindex="0" aria-label="${label}" style="left:${left}px;width:${width}px">${inner}${badges}<span class="trim trim-l"></span><span class="trim trim-r"></span></div>`;
+  const band = c.transitionIn
+    ? `<span class="trans-band" style="width:${c.transitionIn.duration * PX_PER_SEC}px" title="${escapeHtml(transitionName(c.transitionIn.type))}"><span class="trans-band-name">${escapeHtml(transitionName(c.transitionIn.type))}</span></span>`
+    : "";
+  return `<div class="clip k-${escapeHtml(c.kind)}${sel}" data-clip="${escapeHtml(c.id)}" role="button" tabindex="0" aria-label="${label}" style="left:${left}px;width:${width}px">${inner}${band}${badges}<span class="trim trim-l"></span><span class="trim trim-r"></span></div>`;
+}
+
+/**
+ * 2.36.0: a clip's transition drawn where it runs, as a hatched band over the clip's first seconds with the
+ * transition's name (issue #66), patched in place: made once, then only its width, name and visibility change.
+ */
+function paintTransitionBand(node: HTMLElement, clip: Clip): void {
+  let band = node.querySelector<HTMLElement>(":scope > .trans-band");
+  if (!clip.transitionIn) {
+    if (band && !band.hidden) band.hidden = true;
+    return;
+  }
+  if (!band) {
+    band = document.createElement("span");
+    band.className = "trans-band";
+    band.append(Object.assign(document.createElement("span"), { className: "trans-band-name" }));
+    node.querySelector(":scope > .trim-l")?.before(band);
+  }
+  const width = `${clip.transitionIn.duration * PX_PER_SEC}px`;
+  if (band.style.width !== width) band.style.width = width;
+  const name = transitionName(clip.transitionIn.type);
+  const label = band.firstElementChild as HTMLElement;
+  if (label.textContent !== name) label.textContent = name;
+  if (band.title !== name) band.title = name;
+  if (band.hidden) band.hidden = false;
 }
 
 export function buildTimelinePane(engine: ProjectEngine, bin: MediaBin): HTMLElement {
@@ -341,8 +369,8 @@ export function buildTimelinePane(engine: ProjectEngine, bin: MediaBin): HTMLEle
         node.classList.toggle("is-selected", clip.id === state.selectedClipId || state.selection.includes(clip.id));
         const label = node.querySelector<HTMLElement>(".bar");
         if (label && label.textContent !== clip.label) label.textContent = clip.label;
+        paintTransitionBand(node, clip);
         const sig =
-          (clip.transitionIn ? "t" : "") +
           (clip.keyframes && clip.keyframes.length ? "k" : "") +
           (clip.muted ? "m" : "");
         if (node.dataset.badges !== sig) {
@@ -350,9 +378,6 @@ export function buildTimelinePane(engine: ProjectEngine, bin: MediaBin): HTMLEle
           for (const old of node.querySelectorAll(".clip-badge")) old.remove();
           const trimL = node.querySelector(".trim-l")!;
           const badges =
-            (clip.transitionIn
-              ? `<span class="clip-badge badge-trans" title="${clip.transitionIn.type}">${icon("diamond")}</span>`
-              : "") +
             (clip.keyframes && clip.keyframes.length
               ? `<span class="clip-badge badge-kf">${icon("diamond")}</span>`
               : "") +
@@ -380,12 +405,36 @@ export function buildTimelinePane(engine: ProjectEngine, bin: MediaBin): HTMLEle
 
   // 2.34.0: drops the lanes' own handlers leave alone, on any lane (those added later too): files from the system's
   // file manager are imported and laid end to end from where they fall; an effect card lands on the clip under it
-  const clearEffectDrop = (keep?: Element | null) => { for (const node of el.querySelectorAll<HTMLElement>(".clip.is-effect-drop")) if (node !== keep) node.classList.remove("is-effect-drop"); };
+  const clearEffectDrop = (keep?: Element | null) => {
+    for (const node of el.querySelectorAll<HTMLElement>(".clip.is-effect-drop, .clip.is-cut-drop")) {
+      if (node !== keep) node.classList.remove("is-effect-drop", "is-cut-drop");
+    }
+  };
+  // 2.36.0: a transition dragged within a few pixels of a cut between two clips on a lane lands centred on that cut;
+  // the clip after the cut is the one it is given to (issue #66)
+  const cutUnder = (lane: HTMLElement, clientX: number): string | null => {
+    const index = Array.from(el.querySelectorAll<HTMLElement>(".lane")).indexOf(lane);
+    const clips = engine.snapshot.timelines[engine.snapshot.activeTimeline]?.tracks[index]?.clips ?? [];
+    const scale = Number(el.dataset.scale || PX_PER_SEC);
+    const at = (clientX - lane.getBoundingClientRect().left) / scale;
+    const reach = 14 / scale;
+    const after = clips.find((clip) => Math.abs(clip.start - at) <= reach && clips.some((other) => other.id !== clip.id && Math.abs(other.start + other.duration - clip.start) < 0.05));
+    return after?.id ?? null;
+  };
   document.addEventListener("dragend", () => clearEffectDrop());
   el.addEventListener("dragover", (ev) => {
     const types = ev.dataTransfer?.types ?? [];
     const lane = (ev.target as HTMLElement).closest<HTMLElement>(".lane");
     if (!lane) return;
+    const cut = types.includes("application/x-formcut-transition") ? cutUnder(lane, ev.clientX) : null;
+    if (cut) {
+      const target = lane.querySelector<HTMLElement>(`.clip[data-clip="${CSS.escape(cut)}"]`);
+      clearEffectDrop(target);
+      ev.preventDefault();
+      ev.dataTransfer!.dropEffect = "copy";
+      if (target && !target.classList.contains("is-cut-drop")) target.classList.add("is-cut-drop");
+      return;
+    }
     if (types.includes("application/x-formcut-effect")) {
       const over = (ev.target as HTMLElement).closest<HTMLElement>(".clip[data-clip]");
       clearEffectDrop(over);
@@ -404,11 +453,19 @@ export function buildTimelinePane(engine: ProjectEngine, bin: MediaBin): HTMLEle
     const effect = ev.dataTransfer?.getData("application/x-formcut-effect");
     if (effect) {
       clearEffectDrop();
+      const detail = JSON.parse(effect) as { kind: string; id: string; trans: string };
+      const cut = detail.trans ? cutUnder(lane, ev.clientX) : null;
+      if (cut) {
+        ev.preventDefault();
+        engine.dispatch("clip.select", cut);
+        document.dispatchEvent(new CustomEvent("formcut:apply-effect", { detail: { ...detail, align: "center" } }));
+        return;
+      }
       const over = (ev.target as HTMLElement).closest<HTMLElement>(".clip[data-clip]");
       if (!over) return;
       ev.preventDefault();
       engine.dispatch("clip.select", over.dataset.clip);
-      document.dispatchEvent(new CustomEvent("formcut:apply-effect", { detail: JSON.parse(effect) }));
+      document.dispatchEvent(new CustomEvent("formcut:apply-effect", { detail }));
       return;
     }
     const dropped = Array.from(ev.dataTransfer?.files ?? []);

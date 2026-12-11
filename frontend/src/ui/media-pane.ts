@@ -17,6 +17,7 @@ import { reconcile as orderNodes } from "./keyed-list";
 import { categoryIcon } from "./category-icons";
 import { api } from "../engine/api";
 import { PLUGINS_EVENT, listPlugins, type PluginListing } from "../engine/plugins";
+import { transitionName } from "./transition-name";
 import { buildLibraryView } from "./library-view";
 import { openUpscale } from "./upscale-dialog";
 import { openTikTok } from "./tiktok-dialog";
@@ -197,6 +198,13 @@ export function buildMediaPane(bin: MediaBin, engine: ProjectEngine): HTMLElemen
           <div class="prop-row trans-dur">
             <span>${t("trans.duration")}</span>
             <span class="num-field"><input data-ref="trans-dur" value="0.6" /><span class="unit">s</span></span>
+          </div>
+          <div class="prop-row trans-place">
+            <span>${t("trans.place")}</span>
+            <select class="mini-select" data-ref="trans-place">
+              <option value="center">${t("trans.place.cut")}</option>
+              <option value="start">${t("trans.place.start")}</option>
+            </select>
           </div>
           <div class="card-grid trans-grid" data-ref="trans-grid"></div>
         </div>
@@ -414,8 +422,6 @@ export function buildMediaPane(bin: MediaBin, engine: ProjectEngine): HTMLElemen
   const favKey = (kind: string, id: string) => `${kind}:${id}`;
   const fxCard = (mode: string, kind: string, cat: string, id: string, label: string, visual: string) =>
     `<div class="effect-card fx-card${favourites.has(favKey(kind, id)) ? " is-fav" : ""}" data-mode="${mode}" data-kind="${kind}" data-cat="${escapeHtml(cat)}" data-id="${escapeHtml(id)}" data-label="${escapeHtml(label)}" data-name="${escapeHtml(label.toLowerCase())}" role="button" tabindex="0" draggable="true" aria-label="${escapeHtml(label)}" hidden><button class="fav-star" data-star aria-label="Favourite" aria-pressed="${favourites.has(favKey(kind, id))}">${"\u2605"}</button>${visual}<div class="effect-name">${escapeHtml(label)}</div></div>`;
-  const transitionName = (type: string) =>
-    type === "crossfade" ? t("trans.crossfade") : type === "dip" ? t("trans.dip") : text(type.replace(/-/g, " ").replace(/\b\w/g, (c) => c.toUpperCase()));
   type CatalogueEntry = { id: string; name: string; category?: string; group?: string; names?: Record<string, string>; plugin?: PluginRef };
   // An effect's, look's or package's name comes from the catalogue, in every
   // language it has; a change of language relabels the cards from these, since
@@ -448,7 +454,12 @@ export function buildMediaPane(bin: MediaBin, engine: ProjectEngine): HTMLElemen
       const label = plugin.kind === "video" ? plugin.name : `${plugin.name} (${plugin.format.toUpperCase()})`;
       catalogueNames.set(`${plugin.kind}:${plugin.id}`, { id: plugin.id, name: label, group: PLUGIN_CATS[plugin.kind], plugin: ref });
       if (have.has(`${plugin.kind}:${plugin.id}`)) continue;
-      cards.push(fxCard("effect", plugin.kind, PLUGIN_CATS[plugin.kind], plugin.id, label, thumb(plugin.kind === "video" ? "effect" : "audio", plugin.id)));
+      // an OFX card is drawn by the effect itself; a sound plugin's is a plug and its format, so three hundred of them
+      // do not each load their plugin to be drawn
+      const visual = plugin.kind === "video"
+        ? thumb("effect", plugin.id)
+        : `<div class="effect-thumb has-glyph plugin-thumb">${categoryIcon("Audio plugins")}<span class="plugin-format">${escapeHtml(plugin.format.toUpperCase())}</span></div>`;
+      cards.push(fxCard("effect", plugin.kind, PLUGIN_CATS[plugin.kind], plugin.id, label, visual));
     }
     if (cards.length) fxGrid.insertAdjacentHTML("beforeend", cards.join(""));
     for (const kind of ["video", "audio"]) {
@@ -868,18 +879,25 @@ export function buildMediaPane(bin: MediaBin, engine: ProjectEngine): HTMLElemen
   });
 
   const transDur = el.querySelector<HTMLInputElement>('[data-ref="trans-dur"]')!;
-  transView.addEventListener("click", (ev) => {
-    const card = (ev.target as HTMLElement).closest<HTMLElement>(".trans-card");
-    if (!card) return;
+  // 2.36.0: where a transition goes: centred on the cut before the clip (the default), or from the clip's start
+  const transPlace = el.querySelector<HTMLSelectElement>('[data-ref="trans-place"]')!;
+  try { if (localStorage.getItem("formcut.transPlace") === "start") transPlace.value = "start"; } catch { /* centred */ }
+  transPlace.addEventListener("change", () => { try { localStorage.setItem("formcut.transPlace", transPlace.value); } catch { /* this session */ } });
+  const applyTransition = (type: string, align?: string) => {
     const clipId = engine.snapshot.selectedClipId;
     if (!clipId) return;
-    const type = card.dataset.trans as NonNullable<Clip["transitionIn"]>["type"];
+    const kind = type as NonNullable<Clip["transitionIn"]>["type"];
     const current = engine.findClip(clipId)?.clip.transitionIn;
     const duration = Number(transDur.value) || 0.6;
     engine.dispatch("clip.transition", {
       clipId,
-      transition: current?.type === type ? null : { type, duration },
+      transition: current?.type === kind ? null : { type: kind, duration },
+      align: align ?? transPlace.value,
     });
+  };
+  transView.addEventListener("click", (ev) => {
+    const card = (ev.target as HTMLElement).closest<HTMLElement>(".trans-card");
+    if (card) applyTransition(card.dataset.trans!);
   });
   // 2.34.0: an effect, look, mask or transition card dragged onto a clip on the timeline is applied to it, by the same
   // path as a click with that clip selected (the timeline selects the clip, then sends formcut:apply-effect back)
@@ -888,13 +906,17 @@ export function buildMediaPane(bin: MediaBin, engine: ProjectEngine): HTMLElemen
     if (!card || !ev.dataTransfer) return;
     endAudition();
     ev.dataTransfer.setData("application/x-formcut-effect", JSON.stringify({ kind: card.dataset.kind ?? "", id: card.dataset.id ?? "", trans: card.dataset.trans ?? "" }));
+    // 2.36.0: named apart, so the timeline can show a cut as the drop place while the drag is still over it
+    if (card.dataset.trans) ev.dataTransfer.setData("application/x-formcut-transition", card.dataset.trans);
     ev.dataTransfer.effectAllowed = "copy";
   });
   document.addEventListener("formcut:apply-effect", (ev) => {
-    const ref = (ev as CustomEvent<{ kind: string; id: string; trans: string }>).detail;
-    const card = ref.trans
-      ? [...el.querySelectorAll<HTMLElement>(".trans-card")].find((node) => node.dataset.trans === ref.trans)
-      : [...el.querySelectorAll<HTMLElement>(".fx-card")].find((node) => node.dataset.kind === ref.kind && node.dataset.id === ref.id);
+    const ref = (ev as CustomEvent<{ kind: string; id: string; trans: string; align?: string }>).detail;
+    if (ref.trans) {
+      applyTransition(ref.trans, ref.align);
+      return;
+    }
+    const card = [...el.querySelectorAll<HTMLElement>(".fx-card")].find((node) => node.dataset.kind === ref.kind && node.dataset.id === ref.id);
     card?.click();
   });
   engine.subscribe((_state, changed) => {
