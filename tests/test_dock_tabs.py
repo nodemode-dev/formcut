@@ -25,7 +25,7 @@ pytestmark = pytest.mark.skipif(os.name != "posix", reason="the stand-in program
 
 OWN = "http://127.0.0.1:8123"
 LOCAL = {"x-formcut-local": "1"}
-PROGRAMS = {"claude": "claude", "codex": "codex", "cursor": "cursor-agent", "antigravity": "agy"}
+PROGRAMS = {"claude": "claude", "codex": "codex", "cursor": "cursor-agent", "antigravity": "agy", "grok": "grok"}
 
 
 @pytest.fixture(scope="module")

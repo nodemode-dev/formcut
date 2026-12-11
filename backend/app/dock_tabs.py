@@ -1,8 +1,8 @@
 """Terminal tabs by id, for the family's shared dock.
 
 A tab is a program on a pseudo-terminal that outlives the socket that shows
-it: a plain shell, or Claude Code, Codex, Cursor's agent or Antigravity when the
-program is found on this computer. The window opens, lists, restarts and closes tabs over
+it: a plain shell, or Claude Code, Codex, Cursor's agent, Antigravity or Grok when
+the program is found on this computer. The window opens, lists, restarts and closes tabs over
 routes under /api/terminal/ (all of them the window's only, and closed to a
 paired device), and attaches to one with a socket that replays the tab's
 scrollback and then relays typed JSON frames both ways.
@@ -81,6 +81,13 @@ PROGRAMS = {
         "key": "",
         "kept": None,
     },
+    "grok": {
+        "bin": "grok",
+        "title": "Grok",
+        "install": agent_lookup.install("grok"),
+        "key": "",
+        "kept": None,
+    },
 }
 KINDS = ("shell", *PROGRAMS)
 OVERRIDES = {
@@ -88,9 +95,12 @@ OVERRIDES = {
     "codex": ("FORMCUT_CODEX_BIN",),
     "cursor": ("FORMCUT_CURSOR_BIN",),
     "antigravity": ("FORMCUT_ANTIGRAVITY_BIN",),
+    "grok": ("FORMCUT_GROK_BIN",),
 }
 OTHERWISE = ""
 TAB_FOLDER = DATA_DIR / "agent-tabs" / "antigravity"
+TAB_FOLDERS = {"antigravity": TAB_FOLDER, "grok": DATA_DIR / "agent-tabs" / "grok"}
+TAB_FILES = {"antigravity": (".agents", "mcp_config.json"), "grok": (".mcp.json",)}
 
 _lock = threading.Lock()
 _tabs: dict[str, Tab] = {}
@@ -138,8 +148,8 @@ def said(kind: str, found: agent_lookup.Found) -> str:
     return agent_lookup.sentence(found, PROGRAMS[kind]["install"], OTHERWISE)
 
 
-def _mcp_file(folder: Path) -> Path:
-    return folder / ".agents" / "mcp_config.json"
+def _mcp_file(folder: Path, kind: str = "antigravity") -> Path:
+    return folder.joinpath(*TAB_FILES[kind])
 
 
 def _servers(path: Path) -> dict:
@@ -160,8 +170,9 @@ def _replace(path: Path, data: dict) -> None:
     os.replace(part, path)
 
 
-def write_tab_entry(folder: Path, token: str) -> None:
-    """The tab's own entry, formcut_tab, in <folder>/.agents/mcp_config.json, where Antigravity reads its MCP servers.
+def write_tab_entry(folder: Path, token: str, kind: str = "antigravity") -> None:
+    """The tab's own entry, formcut_tab, where the program reads its MCP servers in its folder: Antigravity's
+    <folder>/.agents/mcp_config.json, or Grok's <folder>/.mcp.json, which has Claude Code's format.
 
     Every other entry and key in the file is kept; the file is replaced whole and is the user's alone.
     """
@@ -169,15 +180,15 @@ def write_tab_entry(folder: Path, token: str) -> None:
     env = {agent_access.TAB_ENV: token}
     if os.environ.get("FORMCUT_ENGINE", "").strip():
         env["FORMCUT_ENGINE"] = os.environ["FORMCUT_ENGINE"].strip()
-    path = _mcp_file(folder)
+    path = _mcp_file(folder, kind)
     data = _servers(path)
     data.setdefault("mcpServers", {})[MCP_NAME] = {"command": command, "args": args, "env": env}
     _replace(path, data)
 
 
-def remove_tab_entry(folder: Path, token: str) -> None:
+def remove_tab_entry(folder: Path, token: str, kind: str = "antigravity") -> None:
     """Takes the tab's entry out when the tab closes, only while it still carries this tab's token; nothing else is touched."""
-    path = _mcp_file(folder)
+    path = _mcp_file(folder, kind)
     try:
         data = _servers(path)
         entry = data.get("mcpServers", {}).get(MCP_NAME)
@@ -191,8 +202,8 @@ def remove_tab_entry(folder: Path, token: str) -> None:
 
 def _retire(kind: str, token: str) -> None:
     agent_access.close_tab(token)
-    if kind == "antigravity" and token:
-        remove_tab_entry(TAB_FOLDER, token)
+    if kind in TAB_FOLDERS and token:
+        remove_tab_entry(TAB_FOLDERS[kind], token, kind)
 
 
 def _signed_in(kind: str) -> bool | None:
@@ -321,14 +332,14 @@ class Tab:
                 raise LookupError(said(self.kind, found))
             path = found.path
             token = agent_access.open_tab()
-            own = TAB_FOLDER if self.kind == "antigravity" else None
+            own = TAB_FOLDERS.get(self.kind)
         env = agent_env(path, token) if path else _child_env(token)
         try:
             if self.kind in PROGRAMS:
                 env[CONFIG_ENV] = self._config()
                 argv = self._argv(path, env[CONFIG_ENV], prompt, resume)
             if own:
-                write_tab_entry(own, token)
+                write_tab_entry(own, token, self.kind)
             session = terminal.Session(self.cols, self.rows, argv=argv, env=env, cwd=str(own) if own else None)
         except OSError:
             _retire(self.kind, token)

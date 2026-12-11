@@ -64,7 +64,7 @@ from FormVis and never edited here; `agents sync --check` fails when a file
 differs from its `MANIFEST.json`), wired by `frontend/src/dock-adapter.ts` and
 `frontend/src/styles/dock-tokens.css`. Its tabs live in
 `backend/app/dock_tabs.py`: a plain shell tab has no tab token and is asked
-like any outside program, each Claude Code, Codex, Cursor or Antigravity tab has its own,
+like any outside program, each Claude Code, Codex, Cursor, Antigravity or Grok tab has its own,
 is not asked, and is refused under Blocked like any other agent.
 A new write route must need the key or be named in
 `security.OPEN`; tests/test_window_key.py fails otherwise. ANA

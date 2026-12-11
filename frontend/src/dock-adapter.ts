@@ -12,14 +12,15 @@ import { openSettings } from "./ui/settings-link";
 export const DOCK_KEY = "formcut.dock";
 export const DOCK_SIZES = { minHeight: 120, defaultHeight: 260, maxHeightShare: 0.45, keepHeight: 440, minWidth: 320, defaultWidth: 400, maxWidthShare: 0.4, keepWidth: 940 };
 
-type Kind = Exclude<PtyKind, "agent"> | "antigravity";
+type Kind = Exclude<PtyKind, "agent"> | Extra;
+type Extra = "antigravity" | "grok";
 type Told = Partial<DockProgramStatus> & { finding?: string; said?: string };
 type Row = { id: string; title: string; alive: boolean; kind: string; tip?: string };
 type Frame = { type?: string; data?: string };
 type Question = { id: string; action?: string; tool?: string; agent?: string; client?: string; what?: string; offers?: string[]; always?: string; expires?: number; notes?: string[] };
 type Withdrawals = { seq: number; events: Array<{ type: string; id: string }> };
 
-const KINDS: Kind[] = ["shell", "claude", "codex", "cursor", "antigravity"];
+const KINDS: Kind[] = ["shell", "claude", "codex", "cursor", "antigravity", "grok"];
 const CHOICES: ConsentChoice[] = ["deny", "once", "always"];
 const COVERED = ".modal-scrim:not([hidden]),.set-scrim:not([hidden]),.start-overlay:not([hidden])";
 
@@ -47,7 +48,7 @@ function errorKind(err: unknown): DockErrorKind | null {
   return err.code === "missing" ? "oldEngine" : null;
 }
 
-function terminal(row: Row): DockTerminal<"antigravity"> {
+function terminal(row: Row): DockTerminal<Extra> {
   const kind = KINDS.includes(row.kind as Kind) ? row.kind as Kind : "shell";
   return row.tip ? { id: row.id, title: row.title, alive: row.alive, kind, tip: row.tip } : { id: row.id, title: row.title, alive: row.alive, kind };
 }
@@ -136,13 +137,13 @@ export function agentQuestion(raw: Question): void {
 
 const available = (): boolean => !compact() && !document.querySelector(COVERED);
 
-const adapter: DockAdapter<"antigravity"> = {
+const adapter: DockAdapter<Extra> = {
   words: { app: "formcut", noun: "video", lead: "Claude Code works on your {noun} in {app} with you: say what you want done.", example: "cut the pauses and add captions", start: "./formcut" },
   placement: { mode: "own", storage: { key: DOCK_KEY, legacy: [] }, sizes: DOCK_SIZES, canDockRight: () => !compact() },
   passKey: () => false,
   isDockChord: (event) => event.code === "KeyJ" && (event.metaKey || event.ctrlKey) && !event.shiftKey && !event.altKey && available(),
   chordLabel: () => keyLabel("mod+j"),
-  tabs: () => ({ builtin: ["shell", "claude", "codex", "cursor", "antigravity"] }),
+  tabs: () => ({ builtin: ["shell", "claude", "codex", "cursor", "antigravity", "grok"] }),
   classes: { iconButton: "iconbtn", button: "tool-chip", primaryButton: "is-primary", input: "", select: "", note: "fc-dock-note" },
   t: (key, english) => { const name = `dock.${key}`; const own = t(name); return own === name ? text(english) : own; },
   onTheme: () => undefined,
@@ -155,10 +156,10 @@ const adapter: DockAdapter<"antigravity"> = {
     close: async (id) => { await call(`/api/terminal/tabs/${encodeURIComponent(id)}`, "DELETE"); },
     channel,
   },
-  agentStatus: async (): Promise<DockAgentStatus<"antigravity"> | null> => {
+  agentStatus: async (): Promise<DockAgentStatus<Extra> | null> => {
     try {
-      const told = await call<Partial<Record<"claude" | "codex" | "cursor" | "antigravity", Told>>>("/api/terminal/agents");
-      return { claude: program(told.claude), codex: program(told.codex), cursor: program(told.cursor), antigravity: program(told.antigravity) };
+      const told = await call<Partial<Record<"claude" | "codex" | "cursor" | Extra, Told>>>("/api/terminal/agents");
+      return { claude: program(told.claude), codex: program(told.codex), cursor: program(told.cursor), antigravity: program(told.antigravity), grok: program(told.grok) };
     } catch { return null; }
   },
   consent: {
@@ -190,10 +191,10 @@ const adapter: DockAdapter<"antigravity"> = {
   openSettings: () => openSettings("connections", "access"),
 };
 
-let dock: Dock<"antigravity"> | null = null;
+let dock: Dock<Extra> | null = null;
 
 /** The family's terminal panel, built once and placed after the workspace; it asks the engine nothing until it is opened. */
-export function installDock(host: HTMLElement, before: Node | null = null): Dock<"antigravity"> {
+export function installDock(host: HTMLElement, before: Node | null = null): Dock<Extra> {
   if (dock) return dock;
   dock = new Dock(adapter);
   dock.mount(host, before);

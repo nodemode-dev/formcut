@@ -2,6 +2,11 @@
 
 Reasoning behind engine changes, newest first.
 
+## 2.35.0 · Grok is the fifth agent tab (`app/dock_tabs.py` `PROGRAMS`, `OVERRIDES`, `TAB_FOLDERS`, `TAB_FILES`, `write_tab_entry`, `remove_tab_entry`)
+
+- **The program.** `grok` (Grok Build, xAI's CLI) is found by finder 1.2.0 like the other four, with `FORMCUT_GROK_BIN` as its override, reported by `GET /api/terminal/agents` and opened as kind `grok`. It starts with no words of formcut's, as Cursor and Antigravity do. Its sign-in cannot be seen without running it, so `signedIn` stays unknown.
+- **Its MCP entry.** Grok Build reads a project's `.mcp.json` in Claude Code's format, not a command-line config, so its tab runs in `agent-tabs/grok` under the data folder, the way Antigravity's runs in `agent-tabs/antigravity`, and `.mcp.json` there gets the `formcut_tab` entry with the tab token in its `env` (mode 0600, the file replaced whole, every other entry and key kept). The entry is taken out when the tab ends, only while it still carries that tab's token. `TAB_FOLDER` stays the Antigravity folder so its test and callers read as before.
+
 ## 2.35.0 · the shared finder is 1.2.0: Grok, install words and short names (`app/agent_lookup.py`, replaced; `setup/agents.py` `LOOKUP_HASHES`)
 
 - **The copy.** `app/agent_lookup.py` is the family's 1.2.0 byte for byte (SHA-256 `83cce4f6826747d70ade7f0340e69602187ca27b8e386e0f913ac06b5bfd911b`); the record keeps 1.0.0 to 1.1.0 and adds 1.2.0, so `./formcut agents sync --check` accepts it and still refuses an edit in place.

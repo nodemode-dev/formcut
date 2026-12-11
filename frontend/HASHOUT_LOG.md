@@ -2,6 +2,10 @@
 
 Reasoning behind interface changes, newest first.
 
+## 2.35.0 · Grok is the fifth agent tab (`dock-adapter.ts` `Extra`, `KINDS`, `tabs`, `agentStatus`)
+
+- The adapter's further kinds are `antigravity` and `grok` (one `Extra` type for the dock's type argument), `tabs().builtin` lists `grok` last, and `agentStatus()` reports it from `GET /api/terminal/agents`. The dock then gives Grok its button, its More agents row and its tab like the others. `agents/manifest.json` lists the tab, and `tests/test_dock_module.py` checks that the manifest and the adapter agree.
+
 ## 2.35.0 · the panel is module 2.3.0 (`frontend/src/dock/`, copied; `setup/agents.py` `DOCK_VERSION`)
 
 - **The change.** Every file of `frontend/src/dock/` copied unchanged from the family's 2.3.0, `MANIFEST.json` and `CONTRACT.md` included; `DOCK_VERSION` and the version `tests/test_dock_module.py` expects are 2.3.0. The module adds Grok as a kind an adapter may offer, an Install button for a program that is missing when the adapter gives `install`, and Claude Code as the tab the dock opens on when it is installed. An adapter written for 2.2.x compiles unchanged, so this commit changes nothing else in the window; the Grok tab and the install route follow in their own commits.
