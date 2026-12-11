@@ -1758,5 +1758,9 @@
   "queue.rendering": "Wird gerendert",
   "queue.done": "Fertig",
   "queue.failed": "Fehlgeschlagen",
-  "queue.finished": "Render-Warteschlange abgeschlossen"
+  "queue.finished": "Render-Warteschlange abgeschlossen",
+  "desk.added": "FormCut wurde zu deinem Anwendungsmenü hinzugefügt. Du kannst den Eintrag jetzt entfernen oder dies jederzeit in den Einstellungen abschalten.",
+  "desk.remove": "Entfernen",
+  "desk.group": "Anwendungsmenü",
+  "desk.menu": "Zum Anwendungsmenü hinzufügen (AppImage)"
 }

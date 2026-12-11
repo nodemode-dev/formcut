@@ -6,6 +6,8 @@
     "core:default",
     "dialog:default",
     "allow-app-ready",
+    "allow-desktop-entry-status",
+    "allow-desktop-entry-set",
     {
       "identifier": "shell:allow-execute",
       "allow": [{ "name": "binaries/formcut-engine", "sidecar": true }]

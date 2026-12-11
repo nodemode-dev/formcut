@@ -2,6 +2,13 @@
 
 Reasoning behind the shell's startup, newest first.
 
+## 2.35.0 · the AppImage adds itself to the applications menu (`src/desktop_entry.rs` new; `src/main.rs` `DESKTOP`, `desktop_entry_status`, `desktop_entry_set`; `build.rs`; `capabilities/default.json`; `tauri.conf.json` `category`, `icon`)
+
+- **Why it applies here.** An AppImage is one file the person runs from wherever they saved it, so nothing puts it in the applications menu. The deb (and the Flatpak formcompiler makes from it) installs its own entry, so the module does nothing there: it acts only when `APPIMAGE` names the running file.
+- **The module.** The family's `desktop_entry.rs`, formatted by rustfmt for this crate. `sync` runs first in `setup`, after `system_wayland` has restarted the process when it needed to: it writes `app.formcut.desktop.desktop` (the bundle identifier as the id, the name FormCut, the catalogue summary, `AudioVideo;Video;AudioVideoEditing;`, `StartupWMClass` from the running program's file name) and copies the AppImage's hicolor icons, or rewrites it when the AppImage moved. A file `desktop-entry-off` in the app's config folder turns it off. `desktop_entry_status` and `desktop_entry_set(on)` are the window's (listed in `build.rs` and allowed in the capability with `app_ready`); elsewhere than Linux they answer `outcome: none`, `appimage: false`. `serde` and `serde_json` are now direct dependencies (both were in the lock through Tauri already).
+- **The deb's entry.** `bundle.category` is `Video` and the icon list names 32x32, 128x128 and 128x128@2x PNGs, made by `tauri icon` from `icons/icon.png` (1024 px) with only those three files kept, so Tauri's deb carries hicolor icons at those sizes and formcompiler's Linux menu check finds a category and icons. `icon.png` stays last for the window icon.
+- Checked: `cargo check`, `cargo clippy --all-targets`, `cargo fmt --check`. Not checked: a real AppImage run.
+
 ## 2.35.0 · the AppImage starts on Wayland desktops (`src/system_wayland.rs` new; `src/main.rs` `main`)
 
 - **Why it applies here.** formcut's Linux release is a zip holding the AppImage (`setup/package_release.py`), with the deb beside it. The AppImage carries libwayland-client, -cursor, -egl and -server from the Ubuntu 22.04 builder, and on a newer system Mesa's EGL driver needs the newer libwayland-client: with the bundled one found first, WebKitGTK stops with `EGL_BAD_PARAMETER`, on X11 too.

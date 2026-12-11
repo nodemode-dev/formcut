@@ -2,6 +2,12 @@
 
 Reasoning behind interface changes, newest first.
 
+## 2.35.0 · the applications menu notice and its switch (`ui/desktop-entry.ts` new; `ui/titlebar.ts` the toast; `ui/settings-popout.ts` Appearance; `main.ts`; `styles/app.css` `.toast-act`; `i18n/*` `desk.*`)
+
+- **The notice.** After the window's first paint, `announceEntry` asks the shell for `desktop_entry_status` (only in the desktop app; a browser tab asks nothing). When the outcome is `added`, the app's own toast says so once with a Remove button. The toast gained an optional action through its `formcut:toast` event: a text span and a button made once with the toast, the button shown only when an action comes, so a plain toast looks as before; with an action it stays 12 s.
+- **The switch.** Settings, Appearance gets an Applications menu group with "Add to the applications menu (AppImage)", hidden until the status says the window runs from an AppImage; the status is asked once and shared with the notice.
+- **Words.** Three new keys in en, de and es, and their English in the language pack for the other nine; Remove was already in the pack.
+
 ## 2.35.0 · Install buttons in the dock (`dock-adapter.ts` `install`)
 
 - The adapter gives the dock's optional `install(kind, {cols, rows})`: it posts to `/api/terminal/install` and returns the tab's record, so a missing program gets an Install button in More agents and Claude Code's not-installed note gets one too. formcut has no command palette and its window menus hold editing commands only, so there are no separate Install menu items; the dock's rows are the one place, as in the family's module.

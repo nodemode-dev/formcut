@@ -30,11 +30,12 @@
   "bundle": {
     "active": true,
     "targets": "all",
+    "category": "Video",
     "publisher": "NodeAgentc, Inc.",
     "copyright": "Copyright 2026 NodeAgentc, Inc. Apache-2.0",
     "license": "Apache-2.0",
     "licenseFile": "../LICENSE",
-    "icon": ["icons/icon.icns", "icons/icon.ico", "icons/icon.png"],
+    "icon": ["icons/32x32.png", "icons/128x128.png", "icons/128x128@2x.png", "icons/icon.icns", "icons/icon.ico", "icons/icon.png"],
     "externalBin": ["binaries/formcut-engine"],
     "resources": { "ffmpeg/": "ffmpeg/", "../LICENSE": "LICENSE", "../NOTICE": "NOTICE", "../THIRD-PARTY-NOTICES.txt": "THIRD-PARTY-NOTICES.txt", "../.docs/wiki/Licences.md": "Licences.md" },
     "linux": {

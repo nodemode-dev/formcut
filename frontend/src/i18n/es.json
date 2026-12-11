@@ -1758,5 +1758,9 @@
   "queue.rendering": "Renderizando",
   "queue.done": "Hecho",
   "queue.failed": "Falló",
-  "queue.finished": "Cola de render terminada"
+  "queue.finished": "Cola de render terminada",
+  "desk.added": "FormCut se ha añadido a tu menú de aplicaciones. Puedes quitarlo ahora o desactivar esto en cualquier momento en Ajustes.",
+  "desk.remove": "Quitar",
+  "desk.group": "Menú de aplicaciones",
+  "desk.menu": "Añadir al menú de aplicaciones (AppImage)"
 }

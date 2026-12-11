@@ -20,6 +20,7 @@ import { buildTikTokSettings } from "./tiktok-settings";
 import { buildInstagramSettings } from "./instagram";
 import { buildCloudSettings } from "./cloud";
 import { buildRemoteSettings } from "./remote-settings";
+import { entryStatus, setEntry, type EntryStatus } from "./desktop-entry";
 import { autosaveEnabled, setAutosaveEnabled } from "../engine/persistence";
 
 const PAGES = [
@@ -233,6 +234,20 @@ export function installSettingsPopout(engine: ProjectEngine, bin: MediaBin, open
   });
   swatches.append(custom, reset);
   accentRows.append(swatches);
+
+  const menuRows = group(appearance, "desk.group");
+  const menuSection = menuRows.parentElement!;
+  menuSection.hidden = true;
+  const menuBox = document.createElement("input");
+  menuBox.type = "checkbox";
+  row(menuRows, "desk.menu", menuBox);
+  const showEntry = (status: EntryStatus | null) => {
+    if (!status) return;
+    if (menuSection.hidden === status.appimage) menuSection.hidden = !status.appimage;
+    if (menuBox.checked !== status.enabled) menuBox.checked = status.enabled;
+  };
+  void entryStatus().then(showEntry);
+  menuBox.addEventListener("change", () => void setEntry(menuBox.checked).then(showEntry));
 
   // --- AI providers ----------------------------------------------------------
   // One panel per provider, all state from the engine: the key lives there, so

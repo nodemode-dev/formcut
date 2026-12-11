@@ -35,6 +35,7 @@ import { buildMixerPane } from "./ui/mixer-pane";
 import { buildGraphicsPane } from "./ui/graphics-pane";
 import { buildToolTray } from "./ui/tool-tray";
 import { buildStartScreen } from "./ui/start-screen";
+import { announceEntry } from "./ui/desktop-entry";
 
 if ("serviceWorker" in navigator) {
   void navigator.serviceWorker.register("/sw.js").catch(() => {});
@@ -131,4 +132,5 @@ Object.defineProperty(window, "formcut", { value: { engine, bin, actions, liveMi
 requestAnimationFrame(() => requestAnimationFrame(() => {
   const shell = (window as unknown as { __TAURI_INTERNALS__?: { invoke: (command: string) => Promise<unknown> } }).__TAURI_INTERNALS__;
   if (shell) requestAnimationFrame(() => void shell.invoke("app_ready").catch(() => undefined));
+  void announceEntry();
 }));
