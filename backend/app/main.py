@@ -4,7 +4,7 @@ import os
 from pathlib import Path
 
 from fastapi import FastAPI, HTTPException, UploadFile
-from fastapi.responses import Response
+from fastapi.responses import JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, ConfigDict, StrictBool, StrictInt
 
@@ -13,6 +13,7 @@ from .cloud import router as cloud_router
 from .features import router as features_router
 from .formbridge import router as formbridge_router
 from .instagram import router as instagram_router
+from .keys import KeyStoreError
 from .library import router as library_router
 from .media import router as media_router
 from .paths import DATA_DIR
@@ -42,6 +43,24 @@ prefer_bundled()
 APP_VERSION = "2.36.0"
 
 app = FastAPI(title="formcut engine", version=APP_VERSION)
+
+
+@app.on_event("startup")
+async def _open_keys() -> None:
+    # the key store opens before any key is read, and keys an earlier formcut kept in plain text are sealed now
+    from . import cloud, instagram, keys, providers, tiktok
+
+    keys.start()
+    for reader in (providers._read, tiktok._read, instagram._read, cloud._read):
+        try:
+            reader()
+        except keys.KeyStoreError as exc:
+            logging.getLogger("formcut").warning("%s", exc)
+
+
+@app.exception_handler(KeyStoreError)
+async def _key_store_failed(_request, exc: KeyStoreError) -> JSONResponse:
+    return JSONResponse({"detail": str(exc)}, status_code=503)
 
 
 @app.on_event("startup")

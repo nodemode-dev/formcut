@@ -7,8 +7,8 @@ rupload.facebook.com; send the file there in one POST with the headers
 Authorization: OAuth <token>, offset: 0 and file_size; poll the container's
 status_code until FINISHED; then publish it with media_publish.
 
-The access token comes from the owner's Meta app and is stored here, in a file
-only the engine's owner can read; it never reaches the browser. The Instagram
+The access token comes from the owner's Meta app and is kept in formcut's key
+store (keys.py); it never reaches the browser. The Instagram
 professional account is found behind it: through the Pages of a user token, or
 directly on a Page token. Reels must be H.264 or HEVC, so the video's codec is
 checked before anything is sent, rather than failing inside Meta after a whole
@@ -28,7 +28,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
 from . import jobs, media
-from .durable import read_json, write_json
+from .keys import read_sealed, write_sealed
 from .paths import DATA_DIR
 
 router = APIRouter(tags=["instagram"])
@@ -60,12 +60,16 @@ def _graph() -> str:
     return f"{os.environ.get('INSTAGRAM_GRAPH_BASE', '').rstrip('/') or 'https://graph.facebook.com'}/{version}"
 
 
+SECRET_FIELDS = (("account", "token"),)
+
+
 def _read() -> dict:
-    return read_json(STORE, {})  # durable.py: a damaged file set aside and its backup read
+    # durable.py: a damaged file set aside and its backup read; the access token comes from the key store
+    return read_sealed(STORE, "instagram", SECRET_FIELDS)
 
 
 def _write(data: dict) -> None:
-    write_json(STORE, data, private=True)
+    write_sealed(STORE, data, "instagram", SECRET_FIELDS)
 
 
 def _reply(response: httpx.Response) -> dict:

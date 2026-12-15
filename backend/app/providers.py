@@ -17,7 +17,7 @@ import httpx
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
-from .durable import read_json, write_json
+from .keys import environment, read_sealed, write_sealed
 from .paths import DATA_DIR
 
 router = APIRouter(prefix="/api/providers", tags=["providers"])
@@ -60,15 +60,16 @@ class KeyInput(BaseModel):
     key: str
 
 
+SECRET_FIELDS = tuple((name,) for name in PROVIDERS)
+
+
 def _read() -> dict[str, str]:
-    # the API keys: a damaged file set aside and its backup read, never read as no keys and saved over
-    return read_json(STORE, {})
+    # the API keys from the key store (keys.py); a plain key an earlier formcut left in providers.json is sealed here
+    return read_sealed(STORE, "service", SECRET_FIELDS)
 
 
 def _write(data: dict[str, str]) -> None:
-    # The file holds credentials, so it (and its backup) is readable by its owner only. On
-    # Windows this is a no-op and the platform ACL applies instead.
-    write_json(STORE, data, private=True, indent=None)
+    write_sealed(STORE, data, "service", SECRET_FIELDS, indent=None)
 
 
 def key_for(name: str) -> str:
@@ -77,7 +78,7 @@ def key_for(name: str) -> str:
     if stored:
         return stored
     spec = PROVIDERS.get(name)
-    return os.environ.get(spec["env"], "").strip() if spec else ""
+    return environment(spec["env"]) if spec else ""
 
 
 def base_for(name: str) -> str:
@@ -89,7 +90,7 @@ def base_for(name: str) -> str:
 def _state(name: str) -> dict:
     spec = PROVIDERS[name]
     stored = _read().get(name, "").strip()
-    env = os.environ.get(spec["env"], "").strip()
+    env = environment(spec["env"])
     key = stored or env
     return {
         "id": name,

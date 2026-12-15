@@ -17,7 +17,8 @@ The full licence text of everything that ships (the Python runtime and packages,
 | 3d-mock-models device library v0.10.0 | CC0-1.0 | ten device models in backend/app/device_library (generated in code by the owner's 3d-mock-models; LICENSE beside them) | ship |
 | Inter glyphs in the device key legends | OFL-1.1 | drawn into the laptop and 2-in-1 models' legend textures by the generator; images only, no font file | ship |
 | httpx | BSD-3-Clause | Pexels API and media fetch | ship |
-| keyring | MIT | keeps the key that seals the outside agents choice in the system keychain (backend/app/seal.py) | ship |
+| keyring | MIT | keeps the key that seals the outside agents choice in the system keychain (backend/app/seal.py), and every API key and token through the family's key store (backend/app/form_secrets.py, backend/app/keys.py) | ship |
+| cryptography | Apache-2.0 OR BSD-3-Clause | AES-GCM for the key store's sealed file where no keychain answers, and on Android with the Keystore's data key (backend/app/form_secrets.py) | ship |
 | yt-dlp | Unlicense (public domain) | URL media import, invoked as a module subprocess | ship |
 | @huggingface/transformers | Apache-2.0 | in-browser Whisper transcription | ship |
 | onnxruntime-web 1.31.0-dev.20260914 (with onnxruntime-common 1.30.0 and flatbuffers) | MIT; flatbuffers Apache-2.0 | the runtime transformers.js uses for Whisper in the window, including its WebAssembly files | ship |
