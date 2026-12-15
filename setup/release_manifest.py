@@ -3,8 +3,8 @@
 
     python setup/release_manifest.py --version 1.33.0 --dir release-dist > manifest.json
 
-For each zip, installer, Linux package and phone app: its platform, architecture, kind (zip,
-installer, deb, apk or ipa), size, SHA-256 and minimum OS; with the
+For each zip, installer, Linux package and Android app: its platform, architecture, kind (zip,
+installer, deb or apk), size, SHA-256 and minimum OS; with the
 version, the commit it was built from, when, and the ffmpeg release bundled in it.
 The formcut.studio site and anything else can read this rather than parse file names.
 """
@@ -22,8 +22,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 MINIMUM_OS = {"macos": "macOS 14", "windows": "Windows 10", "linux": "glibc 2.35"}
-# The phone apps: Tauri 2's defaults, which mobile/src-tauri/tauri.conf.json does not change.
-MOBILE = {".apk": ("android", "arm64", "Android 7.0 (API 24)"), ".ipa": ("ios", "arm64", "iOS 14")}
+# The Android app, from setup/build_android (minSdk 34 in android/app/build.gradle.kts).
+MOBILE = {".apk": ("android", "arm64", "Android 14 (API 34)")}
 
 
 def _packager():

@@ -147,7 +147,7 @@ The interface opens at http://localhost:3040. On first run `.env` is created fro
 On Windows run `formcut.bat`. The engine listens on http://127.0.0.1:8040; `FORMCUT_DATA_DIR`, `FORMCUT_MODELS_DIR` and `FORMCUT_PORT` in `.env` move its data, models and port.
 
 > [!IMPORTANT]
-> **Status:** released. FormCut is built and released for macOS, Windows and Linux. The Android and iOS apps are companions that pair with FormCut running on a computer, built and released with it.
+> **Status:** released. FormCut is built and released for macOS, Windows and Linux.
 
 **Contributing:** branch from `main`, keep changes to source here, and leave packaging and releases to formcompiler. See [`CONTRIBUTING.md`](CONTRIBUTING.md) and [`AGENTS.md`](AGENTS.md).
 

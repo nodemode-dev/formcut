@@ -5,7 +5,7 @@ nothing in its own repository: nodemode-dev/formcompiler builds every form* app
 and opens a draft release on this repository's Releases page
 (https://github.com/nodemode-dev/formcut/releases), which the maintainer
 reviews and publishes. This repository supplies the build scripts
-(`setup/build_release`, `setup/build_phone`, `setup/release_assets`).
+(`setup/build_release`, `setup/release_assets`).
 
 ## Before releasing
 
@@ -30,10 +30,9 @@ git push origin main:refs/heads/compile_vX.Y.Z
 
 1. **Pick-up.** nodemode-dev/formcompiler watches for `compile_v*` branches every
    hour, or on a manual run, and builds the version on the branch.
-2. **Five builds, side by side:** macOS on Apple silicon, Windows x86_64, and
+2. **Three builds, side by side:** macOS on Apple silicon, Windows x86_64, and
    Linux x86_64 (on Ubuntu 22.04, so the AppImage runs on glibc 2.35 and newer),
-   each by `setup/build_release --target TRIPLE`, and the Android and iOS
-   companion apps by `setup/build_phone`.
+   each by `setup/build_release --target TRIPLE`.
    Each desktop build makes the interface, then the engine with formcut's Rust
    kernels (an engine without them is refused), OpenCV rebuilt without its own
    FFmpeg, formcut's verified LGPL ffmpeg from nodemode-dev/formai-binaries
@@ -56,8 +55,6 @@ git push origin main:refs/heads/compile_vX.Y.Z
 | `formcut-<version>-windows-x64.zip` | a formcut folder: formcut.exe, formcut-engine.exe and ffmpeg beside them |
 | `formcut-<version>-linux-x64.zip` | the AppImage |
 | `formcut-<version>-linux-x64.deb` | the Debian package Tauri builds beside the AppImage; formcompiler also repackages it as `formcut-<version>-linux-x64.flatpak` |
-| `formcut-<version>-android-arm64.apk` | the Android companion, signed with the debug key |
-| `formcut-<version>-ios-arm64.ipa` | the iOS companion, unsigned |
 
 ## If a build fails
 
