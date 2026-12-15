@@ -307,6 +307,130 @@ export function installSettingsPopout(engine: ProjectEngine, bin: MediaBin, open
     }
   };
 
+  // Language models (C2): every preset and providers of your own, one active; the key goes to the engine's key
+  // store and only its last four characters come back. The Assistant switch sits with them, off by default.
+  type LanguageEntry = { id: string; kind: string; name: string; base_url: string; model: string; configured: boolean; hint: string; needsKey: boolean; addressEditable: boolean };
+  type LanguageState = { providers: { active: string; list: LanguageEntry[] }; assistant: { enabled: boolean }; keys: string };
+  const llmRows = group(providersView, "llm.title", "llm.hint");
+  const llmPick = document.createElement("select");
+  row(llmRows, "llm.provider", llmPick);
+  const llmName = document.createElement("input");
+  llmName.type = "text";
+  const llmNameRow = row(llmRows, "llm.name", llmName);
+  const llmAddress = document.createElement("input");
+  llmAddress.type = "url";
+  llmAddress.spellcheck = false;
+  row(llmRows, "llm.address", llmAddress);
+  const llmModel = document.createElement("input");
+  llmModel.type = "text";
+  llmModel.spellcheck = false;
+  const llmModels = document.createElement("datalist");
+  llmModels.id = "llm-models";
+  llmModel.setAttribute("list", llmModels.id);
+  row(llmRows, "llm.model", llmModel).append(llmModels);
+  const llmKeyLine = document.createElement("div");
+  llmKeyLine.className = "prov-entry";
+  const llmKey = document.createElement("input");
+  llmKey.type = "password";
+  llmKey.autocomplete = "off";
+  llmKey.placeholder = t("prov.placeholder");
+  const llmSave = document.createElement("button");
+  llmSave.className = "tool-chip";
+  llmSave.textContent = t("prov.save");
+  const llmClear = document.createElement("button");
+  llmClear.className = "tool-chip";
+  llmClear.textContent = t("prov.clear");
+  llmKeyLine.append(llmKey, llmSave, llmClear);
+  const llmTools = document.createElement("div");
+  llmTools.className = "prov-entry";
+  const llmList = document.createElement("button");
+  llmList.className = "tool-chip";
+  llmList.textContent = t("llm.models");
+  const llmAdd = document.createElement("button");
+  llmAdd.className = "tool-chip";
+  llmAdd.textContent = t("llm.add");
+  const llmRemove = document.createElement("button");
+  llmRemove.className = "tool-chip";
+  llmRemove.textContent = t("llm.remove");
+  llmTools.append(llmList, llmAdd, llmRemove);
+  const llmState = document.createElement("div");
+  llmState.className = "prov-state";
+  const llmBadge = document.createElement("span");
+  llmBadge.className = "prov-badge";
+  const llmNote = document.createElement("small");
+  llmNote.className = "panel-note";
+  llmState.append(llmBadge, llmNote);
+  const llmWhere = document.createElement("small");
+  llmWhere.className = "panel-note";
+  llmRows.append(llmKeyLine, llmTools, llmState, llmWhere);
+  const assistantBox = document.createElement("input");
+  assistantBox.type = "checkbox";
+  row(llmRows, "llm.assistant", assistantBox);
+  const assistantNote = document.createElement("small");
+  assistantNote.className = "panel-note";
+  assistantNote.textContent = t("llm.assistant.hint");
+  llmRows.append(assistantNote);
+  let llm: LanguageState | null = null;
+  const llmActive = () => llm?.providers.list.find((entry) => entry.id === llm!.providers.active) ?? null;
+  const setValue = (input: HTMLInputElement, value: string) => { if (input.value !== value && document.activeElement !== input) input.value = value; };
+  const paintLanguage = (state: LanguageState) => {
+    llm = state;
+    const ids = state.providers.list.map((entry) => entry.id);
+    for (const option of [...llmPick.options]) if (!ids.includes(option.value)) option.remove();
+    for (const entry of state.providers.list) {
+      let option = [...llmPick.options].find((o) => o.value === entry.id);
+      if (!option) { option = new Option(entry.name, entry.id); llmPick.add(option); }
+      if (option.text !== entry.name) option.text = entry.name;
+    }
+    if (llmPick.value !== state.providers.active) llmPick.value = state.providers.active;
+    const entry = llmActive();
+    if (!entry) return;
+    if (llmNameRow.hidden === (entry.kind === "custom")) llmNameRow.hidden = entry.kind !== "custom";
+    setValue(llmName, entry.name);
+    setValue(llmAddress, entry.base_url);
+    if (llmAddress.readOnly === entry.addressEditable) llmAddress.readOnly = !entry.addressEditable;
+    setValue(llmModel, entry.model);
+    if (llmRemove.hidden === (entry.kind === "custom")) llmRemove.hidden = entry.kind !== "custom";
+    const badge = entry.configured ? t("prov.configured") : entry.needsKey ? t("prov.nokey") : t("llm.nokeyneeded");
+    if (llmBadge.textContent !== badge) llmBadge.textContent = badge;
+    llmBadge.dataset.state = entry.configured || !entry.needsKey ? "set" : "none";
+    const hint = entry.configured && entry.hint ? `(…${entry.hint})` : "";
+    if (llmNote.textContent !== hint) llmNote.textContent = hint;
+    if (llmWhere.textContent !== state.keys) llmWhere.textContent = state.keys;
+    if (assistantBox.checked !== state.assistant.enabled) assistantBox.checked = state.assistant.enabled;
+  };
+  const llmSay = (error: unknown) => { llmNote.textContent = error instanceof Error ? error.message : t("prov.failed"); };
+  const llmPut = (body: Record<string, unknown>) => api("/api/providers/models", body, "PUT").then((state) => {
+    paintLanguage(state as LanguageState);
+    document.dispatchEvent(new CustomEvent("formcut:assistant", { detail: (state as LanguageState).assistant }));
+  }).catch(llmSay);
+  void api("/api/providers/models", undefined, "GET").then((state) => paintLanguage(state as LanguageState)).catch(() => undefined);
+  llmPick.addEventListener("change", () => { llmModels.replaceChildren(); void llmPut({ active: llmPick.value }); });
+  const saveEntry = () => { const entry = llmActive(); if (entry) void llmPut({ entry: { id: entry.id, name: llmName.value, base_url: entry.addressEditable ? llmAddress.value : "", model: llmModel.value } }); };
+  for (const input of [llmName, llmAddress, llmModel]) input.addEventListener("change", saveEntry);
+  llmSave.addEventListener("click", () => {
+    const entry = llmActive();
+    if (!entry || !llmKey.value.trim()) return;
+    void api(`/api/providers/models/${encodeURIComponent(entry.id)}/key`, { key: llmKey.value.trim() }).then((state) => { llmKey.value = ""; paintLanguage(state as LanguageState); }).catch(llmSay);
+  });
+  llmClear.addEventListener("click", () => {
+    const entry = llmActive();
+    if (entry) void api(`/api/providers/models/${encodeURIComponent(entry.id)}/key`, undefined, "DELETE").then((state) => paintLanguage(state as LanguageState)).catch(llmSay);
+  });
+  llmList.addEventListener("click", () => {
+    const entry = llmActive();
+    if (!entry) return;
+    llmNote.textContent = t("prov.testing");
+    void api(`/api/providers/models/${encodeURIComponent(entry.id)}/list`, {}).then((reply) => {
+      const models = (reply as { models: Array<{ id: string }> }).models;
+      llmModels.replaceChildren(...models.map((model) => new Option(model.id, model.id)));
+      llmNote.textContent = t("llm.found").replace("{count}", String(models.length));
+    }).catch(llmSay);
+  });
+  llmAdd.addEventListener("click", () => void llmPut({ add: { name: t("llm.mine"), base_url: "http://127.0.0.1:8080/v1", model: "" } }));
+  llmRemove.addEventListener("click", () => { const entry = llmActive(); if (entry?.kind === "custom") void llmPut({ remove: entry.id }); });
+  assistantBox.addEventListener("change", () => void llmPut({ assistant: assistantBox.checked }));
+
   for (const [id, label] of [["pexels", "Pexels"], ["elevenlabs", "ElevenLabs"], ["topaz", "Topaz Labs"]] as const) {
     const rows = group(providersView, label, `prov.${id}.use`);
     const stateLine = document.createElement("div");
