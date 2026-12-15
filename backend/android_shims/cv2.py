@@ -240,6 +240,54 @@ def bilateralFilter(src, d, sigmaColor, sigmaSpace, dst=None, borderType=BORDER_
     return GaussianBlur(src, (0, 0), max(0.5, sigmaSpace / 3.0))
 
 
+def edgePreservingFilter(src, dst=None, flags=RECURS_FILTER, sigma_s=60, sigma_r=0.4):  # noqa: N802
+    smooth = _float(GaussianBlur(src, (0, 0), max(0.5, sigma_s / 12.0)))
+    data = _float(src)
+    weight = np.exp(-np.abs(data - smooth).mean(axis=-1, keepdims=data.ndim == 3) / max(1e-3, sigma_r * 255.0))
+    return _like(data * (1 - weight) + smooth * weight, src)
+
+
+def Canny(image, threshold1, threshold2, edges=None, apertureSize=3, L2gradient=False):  # noqa: N802, N803
+    grey = cvtColor(image, COLOR_BGR2GRAY) if image.ndim == 3 else image
+    gx, gy = Sobel(grey, CV_32F, 1, 0), Sobel(grey, CV_32F, 0, 1)
+    size = np.sqrt(gx * gx + gy * gy) if L2gradient else np.abs(gx) + np.abs(gy)
+    low, high = min(threshold1, threshold2), max(threshold1, threshold2)
+    strong = size >= high
+    near = _morph(strong.astype(np.uint8), np.ones((3, 3), np.uint8), 1, np.max).astype(bool)
+    return np.where(strong | ((size >= low) & near), 255, 0).astype(np.uint8)
+
+
+def adaptiveThreshold(src, maxValue, adaptiveMethod, thresholdType, blockSize, C, dst=None):  # noqa: N802, N803
+    mean = boxFilter(src, CV_32F, (int(blockSize), int(blockSize)), borderType=BORDER_REPLICATE)
+    above = _float(src) > mean - C
+    return np.where(above if thresholdType == THRESH_BINARY else ~above, maxValue, 0).astype(np.uint8)
+
+
+def distanceTransformWithLabels(src, distanceType, maskSize, labels=None, labelType=DIST_LABEL_PIXEL):  # noqa: N802, N803
+    seeds = np.argwhere(np.asarray(src) == 0)
+    h, w = src.shape[:2]
+    if not len(seeds):
+        return np.full((h, w), np.float32(np.inf)), np.zeros((h, w), np.int32)
+    if len(seeds) > 20000:
+        raise error("Not available on Android: distanceTransform of a large mask needs OpenCV, which has no Android build")
+    distance = np.empty((h, w), np.float32)
+    nearest = np.empty((h, w), np.int32)
+    ys, xs = seeds[:, 0].astype(np.float32), seeds[:, 1].astype(np.float32)
+    columns = np.arange(w, dtype=np.float32)
+    rows = max(1, int(4_000_000 // max(1, w * len(seeds))))
+    for top in range(0, h, rows):
+        y = np.arange(top, min(h, top + rows), dtype=np.float32)[:, None, None]
+        d2 = (y - ys) ** 2 + (columns[None, :, None] - xs) ** 2
+        pick = d2.argmin(axis=2)
+        nearest[top:top + rows] = pick + 1
+        distance[top:top + rows] = np.sqrt(np.take_along_axis(d2, pick[..., None], axis=2)[..., 0])
+    return distance, nearest
+
+
+def distanceTransform(src, distanceType, maskSize, dst=None, dstType=CV_32F):  # noqa: N802, N803
+    return distanceTransformWithLabels(src, distanceType, maskSize)[0]
+
+
 def getStructuringElement(shape, ksize, anchor=None):  # noqa: N802
     w, h = int(ksize[0]), int(ksize[1])
     if shape == MORPH_ELLIPSE:
