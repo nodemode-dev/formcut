@@ -170,7 +170,9 @@ def read_sealed(path: Path, prefix: str, fields: tuple[Field, ...], default: dic
                 try:
                     _store().migrate_plain(_name(prefix, field), value)
                 except form_secrets.SecretsError as exc:
-                    raise KeyStoreError(f"a key kept in plain text in {path.name} could not be sealed, so it was left there: {exc}") from None
+                    raise KeyStoreError(
+                        f"a key kept in plain text in {path.name} could not be sealed, so it was left there: {exc}"
+                    ) from None
             write_json(path, data, private=True, keep_backup=False)
             _strip_backup(path, fields)
     for field in fields:

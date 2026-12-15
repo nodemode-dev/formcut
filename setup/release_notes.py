@@ -60,11 +60,15 @@ def notes(version: str, folder: Path | None = None) -> str:
         "- **Linux with glibc 2.35 or later** (Ubuntu 22.04, Debian 12, Fedora 36 and newer): unzip and",
         "  run the AppImage.",
         "- **Intel Macs:** build it with `setup/build_macos_app --intel` on any Mac.",
-        *([
-            "- **Android 14 or later** (tablets, desktop mode and phones, arm64): open the APK and allow installing apps from",
-            "  that source. The editor and its engine run on the device. It is signed with the family's release key when",
-            "  formcompiler has it, and with Android's debug key otherwise.",
-        ] if android else []),
+        *(
+            [
+                "- **Android 14 or later** (tablets, desktop mode and phones, arm64): open the APK and allow installing apps from",
+                "  that source. The editor and its engine run on the device. It is signed with the family's release key when",
+                "  formcompiler has it, and with Android's debug key otherwise.",
+            ]
+            if android
+            else []
+        ),
         "",
         "Check a download against `SHA256SUMS` (`shasum -a 256 -c SHA256SUMS` on macOS, `sha256sum -c SHA256SUMS`",
         "on Linux); `manifest.json` lists each file with its size, SHA-256 and minimum OS.",

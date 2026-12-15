@@ -197,9 +197,11 @@ ANTHROPIC_VERSION = "2023-06-01"
 MOST_CUSTOM = 16
 MOST_TOOLS = 128
 MOST_TURNS = 40
-SYSTEM = ("You are the Assistant inside formcut, a video editor. Each tool runs one of formcut's own commands in the open "
-          "window, the same as its menu item. Run a command only when the person asks for what it does, then say in one "
-          "short sentence what you did. Answer questions about formcut briefly.")
+SYSTEM = (
+    "You are the Assistant inside formcut, a video editor. Each tool runs one of formcut's own commands in the open "
+    "window, the same as its menu item. Run a command only when the person asks for what it does, then say in one "
+    "short sentence what you did. Answer questions about formcut briefly."
+)
 
 
 def _preset(entry_id: str) -> dict:
@@ -233,8 +235,16 @@ def language_setting() -> dict:
         entries.append(entry)
     for entry in kept.values():
         if entry.get("kind") == "custom" and str(entry["id"]).startswith("custom-") and isinstance(entry.get("base_url"), str):
-            entries.append({"id": entry["id"], "kind": "custom", "name": str(entry.get("name") or "")[:80], "base_url": entry["base_url"],
-                            "model": str(entry.get("model") or "")[:200], "key_ref": f"provider:{entry['id']}"})
+            entries.append(
+                {
+                    "id": entry["id"],
+                    "kind": "custom",
+                    "name": str(entry.get("name") or "")[:80],
+                    "base_url": entry["base_url"],
+                    "model": str(entry.get("model") or "")[:200],
+                    "key_ref": f"provider:{entry['id']}",
+                }
+            )
     ids = {entry["id"] for entry in entries}
     active = saved.get("active") if saved.get("active") in ids else "opencode-zen"
     assistant = stored.get("assistant") if isinstance(stored.get("assistant"), dict) else {}
@@ -256,8 +266,15 @@ def _described(setting: dict) -> dict:
     listed = []
     for entry in setting["providers"]["list"]:
         key = _language_key(entry)
-        listed.append({**entry, "configured": bool(key), "hint": key[-4:] if len(key) >= 4 else "", "needsKey": entry["id"] not in NO_KEY_NEEDED,
-                       "addressEditable": entry["kind"] == "custom" or entry["id"] in EDITABLE_ADDRESS})
+        listed.append(
+            {
+                **entry,
+                "configured": bool(key),
+                "hint": key[-4:] if len(key) >= 4 else "",
+                "needsKey": entry["id"] not in NO_KEY_NEEDED,
+                "addressEditable": entry["kind"] == "custom" or entry["id"] in EDITABLE_ADDRESS,
+            }
+        )
     return {"providers": {"active": setting["providers"]["active"], "list": listed}, "assistant": setting["assistant"], "keys": where()}
 
 
@@ -290,8 +307,16 @@ def save_language_providers(body: LanguageSetting) -> dict:
             raise HTTPException(422, f"at most {MOST_CUSTOM} providers of your own")
         taken = {entry["id"] for entry in entries}
         number = next(n for n in range(1, MOST_CUSTOM * 4) if f"custom-{n}" not in taken)
-        entries.append({"id": f"custom-{number}", "kind": "custom", "name": body.add.name.strip()[:80] or f"Provider {number}",
-                        "base_url": _address(body.add.base_url), "model": body.add.model.strip()[:200], "key_ref": f"provider:custom-{number}"})
+        entries.append(
+            {
+                "id": f"custom-{number}",
+                "kind": "custom",
+                "name": body.add.name.strip()[:80] or f"Provider {number}",
+                "base_url": _address(body.add.base_url),
+                "model": body.add.model.strip()[:200],
+                "key_ref": f"provider:custom-{number}",
+            }
+        )
         setting["providers"]["active"] = f"custom-{number}"
     if body.entry is not None:
         entry = next((e for e in entries if e["id"] == body.entry.id), None)
@@ -366,7 +391,11 @@ def _failed(entry: dict, response: httpx.Response, key: str) -> HTTPException:
 
 
 def _model_list(entry: dict, key: str) -> list[dict]:
-    url = OPENCODE_MODELS if entry["id"] == "opencode-zen" and entry["base_url"].startswith("https://opencode.ai/inference/") else f"{entry['base_url']}/models"
+    url = (
+        OPENCODE_MODELS
+        if entry["id"] == "opencode-zen" and entry["base_url"].startswith("https://opencode.ai/inference/")
+        else f"{entry['base_url']}/models"
+    )
     try:
         response = httpx.get(url, headers=_headers(entry, key), timeout=20.0)
     except httpx.HTTPError as error:
@@ -482,7 +511,9 @@ def assistant_turn(body: AssistantTurn) -> dict:
         raise HTTPException(409, f"{entry['name']} has no key. Add one in Settings, AI providers.")
     kind, url = _endpoint(entry, key)
     try:
-        response = httpx.post(url, json=_request(kind, entry["model"], body.messages, body.tools), headers=_headers(entry, key), timeout=120.0)
+        response = httpx.post(
+            url, json=_request(kind, entry["model"], body.messages, body.tools), headers=_headers(entry, key), timeout=120.0
+        )
     except httpx.HTTPError as error:
         raise HTTPException(502, f"Could not reach {entry['name']}: {error.__class__.__name__}") from None
     if response.status_code != 200:

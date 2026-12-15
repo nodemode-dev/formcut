@@ -35,7 +35,11 @@ MANIFEST = ROOT / "agents" / "manifest.json"
 APP = "formcut"
 SERVER = ROOT / "backend" / "app" / "agent_mcp.py"
 HOST = ROOT / "backend" / "app" / "formext_host.py"
-DOCK = {"present": True, "positions": ["bottom", "right"], "tabs": ["shell", "claude", "codex", "cursor", "antigravity", "grok", "opencode", "ollama"]}
+DOCK = {
+    "present": True,
+    "positions": ["bottom", "right"],
+    "tabs": ["shell", "claude", "codex", "cursor", "antigravity", "grok", "opencode", "ollama"],
+}
 DOCK_DIR = ROOT / "frontend" / "src" / "dock"
 DOCK_VERSION = "2.3.1"
 
@@ -349,7 +353,11 @@ def install(args: list[str]) -> int:
 
 def clients() -> dict[str, bool]:
     finder = lookup()
-    on = {name: finder.find(name, override_vars=(f"FORMCUT_{name.upper()}_BIN",)).path is not None for name in CLIENTS if name in finder.PROGRAMS}
+    on = {
+        name: finder.find(name, override_vars=(f"FORMCUT_{name.upper()}_BIN",)).path is not None
+        for name in CLIENTS
+        if name in finder.PROGRAMS
+    }
     return {
         "claude": on["claude"],
         "codex": on["codex"] or (HOME / ".codex").exists(),

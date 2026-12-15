@@ -55,10 +55,25 @@ KEPT_FROM_CHILD = ("FORMCUT_REMOTE_TOKEN", window_key.STDOUT_ENV, CONFIG_ENV)
 REMOTE = "the terminal is open to the desktop only"
 # The family's finder is held to its hash, so formcut's own entries are registered here (C3): OpenCode and Ollama,
 # and Grok under its name, Grok Build.
-agent_lookup.register("opencode", "OpenCode", ("opencode",), setting="opencodeBin", install="curl -fsSL https://opencode.ai/install | bash",
-                      install_windows="npm install -g opencode-ai", home=(".opencode/bin",), windows=("home:.opencode/bin",))
-agent_lookup.register("ollama", "Ollama", ("ollama",), setting="ollamaBin", install="curl -fsSL https://ollama.com/install.sh | sh",
-                      install_windows="irm https://ollama.com/install.ps1 | iex", windows=("local:Programs/Ollama",))
+agent_lookup.register(
+    "opencode",
+    "OpenCode",
+    ("opencode",),
+    setting="opencodeBin",
+    install="curl -fsSL https://opencode.ai/install | bash",
+    install_windows="npm install -g opencode-ai",
+    home=(".opencode/bin",),
+    windows=("home:.opencode/bin",),
+)
+agent_lookup.register(
+    "ollama",
+    "Ollama",
+    ("ollama",),
+    setting="ollamaBin",
+    install="curl -fsSL https://ollama.com/install.sh | sh",
+    install_windows="irm https://ollama.com/install.ps1 | iex",
+    windows=("local:Programs/Ollama",),
+)
 _grok = {name: value for name, value in agent_lookup.PROGRAMS["grok"].items() if name not in ("title", "names")}
 agent_lookup.register("grok", "Grok Build", agent_lookup.PROGRAMS["grok"]["names"], **_grok)
 PROGRAMS = {
@@ -300,7 +315,10 @@ def agent_status() -> dict:
         }
     base = ollama_entry()["base_url"]
     if out["ollama"]["finding"] != "runs" and _ollama_answers(base):
-        out["ollama"] |= {"server": True, "said": f"Ollama answers at {base}: choose it in Settings, AI providers, Language models for the Assistant."}
+        out["ollama"] |= {
+            "server": True,
+            "said": f"Ollama answers at {base}: choose it in Settings, AI providers, Language models for the Assistant.",
+        }
     return out
 
 

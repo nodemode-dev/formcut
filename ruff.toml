@@ -12,8 +12,10 @@ line-length = 140
 
 # A standalone, standard-library-only tool the owner keeps in its own style; it
 # is left out of lint and format rather than rewritten to this file's rules. The Form Extension Contract kit's
-# resolver is vendored unchanged, so it is left out for the same reason.
-extend-exclude = ["setup/merge_macos_bundle_v1.0.0.py", "backend/app/formext_host.py"]
+# resolver is vendored unchanged, so it is left out for the same reason, and so is the family's shared key store
+# (form_secrets.py), which every Form app copies byte for byte. The Android stand-ins keep OpenCV's and ONNX
+# Runtime's own names and signatures, which this file's rules would rename.
+extend-exclude = ["setup/merge_macos_bundle_v1.0.0.py", "backend/app/formext_host.py", "backend/app/form_secrets.py", "backend/android_shims"]
 
 [lint]
 # The set the check was already applying, made explicit. Widening it is a

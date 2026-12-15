@@ -110,7 +110,9 @@ def _dropbox_content() -> str:
     return _base("CLOUD_DROPBOX_CONTENT", "https://content.dropboxapi.com")
 
 
-SECRET_FIELDS = tuple((name, *field) for name in PROVIDERS for field in (("app", "clientSecret"), ("account", "accessToken"), ("account", "refreshToken")))
+SECRET_FIELDS = tuple(
+    (name, *field) for name in PROVIDERS for field in (("app", "clientSecret"), ("account", "accessToken"), ("account", "refreshToken"))
+)
 
 
 def _read() -> dict:
