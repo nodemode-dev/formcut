@@ -39,6 +39,7 @@ import { announceEntry } from "./ui/desktop-entry";
 import { bootScale, syncScale, zoomIn, zoomOut, zoomReset } from "./ui/ui-scale";
 import { commands, runCommand } from "./commands";
 import { installWindowChrome } from "./ui/window-chrome";
+import { onAndroid } from "./android";
 
 bootScale();
 
@@ -137,6 +138,7 @@ localizeElement(document.body);
 // right to left included, as its file arrives (loadExtraLocales).
 void loadExtraLocales().then(() => document.dispatchEvent(new CustomEvent("formcut:locales")));
 void bin.load();
+if (onAndroid()) void import("./ui/infer").then((module) => module.serveModelRuns());
 Object.defineProperty(window, "formcut", { value: { engine, bin, actions, liveMix, loadExtraLocales, commands: { run: runCommand, list: commands } } });
 requestAnimationFrame(() => requestAnimationFrame(() => {
   const shell = (window as unknown as { __TAURI_INTERNALS__?: { invoke: (command: string) => Promise<unknown> } }).__TAURI_INTERNALS__;

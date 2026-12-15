@@ -18,9 +18,11 @@ from .providers import router as providers_router
 from .recovery import router as recovery
 from .render_api import router as render
 from .render_stream import router as playback
+from .save_sheet import router as save_sheet
 from .storage import router as storage
 from .templates import router as templates
 from .vfx_link import router as vfx_link
+from .window_infer import router as window_infer
 
 router = APIRouter()
 for module in (
@@ -45,5 +47,7 @@ for module in (
     extensions,
     notices,
     vfx_link,
+    window_infer,
+    save_sheet,
 ):
     router.include_router(module)
