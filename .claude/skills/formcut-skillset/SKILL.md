@@ -38,6 +38,7 @@ Start at `sub-skills/formcut-director/SUB-SKILL.md` for anything broad or unscop
 | Timeline behaviour, clips, keyframes and curves, waveforms and filmstrips, playback, audio scheduling, preview streaming | `timeline-and-render` |
 | The JSON-RPC surface, orchestration sessions and events, the MCP server and its tools, an external system driving formcut | `orchestration-and-mcp` |
 | Reviewing or making a change under this project's rules: surgical edits, stable DOM, tokens, versioned deliverables, verification bar | `build-discipline` |
+| formcut for Android, the language model providers and the Assistant, the agent dock's entries, the command list, menus and titlebar | `android-providers-menus` |
 
 ## Invariants that explain most bugs
 

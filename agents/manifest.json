@@ -124,6 +124,7 @@
     {
       "name": "formcut-skillset",
       "sub_skills": [
+        "android-providers-menus",
         "build-discipline",
         "engine-architect",
         "formcut-director",

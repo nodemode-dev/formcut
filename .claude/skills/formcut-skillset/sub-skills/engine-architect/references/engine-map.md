@@ -67,11 +67,12 @@ The rest is written by hand.
 | project_packages.py | /api/projects | 4 |
 | project_tracking.py | /api/track | 1 |
 | projects.py | /api/projects | 9 |
-| providers.py | /api/providers | 4 |
+| providers.py | /api/providers | 10 |
 | recovery.py | /api/recovery | 4 |
 | remote.py | /api/remote | 6 |
 | render_api.py | /api/render | 14 |
 | render_stream.py | /api/render | 1 |
+| save_sheet.py | /api/save-sheet | 3 |
 | stock.py | /api/stock | 7 |
 | storage.py | /api/storage | 3 |
 | subtitles.py | /api/subtitles | 2 |
@@ -85,6 +86,7 @@ The rest is written by hand.
 | vfx_link.py | /api/vfx-link | 3 |
 | voice_app.py | /api/speech/app | 4 |
 | webhooks.py | /api/webhooks | 5 |
+| window_infer.py | /api/infer | 3 |
 | window_key.py | /api/window | 3 |
 
 ## Modules with no routes of their own
@@ -118,13 +120,16 @@ the automation transports.
 - `fast_layers.py`
 - `features.py`
 - `ffmpeg_fetch.py`
+- `form_secrets.py`
 - `formext_host.py`
+- `formportal_paths.py`
 - `frame_cache.py`
 - `frames.py`
 - `gif_export.py`
 - `gpu.py`
 - `gpu_effects.py`
 - `gpu_frame.py`
+- `keys.py`
 - `local_diffusion.py`
 - `local_models.py`
 - `local_runner.py`

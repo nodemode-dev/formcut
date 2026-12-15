@@ -1,3 +1,8 @@
+---
+name: cutdown
+description: "Make shorter spots (:06, :15, :30) from a finished master with its voice-over and music bed through formcut's MCP tools: choosing scripts, joining the mix, cutting picture to the words, and delivering spots that pass QC."
+---
+
 # Cutdowns: shorter spots cut from a longer master
 
 Use for making :06, :15, :30 or similar spots from a finished master (a brand film, a promo, a long ad) with its
