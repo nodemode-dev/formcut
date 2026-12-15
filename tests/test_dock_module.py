@@ -55,7 +55,7 @@ def test_the_manifest_says_the_dock_is_there_with_the_tabs_the_adapter_offers():
     assert dock == {
         "present": True,
         "positions": ["bottom", "right"],
-        "tabs": ["shell", "claude", "codex", "cursor", "antigravity", "grok"],
+        "tabs": ["shell", "claude", "codex", "cursor", "antigravity", "grok", "opencode", "ollama"],
     }
     adapter = (SOURCE / "dock-adapter.ts").read_text(encoding="utf-8")
     offered = re.search(r"tabs: \(\) => \(\{ builtin: \[([^\]]+)\]", adapter).group(1)

@@ -1,14 +1,14 @@
 #!/usr/bin/env python3
-"""./formcut agents: Claude Code, Codex, Cursor, Antigravity and Grok Build driving formcut.
+"""./formcut agents: Claude Code, Codex, Cursor, Antigravity, Grok Build and OpenCode driving formcut.
 
   sync [--check]    regenerate the formcut-mcp skill's tool reference from the MCP server, write
                     agents/manifest.json (what formcut offers agents) and mirror .claude/skills/formcut-mcp
                     to .agents/skills; --check exits 1 when anything drifted
-  install [--dry-run] [claude|codex|cursor|antigravity|grok ...]
+  install [--dry-run] [claude|codex|cursor|antigravity|grok|opencode ...]
                     set the clients up for this user account: the MCP server (./formcut mcp from this checkout)
-                    and the formcut-mcp skill; all five by default (Antigravity: the MCP server only, in
+                    and the formcut-mcp skill; all six by default (Antigravity: the MCP server only, in
                     ~/.gemini/config/mcp_config.json; Grok Build: the MCP server only, in ~/.grok/config.toml,
-                    or $GROK_HOME/config.toml)
+                    or $GROK_HOME/config.toml; OpenCode: the MCP server only, in ~/.config/opencode/opencode.json)
   status            which clients are on this computer and whether the skill is in step
 
 Standard library only, so it runs before anything is installed.
@@ -30,12 +30,12 @@ SKILL = ROOT / ".claude" / "skills" / "formcut-mcp"
 MIRROR = ROOT / ".agents" / "skills" / "formcut-mcp"
 LAUNCHER = ROOT / "formcut"
 HOME = Path.home()
-CLIENTS = ("claude", "codex", "cursor", "antigravity", "grok")
+CLIENTS = ("claude", "codex", "cursor", "antigravity", "grok", "opencode")
 MANIFEST = ROOT / "agents" / "manifest.json"
 APP = "formcut"
 SERVER = ROOT / "backend" / "app" / "agent_mcp.py"
 HOST = ROOT / "backend" / "app" / "formext_host.py"
-DOCK = {"present": True, "positions": ["bottom", "right"], "tabs": ["shell", "claude", "codex", "cursor", "antigravity", "grok"]}
+DOCK = {"present": True, "positions": ["bottom", "right"], "tabs": ["shell", "claude", "codex", "cursor", "antigravity", "grok", "opencode", "ollama"]}
 DOCK_DIR = ROOT / "frontend" / "src" / "dock"
 DOCK_VERSION = "2.3.1"
 
@@ -308,14 +308,39 @@ def _grok(dry: bool) -> list[str]:
     return [f"grok: MCP server formcut added to {config}"]
 
 
+def _opencode_home() -> Path:
+    """OpenCode's user config folder: $XDG_CONFIG_HOME/opencode, else ~/.config/opencode."""
+    return Path(os.environ.get("XDG_CONFIG_HOME") or HOME / ".config") / "opencode"
+
+
+def _opencode(dry: bool) -> list[str]:
+    """2.37.0: OpenCode reads its MCP servers from opencode.json under "mcp", a local server's command as one list."""
+    config = _opencode_home() / "opencode.json"
+    try:
+        data = json.loads(config.read_text(encoding="utf-8") or "{}") if config.exists() else {}
+    except (OSError, ValueError):
+        data = None
+    if not isinstance(data, dict) or not isinstance(data.get("mcp", {}), dict):
+        return [f"opencode: {config} is not a config formcut can read; add mcp.formcut by hand: {LAUNCHER} mcp"]
+    if "formcut" in data.get("mcp", {}):
+        return [f"opencode: {config} already has mcp.formcut; left as it is"]
+    if not dry:
+        data.setdefault("mcp", {})["formcut"] = {"type": "local", "command": [str(LAUNCHER), "mcp"], "enabled": True}
+        config.parent.mkdir(parents=True, exist_ok=True)
+        part = config.with_name(config.name + ".part")
+        part.write_text(json.dumps(data, indent=2) + "\n", encoding="utf-8")
+        part.replace(config)
+    return [f"opencode: MCP server formcut -> {config}"]
+
+
 def install(args: list[str]) -> int:
     dry = "--dry-run" in args
     which = [a for a in args if not a.startswith("--")] or list(CLIENTS)
     unknown = [w for w in which if w not in CLIENTS]
     if unknown:
-        print(f"agents: unknown client {', '.join(unknown)} (claude, codex, cursor, antigravity or grok)")
+        print(f"agents: unknown client {', '.join(unknown)} (claude, codex, cursor, antigravity, grok or opencode)")
         return 2
-    steps = {"claude": _claude, "codex": _codex, "cursor": _cursor, "antigravity": _antigravity, "grok": _grok}
+    steps = {"claude": _claude, "codex": _codex, "cursor": _cursor, "antigravity": _antigravity, "grok": _grok, "opencode": _opencode}
     for name in which:
         for line in steps[name](dry):
             print(("(dry run) " if dry else "") + line)
@@ -324,13 +349,14 @@ def install(args: list[str]) -> int:
 
 def clients() -> dict[str, bool]:
     finder = lookup()
-    on = {name: finder.find(name, override_vars=(f"FORMCUT_{name.upper()}_BIN",)).path is not None for name in CLIENTS}
+    on = {name: finder.find(name, override_vars=(f"FORMCUT_{name.upper()}_BIN",)).path is not None for name in CLIENTS if name in finder.PROGRAMS}
     return {
         "claude": on["claude"],
         "codex": on["codex"] or (HOME / ".codex").exists(),
         "cursor": on["cursor"] or (HOME / ".cursor").exists(),
         "antigravity": on["antigravity"] or (HOME / ".gemini").exists(),
         "grok": on["grok"] or _grok_home().exists(),
+        "opencode": shutil.which("opencode") is not None or _opencode_home().exists(),
     }
 
 

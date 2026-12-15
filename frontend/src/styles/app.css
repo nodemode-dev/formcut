@@ -1952,3 +1952,12 @@ html[data-platform="android"] .titlebar-left .menu-item { flex: 0 0 auto; }
 html[data-platform="android"]:is([data-form="tablet"], [data-form="phone"]) #app { grid-template-rows: 48px 1fr; }
 html[data-platform="android"]:is([data-form="tablet"], [data-form="phone"]) .titlebar .menu-item,
 html[data-platform="android"]:is([data-form="tablet"], [data-form="phone"]) .titlebar .iconbtn { min-height: 40px; min-width: 40px; }
+
+/* The Assistant in the terminal panel (C2) and Android's Termux tab (C3). */
+.fc-assistant { height: 100%; overflow-y: auto; padding: var(--sp-3); display: flex; flex-direction: column; gap: var(--sp-2); }
+.fc-assistant-empty { margin: 0; color: var(--ink-faint); }
+.fc-assistant-row { margin: 0; white-space: pre-wrap; max-width: 80ch; }
+.fc-assistant-row.is-user { align-self: flex-end; padding: var(--sp-1) var(--sp-2); border-radius: var(--radius-s); background: var(--control); }
+.fc-assistant-row.is-note { color: var(--ink-faint); font-size: 12px; }
+.fc-termux { padding: var(--sp-3); display: flex; flex-direction: column; gap: var(--sp-2); align-items: flex-start; }
+.fc-termux-list { display: flex; flex-wrap: wrap; gap: var(--sp-2); }

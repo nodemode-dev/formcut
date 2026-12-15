@@ -8,19 +8,61 @@ import { text } from "./i18n/text";
 import { compact } from "./ui/compact";
 import { keyLabel } from "./ui/keymap";
 import { openSettings } from "./ui/settings-link";
+import { onAndroid, termuxProbe, termuxStart, type TermuxState } from "./android";
+import { assistantOn, assistantPane, onAssistant } from "./ui/assistant";
 
 export const DOCK_KEY = "formcut.dock";
 export const DOCK_SIZES = { minHeight: 120, defaultHeight: 260, maxHeightShare: 0.45, keepHeight: 440, minWidth: 320, defaultWidth: 400, maxWidthShare: 0.4, keepWidth: 940 };
 
 type Kind = Exclude<PtyKind, "agent"> | Extra;
-type Extra = "antigravity" | "grok";
+type Extra = "antigravity" | "grok" | "opencode" | "ollama";
 type Told = Partial<DockProgramStatus> & { finding?: string; said?: string };
 type Row = { id: string; title: string; alive: boolean; kind: string; tip?: string };
 type Frame = { type?: string; data?: string };
 type Question = { id: string; action?: string; tool?: string; agent?: string; client?: string; what?: string; offers?: string[]; always?: string; expires?: number; notes?: string[] };
 type Withdrawals = { seq: number; events: Array<{ type: string; id: string }> };
 
-const KINDS: Kind[] = ["shell", "claude", "codex", "cursor", "antigravity", "grok"];
+const KINDS: Kind[] = ["shell", "claude", "codex", "cursor", "antigravity", "grok", "opencode", "ollama"];
+const TERMUX_AGENTS: Array<[string, string]> = [["claude", "Claude Code"], ["codex", "Codex"], ["opencode", "OpenCode"], ["grok", "Grok Build"]];
+
+/** Android: the agents Termux reports on its PATH, each started there, or the two steps that let formcut ask (C3). */
+function termuxTab(host: HTMLElement): void {
+  const box = document.createElement("div");
+  box.className = "fc-termux";
+  const say = document.createElement("p");
+  say.className = "fc-dock-note";
+  const list = document.createElement("div");
+  list.className = "fc-termux-list";
+  const again = document.createElement("button");
+  again.type = "button";
+  again.className = "tool-chip";
+  again.textContent = t("termux.check");
+  box.append(say, list, again);
+  host.append(box);
+  const buttons = new Map<string, HTMLButtonElement>();
+  const paint = (state: TermuxState) => {
+    const words = state.ready ? (state.found.length ? "" : t("termux.none")) : state.missing === "termux" ? t("termux.install") : `${t("termux.step1")} ${t("termux.step2")}`;
+    if (say.textContent !== words) say.textContent = words;
+    if (say.hidden === !words) say.hidden = !words;
+    for (const [id, label] of TERMUX_AGENTS) {
+      const on = state.ready && state.found.includes(id);
+      let button = buttons.get(id);
+      if (!button && on) {
+        button = document.createElement("button");
+        button.type = "button";
+        button.className = "tool-chip";
+        button.textContent = t("termux.start").replace("{agent}", label);
+        button.addEventListener("click", () => { if (!termuxStart(id)) say.textContent = `${t("termux.step1")} ${t("termux.step2")}`; });
+        buttons.set(id, button);
+        list.append(button);
+      }
+      if (button && button.hidden === on) button.hidden = !on;
+    }
+  };
+  const probe = () => void termuxProbe().then(paint).catch(() => paint({ ready: false, missing: "termux", found: [] }));
+  again.addEventListener("click", probe);
+  probe();
+}
 const CHOICES: ConsentChoice[] = ["deny", "once", "always"];
 const COVERED = ".modal-scrim:not([hidden]),.set-scrim:not([hidden]),.start-overlay:not([hidden])";
 
@@ -135,7 +177,7 @@ export function agentQuestion(raw: Question): void {
   void watch();
 }
 
-const available = (): boolean => !compact() && !document.querySelector(COVERED);
+const available = (): boolean => (onAndroid() || !compact()) && !document.querySelector(COVERED);
 
 const adapter: DockAdapter<Extra> = {
   words: { app: "formcut", noun: "video", lead: "Claude Code works on your {noun} in {app} with you: say what you want done.", example: "cut the pauses and add captions", start: "./formcut" },
@@ -143,7 +185,17 @@ const adapter: DockAdapter<Extra> = {
   passKey: () => false,
   isDockChord: (event) => event.code === "KeyJ" && (event.metaKey || event.ctrlKey) && !event.shiftKey && !event.altKey && available(),
   chordLabel: () => keyLabel("mod+j"),
-  tabs: () => ({ builtin: ["shell", "claude", "codex", "cursor", "antigravity", "grok"] }),
+  tabs: () => ({ builtin: ["shell", "claude", "codex", "cursor", "antigravity", "grok", "opencode", "ollama"].filter(() => !onAndroid()).concat(assistantOn() ? ["chat"] : []) as Array<Kind | "chat">,
+    own: onAndroid() ? [{ id: "termux", label: t("termux.title"), icon: "terminal", mount: termuxTab }] : [],
+  }),
+  strings: {
+    grok: "Grok Build",
+    chatWith: "Assistant",
+    chatAbout: "Ask the Assistant about your {noun}",
+    tourInstalledBody: "Claude Code is installed. The robot button here opens it; the first time, it may ask you to sign in. Codex, Cursor, Antigravity, Grok Build, OpenCode and Ollama each get a button of their own here when they are on this computer, and More agents installs any that are missing.",
+    tourReadyBody: "Claude Code is installed and signed in. The robot button here opens it when you want it to take on a bigger job. Codex, Cursor, Antigravity, Grok Build, OpenCode and Ollama each get a button of their own here when they are on this computer, and More agents installs any that are missing.",
+  },
+  chat: assistantPane(),
   classes: { iconButton: "iconbtn", button: "tool-chip", primaryButton: "is-primary", input: "", select: "", note: "fc-dock-note" },
   t: (key, english) => { const name = `dock.${key}`; const own = t(name); return own === name ? text(english) : own; },
   onTheme: () => undefined,
@@ -159,8 +211,10 @@ const adapter: DockAdapter<Extra> = {
   install: async (kind, options) => terminal(await call<Row>("/api/terminal/install", "POST", { kind, ...options })),
   agentStatus: async (): Promise<DockAgentStatus<Extra> | null> => {
     try {
-      const told = await call<Partial<Record<"claude" | "codex" | "cursor" | Extra, Told>>>("/api/terminal/agents");
-      return { claude: program(told.claude), codex: program(told.codex), cursor: program(told.cursor), antigravity: program(told.antigravity), grok: program(told.grok) };
+      if (onAndroid()) return {};
+      const told = await call<Partial<Record<"claude" | "codex" | "cursor" | Extra, Told & { title?: string }>>>("/api/terminal/agents");
+      const named = (row?: Told & { title?: string }) => ({ ...program(row), ...(row?.title ? { label: row.title } : {}) });
+      return { claude: program(told.claude), codex: program(told.codex), cursor: program(told.cursor), antigravity: program(told.antigravity), grok: named(told.grok), opencode: named(told.opencode), ollama: named(told.ollama) };
     } catch { return null; }
   },
   consent: {
@@ -199,6 +253,7 @@ export function installDock(host: HTMLElement, before: Node | null = null): Dock
   if (dock) return dock;
   dock = new Dock(adapter);
   dock.mount(host, before);
+  onAssistant(() => dock?.refresh());
   return dock;
 }
 
