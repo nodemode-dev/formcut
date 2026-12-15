@@ -1397,6 +1397,7 @@
   "conn.agents": "AI agenti",
   "conn.agents.hint": "Neka Claude Code, Codex, Cursor ili bilo koji MCP klijent upravlja formcutom. Dodajte ga jednom; dok formcut radi, agent ga sam pronalazi.",
   "conn.agents.runThis": "Pokrenite ovo u terminalu:",
+  "conn.portal": "Ovaj formcut je FormPortalova instalacija, u {folder}",
   "conn.agents.addTo": "Dodajte ovo u {file}:",
   "conn.agents.any": "Bilo koji drugi MCP klijent: naredba i njezini argumenti",
   "conn.agents.copy": "Kopiraj",

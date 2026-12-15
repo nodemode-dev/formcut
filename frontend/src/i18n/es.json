@@ -1396,6 +1396,7 @@
   "conn.agents": "Agentes de IA",
   "conn.agents.hint": "Deja que Claude Code, Codex, Cursor, Antigravity o cualquier cliente MCP controlen formcut. Añádelo una vez; mientras formcut esté abierto, el agente lo encuentra solo.",
   "conn.agents.runThis": "Ejecuta esto en una terminal:",
+  "conn.portal": "Este formcut es la instalación de FormPortal, en {folder}",
   "conn.agents.addTo": "Añade esto a {file}:",
   "conn.agents.any": "Cualquier otro cliente MCP: el comando y sus argumentos",
   "conn.agents.copy": "Copiar",

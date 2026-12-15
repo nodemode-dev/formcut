@@ -1794,7 +1794,8 @@ Makes the whole window larger or smaller: text, panels and controls.|Agrandit ou
 Custom size (%)|Taille personnalisée (%)|Dimensione personalizzata (%)|カスタムサイズ (%)|사용자 지정 크기 (%)|Tamanho personalizado (%)|Свой размер (%)|Özel boyut (%)|自定义大小 (%)|自訂大小 (%)
 Zoom In|Agrandir|Ingrandisci|拡大|확대|Ampliar|Увеличить|Büyüt|放大|放大
 Zoom Out|Réduire|Riduci|縮小|축소|Reduzir|Уменьшить|Küçült|缩小|縮小
-Actual Size|Taille réelle|Dimensioni effettive|実際のサイズ|실제 크기|Tamanho real|Фактический размер|Gerçek boyut|实际大小|實際大小`;
+Actual Size|Taille réelle|Dimensioni effettive|実際のサイズ|실제 크기|Tamanho real|Фактический размер|Gerçek boyut|实际大小|實際大小
+This formcut is FormPortal's install, in {folder}|Ce formcut est l'installation de FormPortal, dans {folder}|Questo formcut è l'installazione di FormPortal, in {folder}|この formcut は FormPortal のインストールです（{folder}）|이 formcut은 FormPortal이 설치한 것입니다({folder})|Este formcut é a instalação do FormPortal, em {folder}|Этот formcut установлен FormPortal, в {folder}|Bu formcut FormPortal kurulumudur, {folder} içinde|此 formcut 是 FormPortal 安装的，位于 {folder}|此 formcut 是 FormPortal 安裝的，位於 {folder}`;
 export const PHRASES: Record<string, Record<string, string>> = Object.fromEntries(codes.map(c => [c, {}]));
 for (const row of rows.split("\n")) {
   const [source, ...values] = row.split("|");

@@ -418,7 +418,13 @@ export function installSettingsPopout(engine: ProjectEngine, bin: MediaBin, open
     if (agentList.childElementCount) return;
     const res = await fetch("/api/agents/connect");
     if (!res.ok) return;
-    const data = (await res.json()) as { clients: Array<{ id: string; name: string; kind: string; file: string | null; text: string }> };
+    const data = (await res.json()) as { portal?: { portal: boolean; folder: string }; clients: Array<{ id: string; name: string; kind: string; file: string | null; text: string }> };
+    if (data.portal?.portal) {
+      const portal = document.createElement("small");
+      portal.className = "panel-note";
+      portal.textContent = t("conn.portal").replace("{folder}", data.portal.folder);
+      agentList.append(portal);
+    }
     for (const client of data.clients) {
       const card = document.createElement("div");
       card.className = "agent-card";

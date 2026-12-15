@@ -1396,6 +1396,7 @@
   "conn.agents": "KI-Agenten",
   "conn.agents.hint": "Lass Claude Code, Codex, Cursor, Antigravity oder einen anderen MCP-Client formcut steuern. Einmal hinzufügen; solange formcut läuft, findet der Agent es von selbst.",
   "conn.agents.runThis": "Im Terminal ausführen:",
+  "conn.portal": "Dieses formcut ist die Installation von FormPortal, in {folder}",
   "conn.agents.addTo": "Füge dies zu {file} hinzu:",
   "conn.agents.any": "Jeder andere MCP-Client: Befehl und Argumente",
   "conn.agents.copy": "Kopieren",

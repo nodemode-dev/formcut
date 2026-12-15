@@ -1397,6 +1397,7 @@
   "conn.agents": "وكلاء الذكاء الاصطناعي",
   "conn.agents.hint": "دع Claude Code أو Codex أو Cursor أو أي عميل MCP يقود formcut. أضفه مرة واحدة؛ وما دام formcut يعمل، يجده الوكيل بنفسه.",
   "conn.agents.runThis": "شغّل هذا في طرفية:",
+  "conn.portal": "نسخة formcut هذه مثبّتة عبر FormPortal، في {folder}",
   "conn.agents.addTo": "أضف هذا إلى {file}:",
   "conn.agents.any": "أي عميل MCP آخر: الأمر ووسائطه",
   "conn.agents.copy": "نسخ",

@@ -1397,6 +1397,7 @@
   "conn.agents": "عامل‌های هوش مصنوعی",
   "conn.agents.hint": "اجازه دهید Claude Code، Codex، Cursor یا هر کلاینت MCP دیگری formcut را هدایت کند. یک بار بیفزاییدش؛ تا وقتی formcut در حال اجراست، عامل خودش آن را پیدا می‌کند.",
   "conn.agents.runThis": "این را در ترمینال اجرا کنید:",
+  "conn.portal": "این formcut نصب FormPortal است، در {folder}",
   "conn.agents.addTo": "این را به {file} بیفزایید:",
   "conn.agents.any": "هر کلاینت MCP دیگر: فرمان و آرگومان‌هایش",
   "conn.agents.copy": "رونوشت",

@@ -1397,6 +1397,7 @@
   "conn.agents": "סוכני בינה מלאכותית",
   "conn.agents.hint": "תנו ל-Claude Code,‏ Codex,‏ Cursor או לכל לקוח MCP להפעיל את formcut. הוסיפו אותו פעם אחת; כל עוד formcut פועל, הסוכן מוצא אותו בעצמו.",
   "conn.agents.runThis": "הריצו את זה במסוף:",
+  "conn.portal": "formcut זה הוא ההתקנה של FormPortal, ב-{folder}",
   "conn.agents.addTo": "הוסיפו את זה ל-{file}:",
   "conn.agents.any": "כל לקוח MCP אחר: הפקודה והארגומנטים שלה",
   "conn.agents.copy": "העתקה",
