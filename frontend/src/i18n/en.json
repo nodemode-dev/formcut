@@ -940,6 +940,7 @@
   "missing.searching": "Searching…",
   "missing.useAnyway": "Use it anyway?",
   "file.collect": "Collect files…",
+  "file.collectAndroid": "Android gives formcut no folder to collect into; save the project file instead",
   "file.collecting": "Collecting files…",
   "file.collected": "Collected into",
   "share.cloud": "Cloud",

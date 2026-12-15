@@ -941,6 +941,7 @@
   "missing.searching": "در حال جست‌وجو…",
   "missing.useAnyway": "با این حال استفاده شود؟",
   "file.collect": "جمع‌آوری فایل‌ها…",
+  "file.collectAndroid": "Android پوشه‌ای برای جمع‌آوری به formcut نمی‌دهد؛ به‌جای آن فایل پروژه را ذخیره کنید",
   "file.collecting": "در حال جمع‌آوری فایل‌ها…",
   "file.collected": "جمع‌آوری شد در",
   "share.cloud": "ابر",

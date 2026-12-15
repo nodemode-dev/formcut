@@ -39,9 +39,10 @@ import { announceEntry } from "./ui/desktop-entry";
 import { bootScale, syncScale, zoomIn, zoomOut, zoomReset } from "./ui/ui-scale";
 import { commands, runCommand } from "./commands";
 import { installWindowChrome } from "./ui/window-chrome";
-import { onAndroid } from "./android";
+import { installAndroidSaves, onAndroid } from "./android";
 
 bootScale();
+installAndroidSaves();
 
 if ("serviceWorker" in navigator) {
   void navigator.serviceWorker.register("/sw.js").catch(() => {});

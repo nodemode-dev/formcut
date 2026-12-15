@@ -15,6 +15,7 @@ import { openInstagram } from "./instagram";
 import { openCloudUpload } from "./cloud";
 import { activeProfile, onInterfaceMode, type InterfaceProfile } from "./interface-mode";
 import { addCommands, runCommand } from "../commands";
+import { onAndroid, openThroughPicker, saveThroughSheet } from "../android";
 
 export interface AppActions {
   save: () => void;
@@ -177,6 +178,14 @@ export function buildTitlebar(engine: ProjectEngine, actions?: AppActions): HTML
     try {
       const saved = await saveProject(engine);
       if (!saved) { showToast(t("toast.savefail")); hideToastSoon(2500); return; }
+      if (onAndroid()) {
+        // Android: the project file is written where the engine can serve it, then saved through the save sheet
+        const place = await api<{ path: string; url: string }>("/api/save-sheet/place", { name: `${saved.title || "Untitled"}.fmc` });
+        await api("/api/project-files/save", { projectId: saved.id, path: place.path });
+        if (await saveThroughSheet(place.url, decodeURIComponent(place.url.split("/").pop() ?? "project.fmc"))) showToast(t("toast.saved"));
+        hideToastSoon(2500);
+        return;
+      }
       const chosen = await api<{ paths: string[] }>("/api/system/choose", { kind: "save", title: t("file.saveAs"), defaultName: `${saved.title || "Untitled"}.fmc` });
       if (!chosen.paths.length) return;
       const written = await api<{ path: string }>("/api/project-files/save", { projectId: saved.id, path: chosen.paths[0] });
@@ -271,7 +280,9 @@ export function buildTitlebar(engine: ProjectEngine, actions?: AppActions): HTML
   const openFile = async () => {
       // a .fmc file: its project into the editor, its media linked back where found, the rest offered to Locate
       try {
-        const chosen = await api<{ paths: string[] }>("/api/system/choose", { kind: "open", title: t("file.openFile"), types: ["fc", "fmc"] });
+        const chosen = onAndroid()
+          ? { paths: await openThroughPicker(["*/*"]) }
+          : await api<{ paths: string[] }>("/api/system/choose", { kind: "open", title: t("file.openFile"), types: ["fc", "fmc"] });
         if (!chosen.paths.length) return;
         const opened = await api<{ project: { id: string }; missing: MissingItem[] }>("/api/project-files/open", { path: chosen.paths[0] });
         const ok = await openProject(engine, opened.project.id);
@@ -288,7 +299,7 @@ export function buildTitlebar(engine: ProjectEngine, actions?: AppActions): HTML
     { id: "file.open", menu: "file", label: () => t("file.openFile"), run: openFile },
     { id: "file.save", menu: "file", label: () => t("file.save"), keys: "mod+s", native: true, run: () => doSave() },
     { id: "file.save-as", menu: "file", label: () => t("file.saveAs"), keys: "mod+shift+s", run: saveAs },
-    { id: "file.collect", menu: "file", label: () => t("file.collect"), run: collect },
+    { id: "file.collect", menu: "file", label: () => t("file.collect"), run: collect, reason: () => (onAndroid() ? t("file.collectAndroid") : null) },
     { id: "file.export", menu: "file", label: () => t("btn.export"), separator: true, run: () => exportBtn.click() },
   );
   menu.addEventListener("click", async (ev) => {

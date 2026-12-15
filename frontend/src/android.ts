@@ -49,6 +49,35 @@ export function openThroughPicker(accept: string[], multiple = false): Promise<s
   return ask<string[]>((id, bridge) => bridge.openFiles(id, accept.join(","), multiple));
 }
 
+/** A file the window made (a blob), held by the engine and then saved through the save sheet. */
+export async function saveBlobThroughSheet(blob: Blob, name: string): Promise<boolean> {
+  const held = await fetch(`/api/save-sheet/hold?name=${encodeURIComponent(name)}`, { method: "POST", body: blob });
+  if (!held.ok) throw new Error(((await held.json().catch(() => ({}))) as { detail?: string }).detail ?? `Request failed (${held.status})`);
+  return saveThroughSheet(((await held.json()) as { url: string }).url, name, blob.type || "application/octet-stream");
+}
+
+/** Android: a link that would download (an export, captions, a preset, a template) goes to the save sheet instead. */
+export function installAndroidSaves(): void {
+  if (!onAndroid()) return;
+  const route = (link: HTMLAnchorElement): boolean => {
+    if (!link.hasAttribute("download") || !link.href) return false;
+    const name = link.download || link.href.split("/").pop() || "formcut-file";
+    const saved = link.href.startsWith("blob:")
+      ? fetch(link.href).then((reply) => reply.blob()).then((blob) => saveBlobThroughSheet(blob, name))
+      : saveThroughSheet(link.href, name);
+    void saved.catch((error: unknown) => document.dispatchEvent(new CustomEvent("formcut:toast", { detail: { message: error instanceof Error ? error.message : String(error) } })));
+    return true;
+  };
+  const click = HTMLAnchorElement.prototype.click;
+  HTMLAnchorElement.prototype.click = function (this: HTMLAnchorElement) {
+    if (!route(this)) click.call(this);
+  };
+  document.addEventListener("click", (event) => {
+    const link = (event.target as Element | null)?.closest?.("a[download]");
+    if (link instanceof HTMLAnchorElement && route(link)) event.preventDefault();
+  }, true);
+}
+
 export function termuxProbe(): Promise<TermuxState> {
   return ask<TermuxState>((id, bridge) => bridge.termuxProbe(id));
 }

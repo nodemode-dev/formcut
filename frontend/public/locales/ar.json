@@ -941,6 +941,7 @@
   "missing.searching": "جارٍ البحث…",
   "missing.useAnyway": "استخدامه على أي حال؟",
   "file.collect": "جمع الملفات…",
+  "file.collectAndroid": "لا يعطي Android تطبيق formcut مجلدًا للجمع فيه؛ احفظ ملف المشروع بدلًا من ذلك",
   "file.collecting": "جارٍ جمع الملفات…",
   "file.collected": "جُمعت في",
   "share.cloud": "السحابة",

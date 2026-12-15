@@ -941,6 +941,7 @@
   "missing.searching": "מחפש…",
   "missing.useAnyway": "להשתמש בכל זאת?",
   "file.collect": "איסוף קבצים…",
+  "file.collectAndroid": "Android לא נותן ל-formcut תיקייה לאסוף אליה; שמרו את קובץ הפרויקט במקום זאת",
   "file.collecting": "אוסף קבצים…",
   "file.collected": "נאסף אל",
   "share.cloud": "ענן",

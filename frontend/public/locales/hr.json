@@ -941,6 +941,7 @@
   "missing.searching": "Pretraživanje…",
   "missing.useAnyway": "Ipak upotrijebiti?",
   "file.collect": "Prikupi datoteke…",
+  "file.collectAndroid": "Android formcutu ne daje mapu za prikupljanje; umjesto toga spremite datoteku projekta",
   "file.collecting": "Prikupljanje datoteka…",
   "file.collected": "Prikupljeno u",
   "share.cloud": "Oblak",
