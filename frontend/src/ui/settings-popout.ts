@@ -22,6 +22,7 @@ import { buildInstagramSettings } from "./instagram";
 import { buildCloudSettings } from "./cloud";
 import { buildRemoteSettings } from "./remote-settings";
 import { entryStatus, setEntry, type EntryStatus } from "./desktop-entry";
+import { desktopTitlebar, setDesktopTitlebar } from "./window-chrome";
 import { UI_SCALE_EVENT, UI_SCALE_PRESETS, readScale, setScale } from "./ui-scale";
 import { autosaveEnabled, setAutosaveEnabled } from "../engine/persistence";
 
@@ -277,6 +278,18 @@ export function installSettingsPopout(engine: ProjectEngine, bin: MediaBin, open
   };
   void entryStatus().then(showEntry);
   menuBox.addEventListener("change", () => void setEntry(menuBox.checked).then(showEntry));
+  const barRows = group(appearance, "titlebar.group", "titlebar.hint");
+  const barSection = barRows.parentElement!;
+  barSection.hidden = true;
+  const barBox = document.createElement("input");
+  barBox.type = "checkbox";
+  row(barRows, "titlebar.desktop", barBox);
+  void desktopTitlebar().then((on) => {
+    if (on === null) return;
+    barSection.hidden = false;
+    if (barBox.checked !== on) barBox.checked = on;
+  });
+  barBox.addEventListener("change", () => void setDesktopTitlebar(barBox.checked));
 
   // --- AI providers ----------------------------------------------------------
   // One panel per provider, all state from the engine: the key lives there, so

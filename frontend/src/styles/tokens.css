@@ -92,6 +92,7 @@
   --z-overlay: 700;
   --z-viewer: 750; /* a full-screen picture above an overlay such as Studio */
   --z-toast: 800;
+  --z-edge: 900; /* the window's resize edges on Linux and Windows, above everything they border */
 }
 
 /* The light profiles keep the family chrome without black strips: the rim is the profile's edge and the tab strip a

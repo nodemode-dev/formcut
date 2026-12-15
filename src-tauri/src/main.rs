@@ -7,6 +7,7 @@ mod engine_start;
 mod reveal;
 #[cfg(target_os = "linux")]
 mod system_wayland;
+mod titlebar;
 mod ui_scale;
 #[cfg(windows)]
 mod win_job;
@@ -87,7 +88,10 @@ fn main() {
             desktop_entry_status,
             desktop_entry_set,
             ui_scale::ui_scale_get,
-            ui_scale::ui_scale_set
+            ui_scale::ui_scale_set,
+            titlebar::titlebar_get,
+            titlebar::titlebar_set,
+            titlebar::menu_set
         ])
         .on_page_load(|webview, payload| {
             if payload.event() == tauri::webview::PageLoadEvent::Started {
@@ -178,6 +182,12 @@ fn main() {
             #[cfg(not(target_os = "macos"))]
             drop(menu);
             app.on_menu_event(|handle, event| {
+                if let Some(script) = titlebar::run_command(event.id().as_ref()) {
+                    if let Some(webview) = handle.get_webview_window("main") {
+                        let _ = webview.eval(&script);
+                    }
+                    return;
+                }
                 let script = match event.id().as_ref() {
                     "file-new" => "window.formcut && window.formcut.actions.newProject()",
                     "file-save" => "window.formcut && window.formcut.actions.save()",

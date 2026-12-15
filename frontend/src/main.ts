@@ -37,6 +37,8 @@ import { buildToolTray } from "./ui/tool-tray";
 import { buildStartScreen } from "./ui/start-screen";
 import { announceEntry } from "./ui/desktop-entry";
 import { bootScale, syncScale, zoomIn, zoomOut, zoomReset } from "./ui/ui-scale";
+import { commands, runCommand } from "./commands";
+import { installWindowChrome } from "./ui/window-chrome";
 
 bootScale();
 
@@ -114,6 +116,7 @@ installBehaviours();
 const settingsButton = titlebar.querySelector<HTMLElement>('[data-ref="settings"]');
 if (settingsButton) installSettingsPopout(engine, bin, settingsButton);
 installEditorActions(engine, bin);
+installWindowChrome(titlebar, toggleDock, () => settingsButton?.click());
 installExtensionsMenu();
 installHelpMenu((id) => actions.openDemo(id).catch((error: unknown) => {
   document.dispatchEvent(new CustomEvent("formcut:toast", { detail: { message: error instanceof Error ? error.message : String(error) } }));
@@ -134,7 +137,7 @@ localizeElement(document.body);
 // right to left included, as its file arrives (loadExtraLocales).
 void loadExtraLocales().then(() => document.dispatchEvent(new CustomEvent("formcut:locales")));
 void bin.load();
-Object.defineProperty(window, "formcut", { value: { engine, bin, actions, liveMix, loadExtraLocales } });
+Object.defineProperty(window, "formcut", { value: { engine, bin, actions, liveMix, loadExtraLocales, commands: { run: runCommand, list: commands } } });
 requestAnimationFrame(() => requestAnimationFrame(() => {
   const shell = (window as unknown as { __TAURI_INTERNALS__?: { invoke: (command: string) => Promise<unknown> } }).__TAURI_INTERNALS__;
   if (shell) requestAnimationFrame(() => void shell.invoke("app_ready").catch(() => undefined));

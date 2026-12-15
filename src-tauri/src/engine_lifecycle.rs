@@ -139,8 +139,10 @@ pub async fn supervise(
                             )
                         })
                         .unwrap_or(crate::FALLBACK_LOGICAL);
+                    let titlebar = crate::titlebar::kind(&handle);
                     match WebviewWindowBuilder::new(&handle, "main", WebviewUrl::External(url))
                         .title("FormCut")
+                        .decorations(titlebar != "own")
                         .visible(crate::reveal::BUILD_VISIBLE)
                         .background_color(crate::reveal::BACKGROUND)
                         .inner_size(width, height)
@@ -152,7 +154,7 @@ pub async fn supervise(
                         // files dropped from the system's file manager reach the page's own drop zones
                         .disable_drag_drop_handler()
                         .initialization_script(format!(
-                            "if (window.location.origin === {origin:?}) {{ window.__FORMCUT_WINDOW_KEY = {value:?}; }}"
+                            "if (window.location.origin === {origin:?}) {{ window.__FORMCUT_WINDOW_KEY = {value:?}; }} window.__FORMCUT_TITLEBAR__ = {titlebar:?};"
                         ))
                         .build()
                     {

@@ -145,7 +145,8 @@ def test_the_interface_offers_project_files_linking_and_the_missing_media_dialog
     menu, bar, pane, dialog = (
         (ui / name).read_text(encoding="utf-8") for name in ("file-menu.ts", "titlebar.ts", "media-pane.ts", "missing-media.ts")
     )
-    assert '["open-file", "file.openFile"]' in menu and '["save-as", "file.saveAs"]' in menu
+    assert 'commands("file")' in menu and '{ id: "file.open", menu: "file", label: () => t("file.openFile")' in bar
+    assert '{ id: "file.save-as", menu: "file", label: () => t("file.saveAs")' in bar
     assert "/api/project-files/open" in bar and "/api/project-files/save" in bar and "showMissingMedia(" in bar
     assert "/api/media/link" in pane and "/api/system/dialogs" in pane and "showMissingMedia(" in pane
     assert "/api/media/relink-search" in dialog and "/relink`" in dialog and "missing.useAnyway" in dialog
@@ -186,7 +187,8 @@ def test_save_and_the_start_screen_offer_project_files():
 
     ui = Path(__file__).resolve().parents[1] / "frontend" / "src" / "ui"
     bar, home, menu = ((ui / name).read_text(encoding="utf-8") for name in ("titlebar.ts", "start-screen.ts", "file-menu.ts"))
-    assert '["collect", "file.collect"]' in menu and "/api/project-files/collect" in bar
+    assert 'commands("file")' in menu and '{ id: "file.collect", menu: "file", label: () => t("file.collect")' in bar
+    assert "/api/project-files/collect" in bar
     assert "ev.shiftKey ? saveAs() : doSave(true)" in bar and "offered.has(result.id)" in bar
     assert 'fromFile.dataset.act = "open-file"' in home and "project.file ?" in home
 
