@@ -20,6 +20,11 @@ The full licence text of everything that ships (the Python runtime and packages,
 | keyring | MIT | keeps the key that seals the outside agents choice in the system keychain (backend/app/seal.py), and every API key and token through the family's key store (backend/app/form_secrets.py, backend/app/keys.py) | ship |
 | cryptography | Apache-2.0 OR BSD-3-Clause | AES-GCM for the key store's sealed file where no keychain answers, and on Android with the Keystore's data key (backend/app/form_secrets.py) | ship |
 | yt-dlp | Unlicense (public domain) | URL media import, invoked as a module subprocess | ship |
+| Chaquopy 17.2.0 (with the CPython 3.13 it embeds, and OpenSSL, SQLite, bzip2 and xz linked by it) | MIT; PSF-2.0; Apache-2.0; public domain; bzip2-1.0.6; 0BSD | runs the engine inside formcut for Android (android/) | ship (Android) |
+| AndroidX AppCompat, Activity, Core, WebKit; Kotlin standard library 2.2.21 | Apache-2.0 | the Android app's shell | ship (Android) |
+| pydantic-core 2.50.5 (built for Android by setup/android_wheels.py), numpy 1.26.2, Pillow 11.0.0, cffi 1.17.1 (Chaquopy's index) | MIT; BSD-3-Clause; MIT-CMU; MIT | the engine's packages on Android, the same projects as the desktop's | ship (Android) |
+| LGPL FFmpeg 7.1.5 for aarch64-linux-android (formai-binaries) | LGPL-2.1-or-later | ffmpeg and ffprobe as separate programs inside the APK (libffmpeg.so, libffprobe.so, the FFmpeg libraries), never linked into the app; the same source offer as the desktop's | ship (Android) |
+| backend/android_shims (formcut's own OpenCV and ONNX Runtime stand-ins) | Apache-2.0 | OpenCV's calls in numpy and Pillow, and model runs handed to the window's onnxruntime-web, on Android only | ship (Android) |
 | @huggingface/transformers | Apache-2.0 | in-browser Whisper transcription | ship |
 | onnxruntime-web 1.31.0-dev.20260914 (with onnxruntime-common 1.30.0 and flatbuffers) | MIT; flatbuffers Apache-2.0 | the runtime transformers.js uses for Whisper in the window, including its WebAssembly files | ship |
 | PyAV 18.1.0 (`av`) | BSD-3-Clause | in-process video decoding (`backend/app/video_source.py`); the release builds it from source with `setup/build_lgpl_av`, never the PyPI wheel, which links GPL x264 and x265; `backend/freeze.py` refuses to freeze a PyAV linked to anything else | ship |

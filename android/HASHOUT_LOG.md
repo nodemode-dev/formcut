@@ -1,0 +1,13 @@
+# HASHOUT_LOG · Android shell
+
+Reasoning behind the Android app, newest first.
+
+## 2.37.0 · formcut for Android, the real build (CONTRACTS.md C5, C9, Termux)
+
+- **Replaces the phone shell.** `mobile/` only opened a computer's formcut over the network; it is gone (the first commit of this branch). This shell is FormPDF's: Kotlin, Chaquopy running the engine's own Python, the window in a WebView. Application id `ai.nodemode.formcut`: the desktop identifier `app.formcut.desktop` is a macOS bundle id and stays as it is.
+- **Programs from the APK only.** Android refuses to run a program from an app's writable storage, so FFmpeg and ffprobe are native libraries (`libffmpeg.so`, `libffprobe.so`, and every FFmpeg library under its own name) with `extractNativeLibs` and legacy packaging, so they exist as files in `nativeLibraryDir`. The engine links them under their plain names in `files/bin` and puts only that folder on PATH; `FORMCUT_FFMPEG_AUTO=0` keeps the desktop's first-run download from ever starting.
+- **The key.** `FormSecretKey.load` unwraps the data key before Python starts; the engine gets it as an argument, the Kotlin copy is wiped in `finally`. A failed unwrap shows its own message and the engine does not start.
+- **Engine provider.** Published when the engine serves, cleared when it stops, when the start fails, and when the watch (every 5 s) finds the engine thread gone. No permission is declared (`shared/CHANGES.md`).
+- **Saves.** Every download link becomes `FormcutShell.saveFile`: the shell asks for a place with ACTION_CREATE_DOCUMENT and then reads the engine's file over loopback with the window key, so no file goes through a JavaScript string. A blob the window made is held by the engine first (`/api/save-sheet/hold`).
+- **Shared files.** VIEW, SEND and SEND_MULTIPLE for video, audio, pictures and project files, `content:` only (a `file:` address is dropped), 4 GB at most, copied into the inbox; projects open, media are linked into the library.
+- **Form factor.** `__FORM_PLATFORM__` is injected at document start: desktop at 1024 dp or wider with a mouse or keyboard, tablet from 600 dp, phone otherwise.

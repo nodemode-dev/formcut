@@ -5,6 +5,7 @@ setup/notices.py writes the file at the root of a clone; backend/freeze.py puts 
 
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 
@@ -18,7 +19,9 @@ router = APIRouter(prefix="/api/notices", tags=["notices"])
 
 
 def notices_path() -> Path:
-    """The notices file inside the frozen engine, or at the root of a clone."""
+    """The notices file inside the frozen engine, the one the Android app carries (FORMCUT_NOTICES), or at the root of a clone."""
+    if os.environ.get("FORMCUT_NOTICES"):
+        return Path(os.environ["FORMCUT_NOTICES"])
     if getattr(sys, "frozen", False):
         return Path(getattr(sys, "_MEIPASS", "")) / NAME
     return Path(__file__).resolve().parents[2] / NAME

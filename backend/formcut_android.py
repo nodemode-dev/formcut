@@ -74,7 +74,8 @@ def start(home: str, dist: str, notices: str, native: str, key: bytes) -> str:
         return _HELD["address"]
     here = Path(__file__).resolve().parent
     port = _free_port()
-    data = _environment(home, dist or str(here / "formcut_dist"), notices or str(here / "THIRD-PARTY-NOTICES.txt"), native, port)
+    dist = dist or str(here / "formcut_dist")
+    data = _environment(home, dist, notices or str(Path(dist) / "THIRD-PARTY-NOTICES.txt"), native, port)
     if not key or len(bytes(key)) != 32:
         raise RuntimeError("formcut for Android was started without the key that opens its saved keys")
 

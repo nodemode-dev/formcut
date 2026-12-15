@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="formcut_background">#0A0A0A</color>
+
+    <style name="Theme.Formcut" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">@color/formcut_background</item>
+        <item name="android:statusBarColor">@color/formcut_background</item>
+        <item name="android:navigationBarColor">@color/formcut_background</item>
+        <item name="colorPrimary">@color/formcut_background</item>
+        <item name="colorAccent">#F2603A</item>
+    </style>
+</resources>

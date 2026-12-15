@@ -31,6 +31,13 @@ The window includes onnxruntime-web (MIT) for in-window Whisper transcription. W
 .docs/wiki/Licences.md are downloaded at a person's request, each file pinned to its SHA-256; SD Turbo (Stability AI
 Non-Commercial Research Community License) is optional and never downloaded on its own.
 
+formcut for Android. The Android app runs the engine with Chaquopy 17.2.0 (MIT) and the CPython 3.13 it embeds
+(PSF-2.0), with AndroidX (Apache-2.0) and the Kotlin standard library (Apache-2.0) in its shell. It carries formcut's
+LGPL-2.1 build of FFmpeg 7.1.5 for aarch64-linux-android from formai-binaries as separate programs (libffmpeg.so,
+libffprobe.so and the FFmpeg shared libraries), never linked into the app, with the same source offer as the desktop
+build. In the app, onnxruntime-web (MIT) also runs the engine's ONNX models in the window. The full texts are in the
+app's THIRD-PARTY-NOTICES.txt, written by setup/notices_android.py.
+
 Bundled model: backend/app/bundled_models/u2netp.onnx is U2Net small (Qin et al.), from the rembg release
 v0.0.0 (MIT redistribution of the Apache-2.0 weights), under the Apache License, Version 2.0. It is used for
 background removal.

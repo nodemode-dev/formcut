@@ -24,7 +24,8 @@ import { installHelpMenu } from "./ui/help-menu";
 import { openRepoDemo } from "./demos";
 import { ProjectEngine } from "./engine/project";
 import { MediaBin } from "./engine/media";
-import { newProject, saveProject } from "./engine/persistence";
+import { newProject, openProject, saveProject } from "./engine/persistence";
+import { api } from "./engine/api";
 import { buildTitlebar } from "./ui/titlebar";
 import { buildMediaPane } from "./ui/media-pane";
 import { buildPreviewPane } from "./ui/render-preview";
@@ -139,7 +140,28 @@ localizeElement(document.body);
 // right to left included, as its file arrives (loadExtraLocales).
 void loadExtraLocales().then(() => document.dispatchEvent(new CustomEvent("formcut:locales")));
 void bin.load();
-if (onAndroid()) void import("./ui/infer").then((module) => module.serveModelRuns());
+if (onAndroid()) {
+  void import("./ui/infer").then((module) => module.serveModelRuns());
+  // files shared to formcut or opened with it (content: only, copied into its inbox by the shell): projects open, media join the library
+  Object.defineProperty(window, "__formcutAndroidOpen", {
+    value: async (paths: string[]) => {
+      const project = /\.(fc|fmc)$/i;
+      try {
+        for (const path of paths.filter((item) => project.test(item))) {
+          const opened = await api<{ project: { id: string } }>("/api/project-files/open", { path });
+          await openProject(engine, opened.project.id);
+        }
+        const media = paths.filter((item) => !project.test(item));
+        if (media.length) {
+          await api("/api/media/link", { paths: media });
+          await bin.load();
+        }
+      } catch (error) {
+        document.dispatchEvent(new CustomEvent("formcut:toast", { detail: { message: error instanceof Error ? error.message : String(error) } }));
+      }
+    },
+  });
+}
 Object.defineProperty(window, "formcut", { value: { engine, bin, actions, liveMix, loadExtraLocales, commands: { run: runCommand, list: commands } } });
 requestAnimationFrame(() => requestAnimationFrame(() => {
   const shell = (window as unknown as { __TAURI_INTERNALS__?: { invoke: (command: string) => Promise<unknown> } }).__TAURI_INTERNALS__;
