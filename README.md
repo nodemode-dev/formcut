@@ -34,7 +34,7 @@
 
 <p align="center">
   <a href="#features">Features</a> · <a href="#everything-in-the-box">In the box</a> · <a href="#built-for-agents">Agents</a> · <a href="#under-the-hood">Under the hood</a> ·
-  <a href="#download">Download</a> · <a href="#run-it-from-source">Run from source</a>
+  <a href="#download">Download</a> · <a href="#android">Android</a> · <a href="#run-it-from-source">Run from source</a>
 </p>
 
 <br>
@@ -98,10 +98,10 @@ FormCut ships an MCP server with 48 workflow tools; the interface, the JSON-RPC 
 ```sh
 ./formcut mcp            # MCP server on stdio, starts the engine if nothing answers
 ./formcut claude         # Claude Code here, already connected to the formcut tools
-./formcut agents status  # show how Claude Code, Codex, Cursor, Antigravity and Grok Build are set up
+./formcut agents status  # show how Claude Code, Codex, Cursor, Antigravity, Grok Build and OpenCode are set up
 ```
 
-`.mcp.json`, `.codex/config.toml` and `.cursor/mcp.json` are already wired in this repo; Grok Build reads the same `.mcp.json`. In the app, the terminal panel opens Claude Code, Codex, Cursor, Antigravity or Grok in a tab already connected to FormCut, and installs any of them that is missing with the maker's own installer. See [`AGENTS.md`](AGENTS.md).
+`.mcp.json`, `.codex/config.toml` and `.cursor/mcp.json` are already wired in this repo; Grok Build reads the same `.mcp.json`. In the app, the terminal panel opens Claude Code, Codex, Cursor, Antigravity, Grok Build, OpenCode or Ollama in a tab already connected to FormCut, and installs any of them that is missing with the maker's own installer. See [`AGENTS.md`](AGENTS.md).
 
 ## Extensions
 
@@ -122,10 +122,26 @@ FormCut loads extensions under the Form Extension Contract (API 1): install them
 | macOS | [Download FormCut for macOS](https://formai.tools/get/formcut/macos) | [FormCut releases](https://github.com/nodemode-dev/formcut/releases) |
 | Windows | [Download FormCut for Windows](https://formai.tools/get/formcut/windows) | [FormCut releases](https://github.com/nodemode-dev/formcut/releases) |
 | Linux | [Download FormCut for Linux](https://formai.tools/get/formcut/linux) | [FormCut releases](https://github.com/nodemode-dev/formcut/releases) |
+| Android 14+ (arm64) | `formcut-<version>-android-arm64.apk` on the release | [FormCut releases](https://github.com/nodemode-dev/formcut/releases) |
 
 All FormCut builds are compiled by [FormCompiler](https://github.com/nodemode-dev/formcompiler) and released on this repo's Releases page; this repo also holds the source.
 
 **Updates:** FormCut does not update itself. Install [FormPortal](https://formai.tools/formportal/) and it keeps FormCut up to date, or download the new version from [formai.tools](https://formai.tools/formcut/download/).
+
+## Android
+
+FormCut for Android is the same editor and engine on Android 14 or later (arm64): tablets and desktop mode first, phones with the narrow layout. The engine runs inside the app, the window is the desktop's window with its whole menu row, and FFmpeg ships inside the APK as its own LGPL programs.
+
+- **Works there:** the timeline and its preview, effects, grade, masks, captions, import and export through FFmpeg, cutout and point to select (the models run in the window with onnxruntime-web, on WebGPU where the device offers it, else WebAssembly), the language model providers and the Assistant.
+- **Saves:** every export and project file goes through Android's save sheet; files shared to FormCut or opened with it come in from `content:` addresses only, up to 4 GB each.
+- **Agents:** the terminal panel lists Claude Code, Codex, OpenCode or Grok Build when Termux has them, and starts them there. It needs two steps once: allow FormCut to run commands in Termux (Android Settings, Apps, FormCut, Permissions), and add `allow-external-apps=true` to `~/.termux/termux.properties`. Ollama is reached by its address; any provider works from the app itself.
+- **Not there:** tracking, stabilising and other OpenCV routines that are not ported, and desktop plugins (CLAP, VST3, LV2, OFX), say so in the app.
+
+Build it with `setup/build_android` (see [`android/README.md`](android/README.md)); formcompiler builds the release APK.
+
+## Providers, the Assistant and menus
+
+Settings, AI providers, Language models offers OpenCode, OpenCode Go, Anthropic, OpenAI, xAI, Google, OpenRouter, Ollama and LM Studio, and providers of your own (any OpenAI-compatible address). Keys go to the system keychain, or, without one, to an encrypted file whose key is kept apart; they reach only their own provider. The Assistant, off until you turn it on there, answers in the terminal panel and runs FormCut's own commands. On Linux and Windows FormCut draws its own titlebar with the menus in it (Linux can keep the desktop's titlebar, Settings, Appearance); on macOS the menus are in the menu bar at the top of the screen.
 
 ## Run it from source
 

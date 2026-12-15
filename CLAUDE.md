@@ -76,9 +76,10 @@ path.
 `.mcp.json` (Claude Code), `.codex/config.toml` (Codex) and `.cursor/mcp.json`
 (Cursor) connect this checkout; `AGENTS.md` is the brief for agents other than
 Claude Code, and `.agents/skills/formcut-mcp` mirrors the skill for them.
-`./formcut agents install` sets all five clients up for the user account (Claude
+`./formcut agents install` sets all six clients up for the user account (Claude
 Code, Codex, Cursor, Antigravity, whose file is
-`~/.gemini/config/mcp_config.json`, and Grok Build, whose file is `~/.grok/config.toml`) from any folder, and `./formcut agents status` says what it found. After changing the
+`~/.gemini/config/mcp_config.json`, Grok Build, whose file is `~/.grok/config.toml`, and OpenCode, whose file is
+`~/.config/opencode/opencode.json`) from any folder, and `./formcut agents status` says what it found. After changing the
 MCP tools, run `./formcut agents sync` so the tool reference, the mirror and
 `agents/manifest.json` (what formcut offers agents: its tools, which only read,
 which ask first, and its skills; the family's spec reads it) follow;
@@ -89,6 +90,14 @@ The reasoning behind a change belongs in its commit message, and releases, with
 their notes, are on this repository's Releases page (github.com/nodemode-dev/formcut/releases), where nodemode-dev/formcompiler opens each draft. The repository carries the readme, this guide, the wiki source under `.docs/wiki/`,
 the project skills under `.claude/skills/` and code. Licences for assets and
 dependencies are in `.docs/wiki/Licences.md`.
+
+## Android, keys, providers and menus
+
+formcut for Android (`android/`, `setup/build_android`, `backend/formcut_android.py`, `backend/android_shims`) runs this
+engine and window; `.claude/skills/formcut-skillset/sub-skills/android-providers-menus` carries its rules. Keys live
+in the family's shared key store (`backend/app/form_secrets.py`, copied unchanged, wrapped by `keys.py`); never write
+a key to a file, the environment of a child process or a log. Menus, shortcuts, the macOS menu bar and the
+Assistant's tools all read `frontend/src/commands.ts`: add a command there, not a menu item.
 
 ## Trademarks, copyright and licences
 
