@@ -2,6 +2,12 @@
 
 Reasoning behind the Android app, newest first.
 
+## 2.37.1 · the FFmpeg record names 7.1.5-3, which has the Android build
+
+- **Why.** formai-binaries published `ffmpeg-7.1.5-3`: the four desktop archives of 7.1.5-2 byte for byte under new names, plus `aarch64-linux-android`. The record named 7.1.5-2, which has no Android archive, so `setup/android_binaries.py` stopped unless `FORMAI_ANDROID_FFMPEG_RELEASE` pointed elsewhere.
+- **The change.** `src-tauri/binaries/ffmpeg-licence.json` is replaced whole by the record published with the release (its SHA-256 is in the release's `SHA256SUMS`); it was already a verbatim copy of that file. It now pins the nine Android files itself, so the build no longer reads the release's record or needs the variable. Desktop pins are unchanged.
+- **Side effect.** A desktop copy that fetched 7.1.5-2 itself sees another release and fetches again once; the files are the same.
+
 ## 2.37.0 · formcut for Android, the real build (CONTRACTS.md C5, C9, Termux)
 
 - **Replaces the phone shell.** `mobile/` only opened a computer's formcut over the network; it is gone (the first commit of this branch). This shell is FormPDF's: Kotlin, Chaquopy running the engine's own Python, the window in a WebView. Application id `ai.nodemode.formcut`: the desktop identifier `app.formcut.desktop` is a macOS bundle id and stays as it is.

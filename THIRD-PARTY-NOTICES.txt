@@ -25798,10 +25798,10 @@ Source: https://github.com/dtolnay/zmij
 [[ file LICENSE-MIT: shared text T15 ]]
 
 ==============================================================================
-binary: ffmpeg 7.1.5-2
+binary: ffmpeg 7.1.5-3
 Licence: LGPL-2.1-or-later
-Source: https://github.com/nodemode-dev/formai-binaries/releases/tag/ffmpeg-7.1.5-2
-Note: The ffmpeg and ffprobe programs and their shared libraries, formcut's LGPL build (--disable-gpl --disable-nonfree --disable-version3) from https://github.com/nodemode-dev/formai-binaries/releases/tag/ffmpeg-7.1.5-2, checked against src-tauri/binaries/ffmpeg-licence.json. The macOS and Windows installers carry it in ffmpeg/; elsewhere it is fetched on first run unless an ffmpeg is already on the computer, which keeps its own licence. The release carries its source; the LGPL-2.1 text is also at https://www.gnu.org/licenses/old-licenses/lgpl-2.1.txt.
+Source: https://github.com/nodemode-dev/formai-binaries/releases/tag/ffmpeg-7.1.5-3
+Note: The ffmpeg and ffprobe programs and their shared libraries, formcut's LGPL build (--disable-gpl --disable-nonfree --disable-version3) from https://github.com/nodemode-dev/formai-binaries/releases/tag/ffmpeg-7.1.5-3, checked against src-tauri/binaries/ffmpeg-licence.json. The macOS and Windows installers carry it in ffmpeg/; elsewhere it is fetched on first run unless an ffmpeg is already on the computer, which keeps its own licence. The release carries its source; the LGPL-2.1 text is also at https://www.gnu.org/licenses/old-licenses/lgpl-2.1.txt.
 [[ begin file THIRD-PARTY-NOTICES.txt ]]
 THIRD-PARTY NOTICES
 
