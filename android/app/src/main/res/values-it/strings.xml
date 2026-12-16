@@ -3,5 +3,5 @@
     <string name="engine_failed">FormCut non è riuscito ad avviare il suo motore: %1$s</string>
     <string name="webview_old">FormCut richiede un Android System WebView più recente. Aggiornalo dal Play Store, poi riapri FormCut.</string>
     <string name="open_failed">FormCut non è riuscito a leggere quel file.</string>
-    <string name="too_large">Quel file supera ciò che FormCut accetta in una volta.</string>
+    <string name="too_large">Quel file supera i 4 GB, più di ciò che FormCut accetta in una volta.</string>
 </resources>
