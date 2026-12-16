@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="engine_failed">تعذّر على FormCut تشغيل محرّكه: %1$s</string>
+    <string name="webview_old">يحتاج FormCut إلى إصدار أحدث من Android System WebView. حدّثه من متجر Play ثم افتح FormCut مجددًا.</string>
+    <string name="open_failed">تعذّر على FormCut قراءة هذا الملف.</string>
+    <string name="too_large">هذا الملف أكبر من 4 غيغابايت، أي أكبر مما يقبله FormCut دفعة واحدة.</string>
+</resources>

@@ -1,11 +1,11 @@
 """The release build scripts: what they build, and what they write for the release.
 
 The name is kept from when a workflow here did this. Now nodemode-dev/formcompiler
-builds and publishes formcut, and calls setup/build_release, setup/build_phone and
+builds and publishes formcut, and calls setup/build_release, setup/build_android and
 setup/release_assets; when it runs, who starts it and the publishing live there.
 These scripts cannot run here, so their rules are checked from the files: the
 four desktop targets, every platform checked, bundled and packaged the same way, the
-phone apps built unsigned, the macOS app sealed and checked after packaging, and
+macOS app sealed and checked after packaging, and
 the notes naming exactly the zips setup/package_release.py writes.
 """
 
@@ -17,7 +17,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
 BUILD = (ROOT / "setup" / "build_release").read_text(encoding="utf-8")
-PHONE = (ROOT / "setup" / "build_phone").read_text(encoding="utf-8")
 ASSETS = (ROOT / "setup" / "release_assets").read_text(encoding="utf-8")
 
 
@@ -55,12 +54,6 @@ def test_the_notes_name_exactly_the_files_the_release_publishes():
         published = packager.RELEASE_PLATFORMS[target]
         assert f"`formcut-9.9.9-{published}.zip`" in text
     assert "`formcut-9.9.9-windows-x64-setup.exe`" in text
-
-
-def test_the_phone_apps_are_built_unsigned_with_the_release_version():
-    assert "tauri android build --debug --apk --target aarch64" in PHONE and "android-arm64.apk" in PHONE
-    assert "tauri ios build --no-sign --target aarch64" in PHONE and "ios-arm64.ipa" in PHONE
-    assert PHONE.count('--config "{\\"version\\":\\"$VERSION\\"}"') == 2
 
 
 def test_the_macos_app_is_sealed_and_checked_as_a_download():

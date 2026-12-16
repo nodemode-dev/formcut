@@ -2,6 +2,12 @@
 
 Reasoning behind the shell's startup, newest first.
 
+## 2.37.0 · the window's own titlebar and the macOS menu bar from the command list (`src/titlebar.rs` new; `src/engine_lifecycle.rs` the main window; `src/main.rs`; `build.rs`; `capabilities/default.json`)
+
+- **Decorations when the window is built.** Linux and Windows build the main window with `decorations(false)` and the window draws its own titlebar; on Linux `titlebar.json` in the config folder (Settings, Appearance) keeps the desktop's. The kind goes to the page as `__FORMCUT_TITLEBAR__` with the window key, so the page decides before it paints. Changing the setting calls `set_decorations` at once too.
+- **macOS menu bar.** `menu_set` rebuilds the bar from the window's command list (the system's app menu first, cut, copy and paste kept in Edit); an item's id is `cmd:[command id]` and running it evaluates `window.formcut.commands.run`. The hand-built menu stays as the bar until the window sends its list.
+- **Checked here:** `cargo check` of the shell on Linux.
+
 ## 2.35.0 · the interface scale is the main window's page zoom (`src/ui_scale.rs` new; `src/main.rs` `on_page_load`, the View menu; `build.rs`; `capabilities/default.json`)
 
 - **The module.** The family's `ui_scale.rs`: the scale is kept as `ui-scale.json` in the app's config folder, clamped to 50 to 200%, and applied with the web view's own zoom, so text stays sharp and each monitor's system scaling still applies on top. `on_page_load` applies it when the page starts loading, so a reload never paints at 100% first. Changed for formcut: it zooms the `main` window only, on load and on `ui_scale_set`, because the splash is a fixed 360 by 200 window that a larger zoom would clip.

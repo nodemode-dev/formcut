@@ -24,7 +24,8 @@ import { installHelpMenu } from "./ui/help-menu";
 import { openRepoDemo } from "./demos";
 import { ProjectEngine } from "./engine/project";
 import { MediaBin } from "./engine/media";
-import { newProject, saveProject } from "./engine/persistence";
+import { newProject, openProject, saveProject } from "./engine/persistence";
+import { api } from "./engine/api";
 import { buildTitlebar } from "./ui/titlebar";
 import { buildMediaPane } from "./ui/media-pane";
 import { buildPreviewPane } from "./ui/render-preview";
@@ -37,8 +38,12 @@ import { buildToolTray } from "./ui/tool-tray";
 import { buildStartScreen } from "./ui/start-screen";
 import { announceEntry } from "./ui/desktop-entry";
 import { bootScale, syncScale, zoomIn, zoomOut, zoomReset } from "./ui/ui-scale";
+import { commands, runCommand } from "./commands";
+import { installWindowChrome } from "./ui/window-chrome";
+import { installAndroidSaves, onAndroid } from "./android";
 
 bootScale();
+installAndroidSaves();
 
 if ("serviceWorker" in navigator) {
   void navigator.serviceWorker.register("/sw.js").catch(() => {});
@@ -114,6 +119,7 @@ installBehaviours();
 const settingsButton = titlebar.querySelector<HTMLElement>('[data-ref="settings"]');
 if (settingsButton) installSettingsPopout(engine, bin, settingsButton);
 installEditorActions(engine, bin);
+installWindowChrome(titlebar, toggleDock, () => settingsButton?.click());
 installExtensionsMenu();
 installHelpMenu((id) => actions.openDemo(id).catch((error: unknown) => {
   document.dispatchEvent(new CustomEvent("formcut:toast", { detail: { message: error instanceof Error ? error.message : String(error) } }));
@@ -134,7 +140,30 @@ localizeElement(document.body);
 // right to left included, as its file arrives (loadExtraLocales).
 void loadExtraLocales().then(() => document.dispatchEvent(new CustomEvent("formcut:locales")));
 void bin.load();
-Object.defineProperty(window, "formcut", { value: { engine, bin, actions, liveMix, loadExtraLocales } });
+if (onAndroid()) {
+  void import("./ui/infer").then((module) => module.serveModelRuns());
+  void import("./ui/gpu-frame").then((module) => module.serveFrames());
+  // files shared to formcut or opened with it (content: only, copied into its inbox by the shell): projects open, media join the library
+  Object.defineProperty(window, "__formcutAndroidOpen", {
+    value: async (paths: string[]) => {
+      const project = /\.(fc|fmc)$/i;
+      try {
+        for (const path of paths.filter((item) => project.test(item))) {
+          const opened = await api<{ project: { id: string } }>("/api/project-files/open", { path });
+          await openProject(engine, opened.project.id);
+        }
+        const media = paths.filter((item) => !project.test(item));
+        if (media.length) {
+          await api("/api/media/link", { paths: media });
+          await bin.load();
+        }
+      } catch (error) {
+        document.dispatchEvent(new CustomEvent("formcut:toast", { detail: { message: error instanceof Error ? error.message : String(error) } }));
+      }
+    },
+  });
+}
+Object.defineProperty(window, "formcut", { value: { engine, bin, actions, liveMix, loadExtraLocales, commands: { run: runCommand, list: commands } } });
 requestAnimationFrame(() => requestAnimationFrame(() => {
   const shell = (window as unknown as { __TAURI_INTERNALS__?: { invoke: (command: string) => Promise<unknown> } }).__TAURI_INTERNALS__;
   if (shell) requestAnimationFrame(() => void shell.invoke("app_ready").catch(() => undefined));

@@ -11,12 +11,12 @@
 </p>
 
 <p align="center">
-  <img alt="version v2.36.0" src="https://img.shields.io/badge/version-v2.36.0-eef0f4?style=flat-square">
+  <img alt="version v2.37.0" src="https://img.shields.io/badge/version-v2.37.0-eef0f4?style=flat-square">
   <img alt="TypeScript and Vite" src="https://img.shields.io/badge/TypeScript-Vite-3178c6?style=flat-square&logo=typescript&logoColor=white">
   <img alt="Python FastAPI" src="https://img.shields.io/badge/Python-FastAPI-3776ab?style=flat-square">
   <img alt="macOS, Windows, Linux" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-native-2f7bf5?style=flat-square">
   <img alt="License: Apache 2.0" src="https://img.shields.io/badge/license-Apache--2.0-3a3a3a?style=flat-square">
-  <img alt="Status: Live - v2.36.0" src="https://img.shields.io/badge/status-Live%20--%20v2.36.0-2ea043?style=flat-square">
+  <img alt="Status: Live - v2.37.0" src="https://img.shields.io/badge/status-Live%20--%20v2.37.0-2ea043?style=flat-square">
 </p>
 
 <p align="center">
@@ -34,7 +34,7 @@
 
 <p align="center">
   <a href="#features">Features</a> · <a href="#everything-in-the-box">In the box</a> · <a href="#built-for-agents">Agents</a> · <a href="#under-the-hood">Under the hood</a> ·
-  <a href="#download">Download</a> · <a href="#run-it-from-source">Run from source</a>
+  <a href="#download">Download</a> · <a href="#android">Android</a> · <a href="#run-it-from-source">Run from source</a>
 </p>
 
 <br>
@@ -98,10 +98,10 @@ FormCut ships an MCP server with 48 workflow tools; the interface, the JSON-RPC 
 ```sh
 ./formcut mcp            # MCP server on stdio, starts the engine if nothing answers
 ./formcut claude         # Claude Code here, already connected to the formcut tools
-./formcut agents status  # show how Claude Code, Codex, Cursor, Antigravity and Grok Build are set up
+./formcut agents status  # show how Claude Code, Codex, Cursor, Antigravity, Grok Build and OpenCode are set up
 ```
 
-`.mcp.json`, `.codex/config.toml` and `.cursor/mcp.json` are already wired in this repo; Grok Build reads the same `.mcp.json`. In the app, the terminal panel opens Claude Code, Codex, Cursor, Antigravity or Grok in a tab already connected to FormCut, and installs any of them that is missing with the maker's own installer. See [`AGENTS.md`](AGENTS.md).
+`.mcp.json`, `.codex/config.toml` and `.cursor/mcp.json` are already wired in this repo; Grok Build reads the same `.mcp.json`. In the app, the terminal panel opens Claude Code, Codex, Cursor, Antigravity, Grok Build, OpenCode or Ollama in a tab already connected to FormCut, and installs any of them that is missing with the maker's own installer. See [`AGENTS.md`](AGENTS.md).
 
 ## Extensions
 
@@ -122,10 +122,26 @@ FormCut loads extensions under the Form Extension Contract (API 1): install them
 | macOS | [Download FormCut for macOS](https://formai.tools/get/formcut/macos) | [FormCut releases](https://github.com/nodemode-dev/formcut/releases) |
 | Windows | [Download FormCut for Windows](https://formai.tools/get/formcut/windows) | [FormCut releases](https://github.com/nodemode-dev/formcut/releases) |
 | Linux | [Download FormCut for Linux](https://formai.tools/get/formcut/linux) | [FormCut releases](https://github.com/nodemode-dev/formcut/releases) |
+| Android 14+ (arm64) | `formcut-<version>-android-arm64.apk` on the release | [FormCut releases](https://github.com/nodemode-dev/formcut/releases) |
 
 All FormCut builds are compiled by [FormCompiler](https://github.com/nodemode-dev/formcompiler) and released on this repo's Releases page; this repo also holds the source.
 
 **Updates:** FormCut does not update itself. Install [FormPortal](https://formai.tools/formportal/) and it keeps FormCut up to date, or download the new version from [formai.tools](https://formai.tools/formcut/download/).
+
+## Android
+
+FormCut for Android is the same editor and engine on Android 14 or later (arm64): tablets and desktop mode first, phones with the narrow layout. The engine runs inside the app, the window is the desktop's window with its whole menu row, and FFmpeg ships inside the APK as its own LGPL programs.
+
+- **Works there:** the timeline and its preview, effects and the compositor (run in the window's WebGPU where the device has it, else on the CPU), grade, masks, captions, import and export through FFmpeg, cutout and point to select (the models run in the window with onnxruntime-web, on WebGPU where the device offers it, else WebAssembly), the language model providers and the Assistant.
+- **Saves:** every export and project file goes through Android's save sheet; files shared to FormCut or opened with it come in from `content:` addresses only, up to 4 GB each.
+- **Agents:** the terminal panel lists Claude Code, Codex, OpenCode or Grok Build when Termux has them, and starts them there. It needs two steps once: allow FormCut to run commands in Termux (Android Settings, Apps, FormCut, Permissions), and add `allow-external-apps=true` to `~/.termux/termux.properties`. Ollama is reached by its address; any provider works from the app itself.
+- **Not there:** tracking, stabilising and other OpenCV routines that are not ported, and desktop plugins (CLAP, VST3, LV2, OFX), say so in the app.
+
+Build it with `setup/build_android` (see [`android/README.md`](android/README.md)); formcompiler builds the release APK.
+
+## Providers, the Assistant and menus
+
+Settings, AI providers, Language models offers OpenCode, OpenCode Go, Anthropic, OpenAI, xAI, Google, OpenRouter, Ollama and LM Studio, and providers of your own (any OpenAI-compatible address). Keys go to the system keychain, or, without one, to an encrypted file whose key is kept apart; they reach only their own provider. The Assistant, off until you turn it on there, answers in the terminal panel and runs FormCut's own commands. On Linux and Windows FormCut draws its own titlebar with the menus in it (Linux can keep the desktop's titlebar, Settings, Appearance); on macOS the menus are in the menu bar at the top of the screen.
 
 ## Run it from source
 
@@ -147,7 +163,7 @@ The interface opens at http://localhost:3040. On first run `.env` is created fro
 On Windows run `formcut.bat`. The engine listens on http://127.0.0.1:8040; `FORMCUT_DATA_DIR`, `FORMCUT_MODELS_DIR` and `FORMCUT_PORT` in `.env` move its data, models and port.
 
 > [!IMPORTANT]
-> **Status:** released. FormCut is built and released for macOS, Windows and Linux. The Android and iOS apps are companions that pair with FormCut running on a computer, built and released with it.
+> **Status:** released. FormCut is built and released for macOS, Windows and Linux.
 
 **Contributing:** branch from `main`, keep changes to source here, and leave packaging and releases to formcompiler. See [`CONTRIBUTING.md`](CONTRIBUTING.md) and [`AGENTS.md`](AGENTS.md).
 

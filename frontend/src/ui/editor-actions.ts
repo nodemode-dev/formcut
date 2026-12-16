@@ -9,7 +9,9 @@ import { installFocusMoves } from "./focus-moves";
 import { addDeviceClip } from "./device-inspector";
 import { installDeviceStage } from "./device-stage";
 import { installKeymap } from "./keymap";
-import { fitMenu, openUnder } from "./menu-fit";
+import { addCommands } from "../commands";
+import { text } from "../i18n/text";
+import { bindCommandMenu } from "./command-menu";
 import { scaleChord, zoomIn, zoomOut, zoomReset } from "./ui-scale";
 
 export const editorVerbs: Record<string, () => void> = {};
@@ -88,51 +90,43 @@ export function installEditorActions(engine: ProjectEngine, bin: MediaBin): void
     if (!engine.findClip(source.id)) return;
     engine.dispatch("clip.detach", { clipId: source.id, mediaId: item.id, label: item.name });
   };
-  type MenuEntry = [string, () => unknown, ((() => string | null) | undefined)?, string?];
-  const actions: MenuEntry[] = [
-    ["Undo", () => engine.dispatch("history.undo"), undefined, "mod+z"], ["Redo", () => engine.dispatch("history.redo"), undefined, "mod+shift+z"],
-    ["Copy clip", copy, undefined, "mod+c"], ["Paste clip", paste, undefined, "mod+v"], ["Duplicate clip", duplicate, undefined, "mod+d"],
-    [t("edit.selectAll"), () => engine.dispatch("clip.select-all", {}), undefined, "mod+a"],
-    [t("marker.add"), () => engine.dispatch("marker.add", { t: engine.snapshot.playhead }), undefined, "m"],
-    ["Split at playhead", () => { const ids = selectedSet(); if (ids.length) engine.dispatch("clips.split", { clipIds: ids, time: engine.snapshot.playhead }); }, undefined, "s"],
-    ["Rejoin", () => engine.dispatch("clip.rejoin", { clipIds: selectedSet() }), () => {
+  const typing = () => !!document.activeElement?.matches("input, textarea, [contenteditable=true]");
+  const history = (step: "undo" | "redo") => { if (typing()) document.execCommand(step); else engine.dispatch(`history.${step}`); };
+  addCommands(
+    { id: "edit.undo", menu: "edit", label: () => text("Undo"), keys: "mod+z", native: true, run: () => history("undo") },
+    { id: "edit.redo", menu: "edit", label: () => text("Redo"), keys: "mod+shift+z", native: true, run: () => history("redo") },
+    { id: "edit.copy-clip", menu: "edit", label: () => text("Copy clip"), keys: "mod+c", separator: true, run: copy },
+    { id: "edit.paste-clip", menu: "edit", label: () => text("Paste clip"), keys: "mod+v", run: paste },
+    { id: "edit.duplicate", menu: "edit", label: () => text("Duplicate clip"), keys: "mod+d", run: duplicate },
+    { id: "edit.select-all", menu: "edit", label: () => t("edit.selectAll"), keys: "mod+a", run: () => engine.dispatch("clip.select-all", {}) },
+    { id: "edit.marker", menu: "edit", label: () => t("marker.add"), keys: "m", run: () => engine.dispatch("marker.add", { t: engine.snapshot.playhead }) },
+    { id: "edit.split", menu: "edit", label: () => text("Split at playhead"), keys: "s", run: () => { const ids = selectedSet(); if (ids.length) engine.dispatch("clips.split", { clipIds: ids, time: engine.snapshot.playhead }); } },
+    { id: "edit.rejoin", menu: "edit", label: () => text("Rejoin"), run: () => engine.dispatch("clip.rejoin", { clipIds: selectedSet() }), reason: () => {
       const verdict = rejoinEligibility(engine.snapshot, selectedSet());
       return verdict.ok ? null : t(verdict.reason);
-    }],
-    ["Freeze frame", () => void freeze().catch(error => window.alert(error.message)), undefined, "f"],
-    ["Detach audio", detach],
-    ["Reattach audio", () => { const id = engine.snapshot.selectedClipId; if (id) engine.dispatch("clip.reattach", { clipId: id }); }, () => {
+    } },
+    { id: "edit.freeze", menu: "edit", label: () => text("Freeze frame"), keys: "f", run: () => freeze() },
+    { id: "edit.detach-audio", menu: "edit", label: () => text("Detach audio"), run: detach },
+    { id: "edit.reattach-audio", menu: "edit", label: () => text("Reattach audio"), run: () => { const id = engine.snapshot.selectedClipId; if (id) engine.dispatch("clip.reattach", { clipId: id }); }, reason: () => {
       const id = engine.snapshot.selectedClipId;
       const found = id ? engine.findClip(id) : null;
       if (!found) return t("rejoin.need-two");
       const clips = engine.snapshot.timelines[engine.snapshot.activeTimeline].tracks.flatMap((track) => track.clips);
       const paired = found.clip.detachedFrom ? clips.some((c) => c.id === found.clip.detachedFrom) : clips.some((c) => c.detachedFrom === found.clip.id);
       return paired ? null : t("reattach.no-partner");
-    }],
-    ["Delete clip", () => { const ids = selectedSet(); if (ids.length > 1) engine.dispatch("clips.remove", ids); else if (ids[0]) engine.dispatch("clip.remove", ids[0]); }, undefined, "delete"],
-  ];
-  const bindMenu = (button: HTMLButtonElement, entries: MenuEntry[]) => {
-    const menu = document.createElement("div"); menu.className = "dropdown"; menu.hidden = true;
-    const probes: Array<() => void> = [];
-    for (const [name, action, ready, keys] of entries) {
-      const item = document.createElement("button"); item.className = "dropdown-item";
-      const label = document.createElement("span"); label.className = "dropdown-text"; label.textContent = name; item.append(label);
-      // the key that runs it, written as this system writes keys
-      if (keys) { const kbd = document.createElement("kbd"); kbd.className = "dropdown-keys"; kbd.translate = false; kbd.textContent = chord(keys); item.append(kbd); }
-      item.addEventListener("click", () => { menu.hidden = true; void Promise.resolve().then(action).catch(error => window.alert(error.message)); });
-      if (ready) probes.push(() => { const reason = ready(); item.disabled = !!reason; item.title = reason ?? ""; });
-      menu.append(item);
-    }
-    document.body.append(menu);
-    fitMenu(menu);
-    button.addEventListener("click", () => { if (!menu.hidden) { menu.hidden = true; return; } for (const probe of probes) probe(); const rect = button.getBoundingClientRect(); openUnder(menu, rect.left, rect.bottom); });
-    document.addEventListener("pointerdown", event => { if (!menu.contains(event.target as Node) && !button.contains(event.target as Node) && !menu.hidden) menu.hidden = true; });
-    document.addEventListener("keydown", event => { if (event.key === "Escape") menu.hidden = true; });
-  };
+    } },
+    { id: "edit.delete", menu: "edit", label: () => text("Delete clip"), keys: "delete", run: () => { const ids = selectedSet(); if (ids.length > 1) engine.dispatch("clips.remove", ids); else if (ids[0]) engine.dispatch("clip.remove", ids[0]); } },
+    { id: "view.zoom-in", menu: "view", label: () => t("scale.in"), keys: "mod+=", native: true, run: () => zoomIn() },
+    { id: "view.zoom-out", menu: "view", label: () => t("scale.out"), keys: "mod+-", native: true, run: () => zoomOut() },
+    { id: "view.zoom-reset", menu: "view", label: () => t("scale.reset"), keys: "mod+0", native: true, run: () => zoomReset() },
+    { id: "view.play", menu: "view", label: () => t("key.play"), keys: "space", separator: true, run: () => engine.dispatch("transport.toggle") },
+    { id: "view.start", menu: "view", label: () => text("Start"), keys: "home", run: () => engine.dispatch("transport.home") },
+    { id: "view.end", menu: "view", label: () => text("End"), keys: "end", run: () => engine.dispatch("transport.end") },
+  );
   const editBtn = document.querySelector<HTMLButtonElement>('.titlebar-left .menu-item[data-ref="edit"]');
   const viewBtn = document.querySelector<HTMLButtonElement>('.titlebar-left .menu-item[data-ref="view"]');
-  if (editBtn) bindMenu(editBtn, actions);
-  if (viewBtn) bindMenu(viewBtn, [[t("scale.in"), () => zoomIn(), undefined, "mod+="], [t("scale.out"), () => zoomOut(), undefined, "mod+-"], [t("scale.reset"), () => zoomReset(), undefined, "mod+0"], ["Fullscreen", () => document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()], [t("key.play"), () => engine.dispatch("transport.toggle"), undefined, "space"], ["Start", () => engine.dispatch("transport.home"), undefined, "home"], ["End", () => engine.dispatch("transport.end"), undefined, "end"]]);
+  if (editBtn) bindCommandMenu(editBtn, "edit");
+  if (viewBtn) bindCommandMenu(viewBtn, "view");
   const menuBarZooms = MAC && "__TAURI_INTERNALS__" in window;
   window.addEventListener("keydown", (event) => {
     if (!menuBarZooms && scaleChord(event)) event.preventDefault();

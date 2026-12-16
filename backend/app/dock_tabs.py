@@ -1,8 +1,8 @@
 """Terminal tabs by id, for the family's shared dock.
 
 A tab is a program on a pseudo-terminal that outlives the socket that shows
-it: a plain shell, or Claude Code, Codex, Cursor's agent, Antigravity or Grok when
-the program is found on this computer. The window opens, lists, restarts and closes tabs over
+it: a plain shell, or Claude Code, Codex, Cursor's agent, Antigravity, Grok Build,
+OpenCode or Ollama when the program is found on this computer. The window opens, lists, restarts and closes tabs over
 routes under /api/terminal/ (all of them the window's only, and closed to a
 paired device), and attaches to one with a socket that replays the tab's
 scrollback and then relays typed JSON frames both ways.
@@ -33,6 +33,7 @@ import threading
 import time
 from pathlib import Path
 
+import httpx
 from fastapi import APIRouter, HTTPException, Request, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel
 
@@ -52,6 +53,29 @@ PROMPT_LIMIT = 4000
 RESUME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9_-]{7,63}$")
 KEPT_FROM_CHILD = ("FORMCUT_REMOTE_TOKEN", window_key.STDOUT_ENV, CONFIG_ENV)
 REMOTE = "the terminal is open to the desktop only"
+# The family's finder is held to its hash, so formcut's own entries are registered here (C3): OpenCode and Ollama,
+# and Grok under its name, Grok Build.
+agent_lookup.register(
+    "opencode",
+    "OpenCode",
+    ("opencode",),
+    setting="opencodeBin",
+    install="curl -fsSL https://opencode.ai/install | bash",
+    install_windows="npm install -g opencode-ai",
+    home=(".opencode/bin",),
+    windows=("home:.opencode/bin",),
+)
+agent_lookup.register(
+    "ollama",
+    "Ollama",
+    ("ollama",),
+    setting="ollamaBin",
+    install="curl -fsSL https://ollama.com/install.sh | sh",
+    install_windows="irm https://ollama.com/install.ps1 | iex",
+    windows=("local:Programs/Ollama",),
+)
+_grok = {name: value for name, value in agent_lookup.PROGRAMS["grok"].items() if name not in ("title", "names")}
+agent_lookup.register("grok", "Grok Build", agent_lookup.PROGRAMS["grok"]["names"], **_grok)
 PROGRAMS = {
     "claude": {
         "bin": "claude",
@@ -83,8 +107,22 @@ PROGRAMS = {
     },
     "grok": {
         "bin": "grok",
-        "title": "Grok",
+        "title": "Grok Build",
         "install": agent_lookup.install("grok"),
+        "key": "",
+        "kept": None,
+    },
+    "opencode": {
+        "bin": "opencode",
+        "title": "OpenCode",
+        "install": agent_lookup.install("opencode"),
+        "key": "",
+        "kept": (".local", "share", "opencode", "auth.json"),
+    },
+    "ollama": {
+        "bin": "ollama",
+        "title": "Ollama",
+        "install": agent_lookup.install("ollama"),
         "key": "",
         "kept": None,
     },
@@ -96,11 +134,14 @@ OVERRIDES = {
     "cursor": ("FORMCUT_CURSOR_BIN",),
     "antigravity": ("FORMCUT_ANTIGRAVITY_BIN",),
     "grok": ("FORMCUT_GROK_BIN",),
+    "opencode": ("FORMCUT_OPENCODE_BIN",),
+    "ollama": ("FORMCUT_OLLAMA_BIN",),
 }
 OTHERWISE = ""
 TAB_FOLDER = DATA_DIR / "agent-tabs" / "antigravity"
-TAB_FOLDERS = {"antigravity": TAB_FOLDER, "grok": DATA_DIR / "agent-tabs" / "grok"}
-TAB_FILES = {"antigravity": (".agents", "mcp_config.json"), "grok": (".mcp.json",)}
+TAB_FOLDERS = {"antigravity": TAB_FOLDER, "grok": DATA_DIR / "agent-tabs" / "grok", "opencode": DATA_DIR / "agent-tabs" / "opencode"}
+TAB_FILES = {"antigravity": (".agents", "mcp_config.json"), "grok": (".mcp.json",), "opencode": ("opencode.json",)}
+SECTION = {"opencode": "mcp"}
 
 _lock = threading.Lock()
 _tabs: dict[str, Tab] = {}
@@ -176,12 +217,12 @@ def _mcp_file(folder: Path, kind: str = "antigravity") -> Path:
     return folder.joinpath(*TAB_FILES[kind])
 
 
-def _servers(path: Path) -> dict:
+def _servers(path: Path, section: str = "mcpServers") -> dict:
     try:
         data = json.loads(path.read_text(encoding="utf-8") or "{}") if path.exists() else {}
     except ValueError:
         data = None
-    if not isinstance(data, dict) or not isinstance(data.get("mcpServers", {}), dict):
+    if not isinstance(data, dict) or not isinstance(data.get(section, {}), dict):
         raise OSError(f"{path} is not an MCP servers file formcut can read, so it was left alone")
     return data
 
@@ -196,7 +237,8 @@ def _replace(path: Path, data: dict) -> None:
 
 def write_tab_entry(folder: Path, token: str, kind: str = "antigravity") -> None:
     """The tab's own entry, formcut_tab, where the program reads its MCP servers in its folder: Antigravity's
-    <folder>/.agents/mcp_config.json, or Grok's <folder>/.mcp.json, which has Claude Code's format.
+    <folder>/.agents/mcp_config.json, Grok Build's <folder>/.mcp.json, which has Claude Code's format, or
+    OpenCode's <folder>/opencode.json, under "mcp" as a local server.
 
     Every other entry and key in the file is kept; the file is replaced whole and is the user's alone.
     """
@@ -205,20 +247,25 @@ def write_tab_entry(folder: Path, token: str, kind: str = "antigravity") -> None
     if os.environ.get("FORMCUT_ENGINE", "").strip():
         env["FORMCUT_ENGINE"] = os.environ["FORMCUT_ENGINE"].strip()
     path = _mcp_file(folder, kind)
-    data = _servers(path)
-    data.setdefault("mcpServers", {})[MCP_NAME] = {"command": command, "args": args, "env": env}
+    section = SECTION.get(kind, "mcpServers")
+    data = _servers(path, section)
+    if kind == "opencode":
+        data.setdefault(section, {})[MCP_NAME] = {"type": "local", "command": [command, *args], "environment": env, "enabled": True}
+    else:
+        data.setdefault(section, {})[MCP_NAME] = {"command": command, "args": args, "env": env}
     _replace(path, data)
 
 
 def remove_tab_entry(folder: Path, token: str, kind: str = "antigravity") -> None:
     """Takes the tab's entry out when the tab closes, only while it still carries this tab's token; nothing else is touched."""
     path = _mcp_file(folder, kind)
+    section = SECTION.get(kind, "mcpServers")
     try:
-        data = _servers(path)
-        entry = data.get("mcpServers", {}).get(MCP_NAME)
-        if not isinstance(entry, dict) or (entry.get("env") or {}).get(agent_access.TAB_ENV) != token:
+        data = _servers(path, section)
+        entry = data.get(section, {}).get(MCP_NAME)
+        if not isinstance(entry, dict) or (entry.get("env") or entry.get("environment") or {}).get(agent_access.TAB_ENV) != token:
             return
-        del data["mcpServers"][MCP_NAME]
+        del data[section][MCP_NAME]
         _replace(path, data)
     except OSError:
         return
@@ -242,6 +289,20 @@ def _signed_in(kind: str) -> bool | None:
     return None
 
 
+def ollama_entry() -> dict:
+    """The Ollama provider from Settings, AI providers (C2): its address and the model a tab runs."""
+    from .providers import language_setting
+
+    return next(entry for entry in language_setting()["providers"]["list"] if entry["id"] == "ollama")
+
+
+def _ollama_answers(base: str) -> bool:
+    try:
+        return httpx.get(f"{base}/models", timeout=1.5).status_code == 200
+    except httpx.HTTPError:
+        return False
+
+
 def agent_status() -> dict:
     out: dict = {"contract": terminal.DOCK_CONTRACT}
     for kind, program in PROGRAMS.items():
@@ -251,6 +312,12 @@ def agent_status() -> dict:
             "install": "" if runs else program["install"],
             "signedIn": _signed_in(kind) if runs else None,
             "title": program["title"],
+        }
+    base = ollama_entry()["base_url"]
+    if out["ollama"]["finding"] != "runs" and _ollama_answers(base):
+        out["ollama"] |= {
+            "server": True,
+            "said": f"Ollama answers at {base}: choose it in Settings, AI providers, Language models for the Assistant.",
         }
     return out
 
@@ -349,6 +416,9 @@ class Tab:
                 command = agent_lookup.short_name(command)
             for key, value in (("command", command), ("args", args), ("env_vars", forwarded)):
                 argv += ["-c", f"mcp_servers.{MCP_NAME}.{key}={toml_value(value) if literal else json.dumps(value)}"]
+        elif self.kind == "ollama":
+            model = ollama_entry()["model"]
+            argv += ["run", model] if model else ["list"]
         return agent_lookup.start_argv(argv)
 
     def _launch(self, path: str, config: str, prompt: str, resume: str) -> tuple[list[str], str]:
@@ -391,6 +461,8 @@ class Tab:
             token = agent_access.open_tab()
             own = TAB_FOLDERS.get(self.kind)
         env = agent_env(path, token) if path else _child_env(token)
+        if self.kind == "ollama":
+            env["OLLAMA_HOST"] = ollama_entry()["base_url"].removesuffix("/v1")
         first = ""
         if self.install:
             argv = agent_lookup.install_argv(self.install, env)

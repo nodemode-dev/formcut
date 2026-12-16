@@ -30,7 +30,7 @@ MANIFESTS = sorted(path for path in TRACKED if path.endswith("Cargo.toml") and n
 
 
 def test_every_cargo_project_is_covered():
-    assert {"src-tauri/Cargo.toml", "backend/native/Cargo.toml", "mobile/src-tauri/Cargo.toml"} <= set(MANIFESTS)
+    assert {"src-tauri/Cargo.toml", "backend/native/Cargo.toml"} <= set(MANIFESTS)
 
 
 @pytest.mark.parametrize("manifest", MANIFESTS)

@@ -14,6 +14,8 @@ import { openTikTok } from "./tiktok-dialog";
 import { openInstagram } from "./instagram";
 import { openCloudUpload } from "./cloud";
 import { activeProfile, onInterfaceMode, type InterfaceProfile } from "./interface-mode";
+import { addCommands, runCommand } from "../commands";
+import { onAndroid, openThroughPicker, saveThroughSheet } from "../android";
 
 export interface AppActions {
   save: () => void;
@@ -31,6 +33,7 @@ export function buildTitlebar(engine: ProjectEngine, actions?: AppActions): HTML
       <button class="menu-item" data-ref="edit" data-feature="menu.edit">${t("menu.edit")}</button>
       <button class="menu-item" data-ref="view" data-feature="menu.view">${t("menu.view")}</button>
       <button class="menu-item" data-ref="extensions" data-feature="menu.extensions">${t("menu.extensions")}</button>
+      <button class="menu-item" data-ref="window" data-feature="menu.window">${t("menu.window")}</button>
       <button class="menu-item" data-ref="help" data-feature="menu.help">${t("menu.help")}</button>
     </div>
     <div class="titlebar-center">
@@ -175,6 +178,14 @@ export function buildTitlebar(engine: ProjectEngine, actions?: AppActions): HTML
     try {
       const saved = await saveProject(engine);
       if (!saved) { showToast(t("toast.savefail")); hideToastSoon(2500); return; }
+      if (onAndroid()) {
+        // Android: the project file is written where the engine can serve it, then saved through the save sheet
+        const place = await api<{ path: string; url: string }>("/api/save-sheet/place", { name: `${saved.title || "Untitled"}.fmc` });
+        await api("/api/project-files/save", { projectId: saved.id, path: place.path });
+        if (await saveThroughSheet(place.url, decodeURIComponent(place.url.split("/").pop() ?? "project.fmc"))) showToast(t("toast.saved"));
+        hideToastSoon(2500);
+        return;
+      }
       const chosen = await api<{ paths: string[] }>("/api/system/choose", { kind: "save", title: t("file.saveAs"), defaultName: `${saved.title || "Untitled"}.fmc` });
       if (!chosen.paths.length) return;
       const written = await api<{ path: string }>("/api/project-files/save", { projectId: saved.id, path: chosen.paths[0] });
@@ -244,19 +255,12 @@ export function buildTitlebar(engine: ProjectEngine, actions?: AppActions): HTML
       fileBtn.focus();
     }
   });
-  menu.addEventListener("click", async (ev) => {
-    const hit = (ev.target as HTMLElement).closest<HTMLElement>(".dropdown-item");
-    if (!hit) return;
-    menu.hidden = true;
-    if (hit.dataset.act === "new") {
-      newProject(engine, undefined, activeProfile().behaviour.magneticMain);
-      showToast(t("toast.new"));
-      hideToastSoon(2000);
-    } else if (hit.dataset.act === "save") {
-      await doSave();
-    } else if (hit.dataset.act === "save-as") {
-      await saveAs();
-    } else if (hit.dataset.act === "collect") {
+  const startNew = () => {
+    newProject(engine, undefined, activeProfile().behaviour.magneticMain);
+    showToast(t("toast.new"));
+    hideToastSoon(2000);
+  };
+  const collect = async () => {
       // Collect Files: a folder with the project file and a copy of all its footage, to move or hand over whole
       try {
         const saved = await saveProject(engine);
@@ -272,10 +276,13 @@ export function buildTitlebar(engine: ProjectEngine, actions?: AppActions): HTML
         showToast(error instanceof Error ? error.message : String(error));
       }
       hideToastSoon(5000);
-    } else if (hit.dataset.act === "open-file") {
+  };
+  const openFile = async () => {
       // a .fmc file: its project into the editor, its media linked back where found, the rest offered to Locate
       try {
-        const chosen = await api<{ paths: string[] }>("/api/system/choose", { kind: "open", title: t("file.openFile"), types: ["fc", "fmc"] });
+        const chosen = onAndroid()
+          ? { paths: await openThroughPicker(["*/*"]) }
+          : await api<{ paths: string[] }>("/api/system/choose", { kind: "open", title: t("file.openFile"), types: ["fc", "fmc"] });
         if (!chosen.paths.length) return;
         const opened = await api<{ project: { id: string }; missing: MissingItem[] }>("/api/project-files/open", { path: chosen.paths[0] });
         const ok = await openProject(engine, opened.project.id);
@@ -286,6 +293,21 @@ export function buildTitlebar(engine: ProjectEngine, actions?: AppActions): HTML
         showToast(error instanceof Error ? error.message : "Open failed");
         hideToastSoon(4000);
       }
+  };
+  addCommands(
+    { id: "file.new", menu: "file", label: () => t("file.new"), keys: "mod+n", native: true, run: startNew },
+    { id: "file.open", menu: "file", label: () => t("file.openFile"), run: openFile },
+    { id: "file.save", menu: "file", label: () => t("file.save"), keys: "mod+s", native: true, run: () => doSave() },
+    { id: "file.save-as", menu: "file", label: () => t("file.saveAs"), keys: "mod+shift+s", run: saveAs },
+    { id: "file.collect", menu: "file", label: () => t("file.collect"), run: collect, reason: () => (onAndroid() ? t("file.collectAndroid") : null) },
+    { id: "file.export", menu: "file", label: () => t("btn.export"), separator: true, run: () => exportBtn.click() },
+  );
+  menu.addEventListener("click", async (ev) => {
+    const hit = (ev.target as HTMLElement).closest<HTMLElement>(".dropdown-item");
+    if (!hit) return;
+    menu.hidden = true;
+    if (hit.dataset.cmd) {
+      await runCommand(hit.dataset.cmd);
     } else if (hit.dataset.open) {
       const ok = await openProject(engine, hit.dataset.open);
       showToast(ok ? "Project opened" : "Open failed");
@@ -298,6 +320,10 @@ export function buildTitlebar(engine: ProjectEngine, actions?: AppActions): HTML
     if ((ev.metaKey || ev.ctrlKey) && ev.key.toLowerCase() === "s") {
       ev.preventDefault();
       void (ev.shiftKey ? saveAs() : doSave(true));  // Shift: Save as project file
+    }
+    if ((ev.metaKey || ev.ctrlKey) && !ev.shiftKey && ev.key.toLowerCase() === "n") {
+      ev.preventDefault();
+      startNew();
     }
   });
 

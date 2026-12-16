@@ -1,0 +1,34 @@
+# Changelog
+
+FormCut's releases from 2.37.0 on. Earlier releases are described on the Releases page, in their release commits and in the hashout logs.
+
+## 2.37.0
+
+FormCut comes to Android, and gains language model providers, an Assistant and its own titlebar.
+
+### New
+
+- Android: an app with the same window and the same engine as the desktop app, for Android 14 or later on arm64: tablets and desktop mode first, phones with the narrow layout. The timeline, effects, grade, captions, import and export work on the device, and cutout and point to select run their models in the app.
+- Android: effects and the blending of layers run on the device's graphics processor through WebGPU, for the preview and for exports, with the same shaders as the desktop; a device without WebGPU renders them on the processor.
+- Android: every export and project file is saved where you choose through Android's save sheet, and videos, sounds, pictures and projects shared to FormCut open in it, up to 4 GB each.
+- Android: the terminal panel starts Claude Code, Codex, OpenCode or Grok Build in Termux when Termux has them, and explains the two setup steps when it cannot yet.
+- Providers: Settings, AI providers, Language models offers OpenCode, OpenCode Go, Anthropic, OpenAI, xAI, Google, OpenRouter, Ollama and LM Studio, and providers of your own, each with its address, model list and key.
+- Assistant: an Assistant in the terminal panel that answers through the provider you chose and runs FormCut's own commands. It is off until you turn it on in Settings.
+- Agents: OpenCode and Ollama join the terminal panel, and `./formcut agents install` sets OpenCode up too.
+- Linux and Windows: FormCut draws its own titlebar with the menus in it, its own minimise, maximise and close buttons, and edges to resize from. On Linux, Settings, Appearance can keep the desktop's titlebar instead.
+- A Window menu with minimise, maximise, full screen, the terminal panel and Settings.
+
+### Improved
+
+- Keys: every API key and sign-in token is kept in the system keychain, or, on a computer without one, in an encrypted file whose key is kept elsewhere. Keys an earlier FormCut kept in plain files are moved there on first start, and keys given in `.env` no longer reach the programs FormCut starts.
+- Settings, Connections says when this FormCut was installed by FormPortal, and where, even in an apps folder you moved.
+
+### Changed
+
+- macOS: the menus are only in the menu bar at the top of the screen, never inside the window.
+- Agents: Grok is called Grok Build everywhere.
+- The phone companion that only opened a computer's FormCut is gone; the Android app replaces it.
+
+### Fixed
+
+- Releases: a release no longer fails when one of its files is missing, for example the Android app.

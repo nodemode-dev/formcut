@@ -1930,3 +1930,34 @@ polyline.pw-cx, polyline.pw-cy { fill: none; stroke-width: 1.5; }
 .pw-buttons-row { display: flex; flex-wrap: wrap; gap: 4px; }
 .pw-nudge { display: inline-flex; gap: 2px; }
 .pw-surface, .pw-grid, .pw-trace { pointer-events: none; }  /* drawn for the eye: the points and corners take the pointer */
+
+/* The window's titlebar (C4): macOS keeps its menus in the system menu bar; Linux and Windows draw their own
+   controls at the far right with resize edges round the window; Android shows the whole menu row, touch-sized on a
+   tablet or phone, and scrolls it sideways when the window is too narrow for every menu. */
+html[data-titlebar="mac"] .titlebar-left .menu-item { display: none; }
+.dropdown-item.has-rule { border-top: 1px solid var(--rim); }
+.win-controls { display: flex; align-self: stretch; margin-inline-end: calc(-1 * var(--sp-3)); }
+.win-btn { width: 44px; display: grid; place-items: center; color: var(--ink-soft); border-radius: 0; }
+.win-btn:hover { background: var(--control); color: var(--ink); }
+.win-btn.win-close:hover { background: var(--danger-fill); color: var(--ink); }
+.win-edge { position: fixed; z-index: var(--z-edge); }
+.win-edge-n, .win-edge-s { left: 6px; right: 6px; height: 4px; cursor: ns-resize; }
+.win-edge-e, .win-edge-w { top: 6px; bottom: 6px; width: 4px; cursor: ew-resize; }
+.win-edge-n { top: 0; } .win-edge-s { bottom: 0; } .win-edge-e { right: 0; } .win-edge-w { left: 0; }
+.win-edge-ne, .win-edge-nw, .win-edge-se, .win-edge-sw { width: 8px; height: 8px; }
+.win-edge-ne { top: 0; right: 0; cursor: nesw-resize; } .win-edge-sw { bottom: 0; left: 0; cursor: nesw-resize; }
+.win-edge-nw { top: 0; left: 0; cursor: nwse-resize; } .win-edge-se { bottom: 0; right: 0; cursor: nwse-resize; }
+html[data-platform="android"] .titlebar-left { min-width: 0; overflow-x: auto; scrollbar-width: none; }
+html[data-platform="android"] .titlebar-left .menu-item { flex: 0 0 auto; }
+html[data-platform="android"]:is([data-form="tablet"], [data-form="phone"]) #app { grid-template-rows: 48px 1fr; }
+html[data-platform="android"]:is([data-form="tablet"], [data-form="phone"]) .titlebar .menu-item,
+html[data-platform="android"]:is([data-form="tablet"], [data-form="phone"]) .titlebar .iconbtn { min-height: 40px; min-width: 40px; }
+
+/* The Assistant in the terminal panel (C2) and Android's Termux tab (C3). */
+.fc-assistant { height: 100%; overflow-y: auto; padding: var(--sp-3); display: flex; flex-direction: column; gap: var(--sp-2); }
+.fc-assistant-empty { margin: 0; color: var(--ink-faint); }
+.fc-assistant-row { margin: 0; white-space: pre-wrap; max-width: 80ch; }
+.fc-assistant-row.is-user { align-self: flex-end; padding: var(--sp-1) var(--sp-2); border-radius: var(--radius-s); background: var(--control); }
+.fc-assistant-row.is-note { color: var(--ink-faint); font-size: 12px; }
+.fc-termux { padding: var(--sp-3); display: flex; flex-direction: column; gap: var(--sp-2); align-items: flex-start; }
+.fc-termux-list { display: flex; flex-wrap: wrap; gap: var(--sp-2); }

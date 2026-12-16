@@ -1,11 +1,10 @@
 import hmac
 import ipaddress
-import os
 from urllib.parse import parse_qs, urlsplit
 
 from starlette.responses import PlainTextResponse, RedirectResponse
 
-from . import agent_access, remote, window_key
+from . import agent_access, keys, remote, window_key
 
 
 def loopback(value: str) -> bool:
@@ -119,7 +118,7 @@ def _job_call(scope, jobs: frozenset | None) -> bool:
 
 def remote_token() -> str:
     """The token that allows non-loopback access; empty means remote is off."""
-    return os.environ.get("FORMCUT_REMOTE_TOKEN", "").strip()
+    return keys.environment("FORMCUT_REMOTE_TOKEN")
 
 
 class LocalOnly:

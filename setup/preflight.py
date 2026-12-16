@@ -68,7 +68,6 @@ def check_files() -> None:
         "src-tauri/binaries/ffmpeg-licence.json",
         "src-tauri/ffmpeg/README.md",
         "setup/build_release",
-        "setup/build_phone",
         "setup/release_assets",
         ".github/workflows/checks.yml",
         "frontend/package.json",

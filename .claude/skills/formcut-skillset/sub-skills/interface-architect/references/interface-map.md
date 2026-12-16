@@ -15,6 +15,8 @@ The module list and the engine commands are generated from `frontend/src` by
 
 ## Modules
 
+- `android.ts`
+- `commands.ts`
 - `demos/film-kit.ts`
 - `demos/high-country.ts`
 - `demos/index.ts`
@@ -71,12 +73,14 @@ The module list and the engine commands are generated from `frontend/src` by
 - `types/assets.d.ts`
 - `ui/accordion.ts`
 - `ui/appearance.ts`
+- `ui/assistant.ts`
 - `ui/browser-view.ts`
 - `ui/category-icons.ts`
 - `ui/clip-visuals.ts`
 - `ui/cloud.ts`
 - `ui/color-section.ts`
 - `ui/comfyui-page.ts`
+- `ui/command-menu.ts`
 - `ui/compact.ts`
 - `ui/creator-panel.ts`
 - `ui/desktop-entry.ts`
@@ -90,10 +94,12 @@ The module list and the engine commands are generated from `frontend/src` by
 - `ui/file-menu.ts`
 - `ui/focus-moves.ts`
 - `ui/font-tools.ts`
+- `ui/gpu-frame.ts`
 - `ui/graphics-pane.ts`
 - `ui/help-menu.ts`
 - `ui/icons-lucide.ts`
 - `ui/icons.ts`
+- `ui/infer.ts`
 - `ui/inspector-pane.ts`
 - `ui/instagram.ts`
 - `ui/interface-mode.ts`
@@ -139,6 +145,7 @@ The module list and the engine commands are generated from `frontend/src` by
 - `ui/vfx-link.ts`
 - `ui/viewer.ts`
 - `ui/webhooks-settings.ts`
+- `ui/window-chrome.ts`
 - `ui/work-area.ts`
 - `ui/workspace-layout.ts`
 - `ui/workspaces.ts`

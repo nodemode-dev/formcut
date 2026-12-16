@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="engine_failed">FormCut 無法啟動其引擎：%1$s</string>
+    <string name="webview_old">FormCut 需要較新的 Android System WebView。請在 Play 商店更新後重新開啟 FormCut。</string>
+    <string name="open_failed">FormCut 無法讀取該檔案。</string>
+    <string name="too_large">該檔案超過 4 GB，超出 FormCut 一次可接收的大小。</string>
+</resources>

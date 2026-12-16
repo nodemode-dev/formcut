@@ -61,6 +61,7 @@ def pytest_unconfigure(config):
 # 150 MB of media, proxies and renders). A folder given in FORMCUT_DATA_DIR is kept.
 _OWN_DATA_DIR = None if "FORMCUT_DATA_DIR" in os.environ else tempfile.mkdtemp(prefix="formcut-tests-")
 os.environ.setdefault("FORMCUT_NO_WARM", "1")
+os.environ.setdefault("PYTHON_KEYRING_BACKEND", "keyring.backends.null.Keyring")
 if _OWN_DATA_DIR:
     os.environ["FORMCUT_DATA_DIR"] = _OWN_DATA_DIR
 AGENT_STAND_INS = ("claude", "codex", "cursor-agent", "agy")

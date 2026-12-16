@@ -29,9 +29,10 @@ def changes(version: str) -> tuple[list[str], str | None]:
     return subjects, previous
 
 
-def notes(version: str) -> str:
+def notes(version: str, folder: Path | None = None) -> str:
     subjects, previous = changes(version)
     name = f"formcut-{version}"
+    android = folder is None or (folder / f"{name}-android-arm64.apk").is_file()
     lines = [
         f"# formcut {version}",
         "",
@@ -47,8 +48,7 @@ def notes(version: str) -> str:
         f"| Windows, x86_64 (installer) | `{name}-windows-x64-setup.exe` |",
         f"| Windows, x86_64 (portable) | `{name}-windows-x64.zip` |",
         f"| Linux, x86_64 | `{name}-linux-x64.zip` |",
-        f"| Android, arm64 | `{name}-android-arm64.apk` |",
-        f"| iOS, arm64 | `{name}-ios-arm64.ipa` |",
+        *([f"| Android, arm64 | `{name}-android-arm64.apk` |"] if android else []),
         "",
         "- **macOS 14 or later:** unzip and open FormCut.app. When the release was built with",
         "  formcompiler's Apple identity it is Developer ID signed and notarized, and opens directly.",
@@ -60,11 +60,15 @@ def notes(version: str) -> str:
         "- **Linux with glibc 2.35 or later** (Ubuntu 22.04, Debian 12, Fedora 36 and newer): unzip and",
         "  run the AppImage.",
         "- **Intel Macs:** build it with `setup/build_macos_app --intel` on any Mac.",
-        "- **Android 7.0 or later:** open the APK on the phone and allow installing apps from that source. It is signed",
-        "  with Android's debug key, not a release key.",
-        "- **iOS 14 or later:** the IPA is unsigned; install it with AltStore, SideStore or Sideloadly, which sign it",
-        "  with your Apple ID. With a free Apple ID, reinstall it every 7 days.",
-        "- The phone apps are companions: pair them with formcut running on your computer, over your own network.",
+        *(
+            [
+                "- **Android 14 or later** (tablets, desktop mode and phones, arm64): open the APK and allow installing apps from",
+                "  that source. The editor and its engine run on the device. It is signed with the family's release key when",
+                "  formcompiler has it, and with Android's debug key otherwise.",
+            ]
+            if android
+            else []
+        ),
         "",
         "Check a download against `SHA256SUMS` (`shasum -a 256 -c SHA256SUMS` on macOS, `sha256sum -c SHA256SUMS`",
         "on Linux); `manifest.json` lists each file with its size, SHA-256 and minimum OS.",
@@ -84,7 +88,9 @@ def notes(version: str) -> str:
 def main() -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--version", required=True)
-    print(notes(parser.parse_args().version), end="")
+    parser.add_argument("--dir", type=Path, help="the release folder: the Android rows appear only when its apk is there")
+    args = parser.parse_args()
+    print(notes(args.version, args.dir), end="")
     return 0
 
 

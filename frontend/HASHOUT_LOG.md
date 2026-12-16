@@ -2,6 +2,21 @@
 
 Reasoning behind interface changes, newest first.
 
+## 2.37.0 · the frame executor in WebGPU, on Android (`ui/gpu-frame.ts` new; `main.ts`)
+
+- Loaded only on Android, after the window has painted, so nothing flashes and the preview keeps its reserved space: the canvas shows the engine's frames as before, whichever executor drew them. It asks for a high-performance adapter with the adapter's own storage-buffer limits (a 4K float frame is more than the default 128 MB binding), says what it found, then long-polls the engine for frames.
+- It mirrors `gpu_frame.PyFrame` exactly: one bind layout, five bindings, a 32-float parameter block, a 16-byte aux when none is given, uploads through the unpack kernels, one command buffer, one readback. A validation error or a lost device answers the frame with the reason and starts a new session, so the engine resends the kernels.
+- `@webgpu/types` gives the types; it is build-time only.
+
+## 2.37.0 · one command list, the titlebar, the Assistant, the dock's new entries and Android (`commands.ts`, `ui/command-menu.ts`, `ui/window-chrome.ts`, `ui/assistant.ts`, `ui/infer.ts`, `android.ts`, `dock-adapter.ts`, `ui/settings-popout.ts`, `index.html`)
+
+- **Commands (C4).** Edit and View were arrays inside `editor-actions.ts`, File was a switch on `data-act` in `titlebar.ts`, Help a list of demos. Each is now a command in `commands.ts` where its code is, and `bindCommandMenu` draws a menu from the list, keeping each row by id and writing only what changed. The macOS menu bar is sent the same list (`menu_set`); only the commands the old native menu carried keep a native accelerator, because a native Cmd+C would take copy from every text field.
+- **Titlebar before the first paint.** The desktop shell injects `__FORMCUT_TITLEBAR__` and the Android shell `__FORM_PLATFORM__` at document start; the boot script turns them into `html[data-titlebar]`, `[data-platform]` and `[data-form]`, so macOS never shows the in-window menus and Android never flashes the desktop layout. Window controls and resize edges are added only for `own`; the Linux setting changes decorations at once and is read again when the window is next built.
+- **The Assistant.** A dock chat pane (`DockChatPane` with the dock's ask line), offered only while the Assistant is on; switching it in Settings refreshes the dock's tabs. Tool names are command ids with dots made underscores.
+- **Dock.** The module stays byte for byte; OpenCode and Ollama are extra kinds and Grok Build a string override. On Android the dock has no shell: an own tab asks Termux through the shell which agents are on its PATH.
+- **Android saves.** Rather than finding every download in the code, a link with `download` is caught once: in-page clicks in the capture phase and detached links through `HTMLAnchorElement.prototype.click`. An engine URL goes to the save sheet as it is; a blob is posted to `/api/save-sheet/hold` first.
+- **Model runs.** `ui/infer.ts` loads onnxruntime-web's WebGPU build (`onnxruntime-web/webgpu`) only on Android, at the first model run; WebGPU when the WebView gives an adapter, else WebAssembly, one thread.
+
 ## 2.36.0 · issue #66: plugin sliders, a window that cannot open, the effects list, plugin cards (`ui/effect-parameters.ts` `current`, `paintFill`; `ui/plugin-controls.ts` `pending`, `latest`, `failures`; `engine/plugins.ts` `PluginListing`, `pluginsScanned`; `ui/media-pane.ts` `addPluginCards`, `pluginTrouble`; `styles/creator.css`; `styles/app.css` `.fx-tree`)
 
 - **The slider bug (Chorus video).** A row's listeners are made once and kept the first call's `update`, whose plugin settings were the row's first ones, so each move was written over them and every other slider moved since went back. The latest call's callbacks are kept per panel in a WeakMap and the listeners read them. A plugin row also gathers the values moved within its 250 ms rest and sends them together onto the row's settings as they are when it fires, so two quick moves on two sliders both stay. Checked in the window on MVerb (VST3): three sliders moved within 0.2 s kept 0.9, 0.1 and 0.75.

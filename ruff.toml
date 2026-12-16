@@ -12,8 +12,11 @@ line-length = 140
 
 # A standalone, standard-library-only tool the owner keeps in its own style; it
 # is left out of lint and format rather than rewritten to this file's rules. The Form Extension Contract kit's
-# resolver is vendored unchanged, so it is left out for the same reason.
-extend-exclude = ["setup/merge_macos_bundle_v1.0.0.py", "backend/app/formext_host.py"]
+# resolver is vendored unchanged, so it is left out for the same reason, and so is the family's shared key store
+# (form_secrets.py), which every Form app copies byte for byte. The Android stand-ins keep OpenCV's and ONNX
+# Runtime's own names and signatures, which this file's rules would rename. setup/android_wheels.py is FormPDF's,
+# copied for the Android build with only its temporary folder's name changed.
+extend-exclude = ["setup/merge_macos_bundle_v1.0.0.py", "backend/app/formext_host.py", "backend/app/form_secrets.py", "backend/android_shims", "setup/android_wheels.py"]
 
 [lint]
 # The set the check was already applying, made explicit. Widening it is a
@@ -70,6 +73,9 @@ ignore = [
 # http://127.0.0.1 health address, and treats any failure of that probe as
 # "the engine is not answering", which is the only answer it needs.
 "setup/mcp_stdio.py" = ["S606", "S310", "BLE001"]
+# The Android build fetches formai-binaries' release archive from its fixed https address, and checks every file
+# against the SHA-256 record before anything is used.
+"setup/android_binaries.py" = ["S310"]
 "backend/app/templates.py" = ["BLE001"]
 "backend/app/encoders.py" = ["BLE001"]
 "backend/app/gpu.py" = ["BLE001"]

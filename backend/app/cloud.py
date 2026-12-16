@@ -14,7 +14,7 @@ exactly, which an engine on a changing port cannot promise, so formcut uses the
 flow without a redirect: Dropbox's page shows a code and the person pastes it
 back. Only the app key needs registering.
 
-Tokens stay in the engine, in a file only its owner can read, refresh
+The client secret and the tokens stay in formcut's key store (keys.py), refresh
 themselves, and never reach the browser.
 """
 
@@ -38,7 +38,7 @@ from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 
 from . import jobs, media
-from .durable import read_json, write_json
+from .keys import read_sealed, write_sealed
 from .paths import DATA_DIR
 
 router = APIRouter(prefix="/api/cloud", tags=["cloud"])
@@ -110,12 +110,18 @@ def _dropbox_content() -> str:
     return _base("CLOUD_DROPBOX_CONTENT", "https://content.dropboxapi.com")
 
 
+SECRET_FIELDS = tuple(
+    (name, *field) for name in PROVIDERS for field in (("app", "clientSecret"), ("account", "accessToken"), ("account", "refreshToken"))
+)
+
+
 def _read() -> dict:
-    return read_json(STORE, {})  # durable.py: a damaged file set aside and its backup read
+    # durable.py: a damaged file set aside and its backup read; the client secret and the tokens come from the key store
+    return read_sealed(STORE, "cloud", SECRET_FIELDS)
 
 
 def _write(data: dict) -> None:
-    write_json(STORE, data, private=True)
+    write_sealed(STORE, data, "cloud", SECRET_FIELDS)
 
 
 def _provider(name: str) -> str:

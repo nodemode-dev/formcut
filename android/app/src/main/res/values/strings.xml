@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FormCut</string>
+    <string name="engine_failed">FormCut could not start its engine: %1$s</string>
+    <string name="webview_old">FormCut needs a newer Android System WebView. Update it from the Play Store, then open FormCut again.</string>
+    <string name="open_failed">FormCut could not read that file.</string>
+    <string name="too_large">That file is larger than 4 GB, more than FormCut takes in at once.</string>
+</resources>

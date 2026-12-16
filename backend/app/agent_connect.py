@@ -20,7 +20,7 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
-from . import agent_lookup
+from . import agent_lookup, formportal_paths
 
 router = APIRouter(prefix="/api/agents", tags=["agents"])
 ROOT = Path(__file__).resolve().parents[2]
@@ -99,7 +99,9 @@ def clients() -> list[dict]:
 @router.get("/connect")
 def connect() -> dict:
     command, args = server_command()
-    return {"command": command, "args": args, "installed": bool(getattr(sys, "frozen", False)), "clients": clients(), "sep": os.sep}
+    frozen = bool(getattr(sys, "frozen", False))
+    portal = formportal_paths.running_from_portal() if frozen else {"portal": False, "channel": "", "folder": ""}
+    return {"command": command, "args": args, "installed": frozen, "portal": portal, "clients": clients(), "sep": os.sep}
 
 
 class InstallBody(BaseModel):

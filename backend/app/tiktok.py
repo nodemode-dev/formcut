@@ -6,8 +6,8 @@ this engine on 127.0.0.1 whose registered form uses a wildcard port, and a state
 token checked on the way back. TikTok wants the client secret and refresh token
 kept on a server, so the code is exchanged in one of two ways: through a token
 relay the app's owner hosts, which holds the secret, or directly with a secret
-stored here, for a person using their own TikTok developer app. Tokens stay in
-the engine, in a file only its owner can read, and never reach the browser.
+stored here, for a person using their own TikTok developer app. The secret and
+the tokens stay in formcut's key store (keys.py) and never reach the browser.
 
 Posting uses the Content Posting API. A direct post (video.publish) first reads
 the creator's allowed privacy levels and sends one of them; TikTok keeps posts
@@ -34,7 +34,7 @@ from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 
 from . import jobs, media
-from .durable import read_json, write_json
+from .keys import environment, read_sealed, write_sealed
 from .paths import DATA_DIR
 
 router = APIRouter(tags=["tiktok"])
@@ -78,19 +78,23 @@ def _authorize() -> str:
     return os.environ.get("TIKTOK_AUTH_URL", "") or "https://www.tiktok.com/v2/auth/authorize/"
 
 
+SECRET_FIELDS = (("app", "clientSecret"), ("account", "accessToken"), ("account", "refreshToken"))
+
+
 def _read() -> dict:
-    return read_json(STORE, {})  # durable.py: a damaged file set aside and its backup read
+    # durable.py: a damaged file set aside and its backup read; the secret and the tokens come from the key store
+    return read_sealed(STORE, "tiktok", SECRET_FIELDS)
 
 
 def _write(data: dict) -> None:
-    write_json(STORE, data, private=True)
+    write_sealed(STORE, data, "tiktok", SECRET_FIELDS)
 
 
 def _app() -> dict:
     stored = _read().get("app", {})
     return {
         "clientKey": stored.get("clientKey") or os.environ.get("TIKTOK_CLIENT_KEY", ""),
-        "clientSecret": stored.get("clientSecret") or os.environ.get("TIKTOK_CLIENT_SECRET", ""),
+        "clientSecret": stored.get("clientSecret") or environment("TIKTOK_CLIENT_SECRET"),
         "relay": (stored.get("relay") or os.environ.get("TIKTOK_RELAY", "")).rstrip("/"),
     }
 

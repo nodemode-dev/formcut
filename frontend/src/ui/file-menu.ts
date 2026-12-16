@@ -1,10 +1,27 @@
+import { commands, keyText } from "../commands";
 import { t } from "../i18n";
 
 export function fileMenu(menu: HTMLElement, projects: Array<{ id: string; title: string }>): void {
   if (!menu.dataset.initialized) {
     menu.dataset.initialized = "true";
-    // Open project file and Save as: a project kept in a .fmc file anywhere on disk (project_files.py)
-    for (const [action, label] of [["new", "file.new"], ["open-file", "file.openFile"], ["save", "file.save"], ["save-as", "file.saveAs"], ["collect", "file.collect"]]) { const item = document.createElement("button"); item.className = "dropdown-item"; item.dataset.act = action; item.textContent = t(label); menu.append(item); }
+    // the File commands from the one command list (commands.ts): New, Open project file, Save, Save as, Collect, Export
+    for (const command of commands("file")) {
+      const item = document.createElement("button");
+      item.className = command.separator ? "dropdown-item has-rule" : "dropdown-item";
+      item.dataset.cmd = command.id;
+      const label = document.createElement("span");
+      label.className = "dropdown-text";
+      label.textContent = command.label();
+      item.append(label);
+      if (command.keys) {
+        const kbd = document.createElement("kbd");
+        kbd.className = "dropdown-keys";
+        kbd.translate = false;
+        kbd.textContent = keyText(command.keys);
+        item.append(kbd);
+      }
+      menu.append(item);
+    }
     const title = document.createElement("div"); title.className = "dropdown-label"; title.textContent = t("start.recent"); menu.append(title);
   }
   const ids = new Set(projects.map(p => p.id));

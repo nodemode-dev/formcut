@@ -1427,7 +1427,7 @@ def formcut_devices(
         "track; with clip_id it changes that clip. Each screen (inner, and cover on folding devices) shows a media id or "
         'a timeline id, fitted by cover (crop to fill) or contain. pose sets parts in degrees, e.g. {"fold": 90} or '
         '{"lid": 100, "stand": 40}; camera sets yaw, pitch, distance (1 frames the device), fov, roll, panX, panY; '
-        "backlight is the keyboard glow, 0 to about 1.5. Every number can then be keyframed as device.<name> "
+        "backlight is the keyboard glow, 0 to about 1.5. Every number can then be keyframed as device.[name] "
         "(device.yaw, device.fold, device.backlight). One undoable edit."
     ),
     annotations={"readOnlyHint": False, "destructiveHint": False, "openWorldHint": False},
