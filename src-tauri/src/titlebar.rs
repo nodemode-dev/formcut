@@ -49,9 +49,12 @@ pub fn titlebar_set(app: AppHandle, desktop: bool) -> Result<serde_json::Value, 
     if let Some(dir) = path.parent() {
         std::fs::create_dir_all(dir).map_err(|error| error.to_string())?;
     }
-    std::fs::write(&path, serde_json::json!({ "desktop": desktop }).to_string()).map_err(|error| error.to_string())?;
+    std::fs::write(&path, serde_json::json!({ "desktop": desktop }).to_string())
+        .map_err(|error| error.to_string())?;
     if let Some(window) = app.get_webview_window("main") {
-        window.set_decorations(desktop).map_err(|error| error.to_string())?;
+        window
+            .set_decorations(desktop)
+            .map_err(|error| error.to_string())?;
     }
     Ok(titlebar_get(app))
 }
@@ -85,7 +88,9 @@ pub struct MenuSpec {
 #[cfg(target_os = "macos")]
 #[tauri::command]
 pub fn menu_set(app: AppHandle, menus: Vec<MenuSpec>) -> Result<(), String> {
-    use tauri::menu::{AboutMetadata, MenuBuilder, MenuItemBuilder, PredefinedMenuItem, SubmenuBuilder};
+    use tauri::menu::{
+        AboutMetadata, MenuBuilder, MenuItemBuilder, PredefinedMenuItem, SubmenuBuilder,
+    };
     let fail = |error: tauri::Error| error.to_string();
     let app_menu = SubmenuBuilder::new(&app, "FormCut")
         .about(Some(AboutMetadata::default()))
@@ -107,7 +112,9 @@ pub fn menu_set(app: AppHandle, menus: Vec<MenuSpec>) -> Result<(), String> {
                 sub = sub.separator();
                 continue;
             }
-            let mut built = MenuItemBuilder::new(&item.label).id(format!("cmd:{}", item.id)).enabled(item.enabled);
+            let mut built = MenuItemBuilder::new(&item.label)
+                .id(format!("cmd:{}", item.id))
+                .enabled(item.enabled);
             if let Some(keys) = item.accelerator.as_deref().filter(|keys| !keys.is_empty()) {
                 built = built.accelerator(keys);
             }
@@ -143,5 +150,9 @@ pub fn menu_set(menus: Vec<MenuSpec>) -> Result<(), String> {
 /// A native menu item from `menu_set` runs the same command as the window's menu would.
 pub fn run_command(id: &str) -> Option<String> {
     let command = id.strip_prefix("cmd:")?;
-    serde_json::to_string(command).ok().map(|quoted| format!("window.formcut && window.formcut.commands && window.formcut.commands.run({quoted})"))
+    serde_json::to_string(command).ok().map(|quoted| {
+        format!(
+            "window.formcut && window.formcut.commands && window.formcut.commands.run({quoted})"
+        )
+    })
 }
