@@ -2,6 +2,15 @@
 
 FormCut's releases from 2.37.0 on. Earlier releases are described on the Releases page, in their release commits and in the hashout logs.
 
+## 2.37.1
+
+A small fix release.
+
+### Fixed
+
+- Android: the app carries its own FFmpeg, so import, preview and export work on the device; before, the build found no Android FFmpeg to place in the app.
+- Licences: the third-party notices name the FFmpeg release the app now uses, 7.1.5-3.
+
 ## 2.37.0
 
 FormCut comes to Android, and gains language model providers, an Assistant and its own titlebar.
