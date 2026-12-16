@@ -2,6 +2,12 @@
 
 Reasoning behind interface changes, newest first.
 
+## 2.37.0 · the frame executor in WebGPU, on Android (`ui/gpu-frame.ts` new; `main.ts`)
+
+- Loaded only on Android, after the window has painted, so nothing flashes and the preview keeps its reserved space: the canvas shows the engine's frames as before, whichever executor drew them. It asks for a high-performance adapter with the adapter's own storage-buffer limits (a 4K float frame is more than the default 128 MB binding), says what it found, then long-polls the engine for frames.
+- It mirrors `gpu_frame.PyFrame` exactly: one bind layout, five bindings, a 32-float parameter block, a 16-byte aux when none is given, uploads through the unpack kernels, one command buffer, one readback. A validation error or a lost device answers the frame with the reason and starts a new session, so the engine resends the kernels.
+- `@webgpu/types` gives the types; it is build-time only.
+
 ## 2.37.0 · one command list, the titlebar, the Assistant, the dock's new entries and Android (`commands.ts`, `ui/command-menu.ts`, `ui/window-chrome.ts`, `ui/assistant.ts`, `ui/infer.ts`, `android.ts`, `dock-adapter.ts`, `ui/settings-popout.ts`, `index.html`)
 
 - **Commands (C4).** Edit and View were arrays inside `editor-actions.ts`, File was a switch on `data-act` in `titlebar.ts`, Help a list of demos. Each is now a command in `commands.ts` where its code is, and `bindCommandMenu` draws a menu from the list, keeping each row by id and writing only what changed. The macOS menu bar is sent the same list (`menu_set`); only the commands the old native menu carried keep a native accelerator, because a native Cmd+C would take copy from every text field.

@@ -86,6 +86,7 @@ The rest is written by hand.
 | vfx_link.py | /api/vfx-link | 3 |
 | voice_app.py | /api/speech/app | 4 |
 | webhooks.py | /api/webhooks | 5 |
+| window_gpu.py | /api/gpu | 3 |
 | window_infer.py | /api/infer | 3 |
 | window_key.py | /api/window | 3 |
 

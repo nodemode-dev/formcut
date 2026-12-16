@@ -2,6 +2,15 @@
 
 Reasoning behind engine changes, newest first.
 
+## 2.37.0 · effects and the compositor on Android run in the window's WebGPU (`app/window_gpu.py` new; `app/gpu.py` `status`, `composite`, `custom_values`, `composite_stack`; `app/gpu_frame.py` `status`, `executor`)
+
+- **Why the recorder.** R26 already records a frame (uploads, the WGSL passes, copies, the blends and the pack) as steps for one executor and one readback, and `PyFrame` is the reference for its semantics. On Android `executor()` makes a `WindowFrame`: the same interface, and `run()` sends the frame to the window, which replays it with WebGPU (`frontend/src/ui/gpu-frame.ts`). The kernels are the engine's own WGSL strings, sent once each and kept by the window by SHA-256, so desktop and Android share one source and the desktop path is untouched.
+- **Status.** On Android `gpu.status()` and `gpu_frame.status()` are the window's, recomputed on each call: a window that said it has WebGPU (`/api/gpu/hello`) and has polled within a minute. A software adapter counts as `CPU`, so by default it is not used, as on the desktop; `FORMCUT_COMPOSITE=gpu` forces it.
+- **Transport.** A frame is one binary body (a length, the steps as JSON, the uploads and auxes after it) on the window's long poll, and the answer is the readback's bytes, so no picture goes through base64.
+- **Falling back.** When no window claims a frame in 2 s, or its WebGPU fails, that frame takes the CPU path; on Android the fuse does not stay blown, since the window comes and goes. `composite` and custom clip shaders never reach for wgpu there; a custom WGSL shader on a clip says "Not available on Android".
+- **Checked** on Linux with the Android package set and headless Chrome's WebGPU (SwiftShader, forced with `FORMCUT_COMPOSITE=gpu`): a 640x360 frame with Gaussian blur, vignette and swirl ran in the window as one 11-step frame, and matched the CPU path within a mean of 0.04 of 255 (max 1).
+- **WebGL2.** Not ported. WebGL2 has no compute shaders and no storage buffers; a fragment-shader port of the frame's kernels and of the compositor did not fit this release, so a device whose WebView has no WebGPU renders on the CPU path.
+
 ## 2.37.0 · the shared key store, language model providers, the dock's new entries and the engine on Android (`app/keys.py`, `app/form_secrets.py`, `app/providers.py`, `app/dock_tabs.py`, `app/formportal_paths.py`, `app/window_infer.py`, `app/save_sheet.py`, `formcut_android.py`, `android_shims/`)
 
 - **Keys.** `form_secrets.py` is the family's file, byte for byte; `keys.py` is formcut's wrapper. A JSON store names its secret fields (`read_sealed`, `write_sealed`): the fields are sealed and left out of the file, and a plain copy found in the file or its `.bak` is sealed on first read and removed, only after `migrate_plain` returned. providers.json, tiktok.json, instagram.json and cloud.json all go this way, read once at start so the plain copies go at once. A key that cannot be read raises `KeyStoreError`, answered 503 with the store's words, never treated as no key.

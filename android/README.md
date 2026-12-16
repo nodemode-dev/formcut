@@ -19,11 +19,13 @@ setup/build_android            # -> release-dist/formcut-<version>-android-arm64
 | `../setup/android_binaries.py` | Fetches the `aarch64-linux-android` FFmpeg, checks every file's SHA-256 and places it in `jniLibs` |
 | `../backend/formcut_android.py` | The engine's Android entry; `../backend/android_shims` holds the OpenCV and ONNX Runtime stand-ins |
 
-What runs on Android: the editor, the timeline preview (rendered by the engine and drawn in the window), effects,
-the grade and masks (OpenCV's calls answered in numpy and Pillow), import and export through FFmpeg, captions
+What runs on Android: the editor, the timeline preview, effects and the compositor (the engine's WGSL passes run by
+the window's WebGPU, `frontend/src/ui/gpu-frame.ts`; without WebGPU, on the CPU), the grade and masks (OpenCV's
+calls answered in numpy and Pillow), import and export through FFmpeg, captions
 (Whisper in the window), cutout and point to select (the models run in the window with onnxruntime-web, WebGPU else
-WebAssembly), the language model providers and the Assistant, and agents in Termux. What does not: tracking,
-stabilising and the other OpenCV routines not ported say "Not available on Android"; plugins (CLAP, VST3, LV2, OFX)
+WebAssembly), the language model providers and the Assistant, and agents in Termux. What does not: tracking
+(Lucas-Kanade optical flow and template matching) and stabilising (feature tracking with a RANSAC fit) need OpenCV
+routines the stand-in does not port, so they and the other unported routines say "Not available on Android"; plugins (CLAP, VST3, LV2, OFX)
 and the local diffusion and speech runtimes are desktop programs.
 
 The APK is signed with the release key when `FORMAI_ANDROID_KEYSTORE`, `FORMAI_ANDROID_KEYSTORE_PASSWORD`,

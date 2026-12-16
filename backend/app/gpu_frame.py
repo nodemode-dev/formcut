@@ -65,6 +65,12 @@ def available() -> bool:
 
 def status() -> dict:
     global _status, _unavailable
+    if os.environ.get("FORMCUT_PLATFORM") == "android":
+        # formcut for Android: the frame runs in the window's WebGPU (window_gpu.WindowFrame), while a window has it
+        from . import window_gpu
+
+        told = window_gpu.status()
+        return {"available": told["available"], "adapter": told.get("adapter", {}).get("device", ""), "reason": told.get("reason", "")}
     if _status is not None:
         return _status
     if os.environ.get("FORMCUT_FRAME", "rust") == "python":
@@ -110,7 +116,11 @@ def executor(height: int, width: int):
         if _frame is not None and _shared["pending"]:
             # growing now would drop what this frame has recorded; this layer takes the CPU path, the next frame grows
             raise RuntimeError("the frame executor cannot grow mid-frame")
-        if os.environ.get("FORMCUT_FRAME") == "pyref":
+        if os.environ.get("FORMCUT_PLATFORM") == "android":
+            from .window_gpu import WindowFrame
+
+            made = WindowFrame(need, PICTURES)
+        elif os.environ.get("FORMCUT_FRAME") == "pyref":
             made = PyFrame(need, PICTURES)
         else:
             import formcut_native

@@ -94,6 +94,7 @@ The module list and the engine commands are generated from `frontend/src` by
 - `ui/file-menu.ts`
 - `ui/focus-moves.ts`
 - `ui/font-tools.ts`
+- `ui/gpu-frame.ts`
 - `ui/graphics-pane.ts`
 - `ui/help-menu.ts`
 - `ui/icons-lucide.ts`

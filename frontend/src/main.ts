@@ -142,6 +142,7 @@ void loadExtraLocales().then(() => document.dispatchEvent(new CustomEvent("formc
 void bin.load();
 if (onAndroid()) {
   void import("./ui/infer").then((module) => module.serveModelRuns());
+  void import("./ui/gpu-frame").then((module) => module.serveFrames());
   // files shared to formcut or opened with it (content: only, copied into its inbox by the shell): projects open, media join the library
   Object.defineProperty(window, "__formcutAndroidOpen", {
     value: async (paths: string[]) => {

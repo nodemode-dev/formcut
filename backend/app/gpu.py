@@ -232,7 +232,12 @@ MODES = ["normal", "multiply", "screen", "overlay", "darken", "lighten", "differ
 def status() -> dict:
     global _status
     with _lock:
-        if _status is None:
+        if os.environ.get("FORMCUT_PLATFORM") == "android":
+            # formcut for Android: no GPU library in the engine; the window's WebGPU, while it is open (window_gpu.py)
+            from . import window_gpu
+
+            _status = window_gpu.status()
+        elif _status is None:
             try:
                 from wgpu.utils import get_default_device
 
@@ -252,7 +257,7 @@ def composite(base: np.ndarray, front: np.ndarray, mode: str, transfer: str = "s
     deep = base.dtype == np.uint16
     scale = 65535.0 if deep else 255.0
     b, f = base.astype(np.float32) / scale, front.astype(np.float32) / scale
-    if index and status()["available"]:
+    if index and status()["available"] and os.environ.get("FORMCUT_PLATFORM") != "android":
         from wgpu.utils.compute import compute_with_buffers
 
         with _lock:
@@ -611,8 +616,10 @@ def composite_stack(
             return out
         except Exception as exc:
             # as the Python compositor does: the fuse blows, later frames take the CPU path, and this frame is
-            # composed on the CPU from the layers it holds in memory
-            _stack_fuse = f"{type(exc).__name__}: {exc}"[:200]
+            # composed on the CPU from the layers it holds in memory. On Android the window's WebGPU comes and goes
+            # with the window, so only this frame takes the CPU path there.
+            if os.environ.get("FORMCUT_PLATFORM") != "android":
+                _stack_fuse = f"{type(exc).__name__}: {exc}"[:200]
             for layer, mode in layers:
                 if not isinstance(layer, (int, np.integer)):
                     canvas = composite(canvas, layer, mode, transfer)
@@ -676,6 +683,8 @@ def custom_values(values: np.ndarray, source: str, time: float, params: list | N
     """A user shader over float RGBA in 0..1; binding 1 carries [w, h, time, 0] and then up to twelve package parameters."""
     if not status()["available"]:
         raise ValueError("Custom WGSL needs a working WebGPU adapter: " + status().get("reason", ""))
+    if os.environ.get("FORMCUT_PLATFORM") == "android":
+        raise ValueError("Not available on Android: a custom WGSL shader on a clip runs on the desktop's GPU library")
     from wgpu.utils.compute import compute_with_buffers
 
     h, w = values.shape[:2]

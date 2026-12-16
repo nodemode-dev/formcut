@@ -24,6 +24,7 @@ The full licence text of everything that ships (the Python runtime and packages,
 | AndroidX AppCompat, Activity, Core, WebKit; Kotlin standard library 2.2.21 | Apache-2.0 | the Android app's shell | ship (Android) |
 | pydantic-core 2.50.5 (built for Android by setup/android_wheels.py), numpy 1.26.2, Pillow 11.0.0, cffi 1.17.1 (Chaquopy's index) | MIT; BSD-3-Clause; MIT-CMU; MIT | the engine's packages on Android, the same projects as the desktop's | ship (Android) |
 | LGPL FFmpeg 7.1.5 for aarch64-linux-android (formai-binaries) | LGPL-2.1-or-later | ffmpeg and ffprobe as separate programs inside the APK (libffmpeg.so, libffprobe.so, the FFmpeg libraries), never linked into the app; the same source offer as the desktop's | ship (Android) |
+| @webgpu/types 0.1.74 | BSD-3-Clause | type definitions for the Android window's WebGPU frame executor (frontend/src/ui/gpu-frame.ts); build-time only | not bundled |
 | backend/android_shims (formcut's own OpenCV and ONNX Runtime stand-ins) | Apache-2.0 | OpenCV's calls in numpy and Pillow, and model runs handed to the window's onnxruntime-web, on Android only | ship (Android) |
 | @huggingface/transformers | Apache-2.0 | in-browser Whisper transcription | ship |
 | onnxruntime-web 1.31.0-dev.20260914 (with onnxruntime-common 1.30.0 and flatbuffers) | MIT; flatbuffers Apache-2.0 | the runtime transformers.js uses for Whisper in the window, including its WebAssembly files | ship |
