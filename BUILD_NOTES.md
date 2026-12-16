@@ -2,6 +2,15 @@
 
 What was built and checked for 2.37.0 (feat/android-suite-2.37.0), and what was not. Times are US Eastern.
 
+## 2.37.1 (fix/ffmpeg-7.1.5-3)
+
+- `setup/android_binaries.py --out <temp>/jniLibs/arm64-v8a --licences <temp>/python/formcut_dist`, with no override, against the published `ffmpeg-7.1.5-3`: exit 0, all nine pinned files match, `libffmpeg.so` and `libffprobe.so` are AArch64 PIEs beside the seven libraries.
+- `ffmpeg_fetch.fetch()` on Linux into a temporary data folder: 12 files checked and installed from the 7.1.5-3 address; `ffmpeg -version` and `ffprobe -version` print 7.1.5.
+- `tests/test_ffmpeg_fetch.py` and `tests/test_bundle_ffmpeg.py` pass.
+- Not run: the APK (formcompiler builds it), macOS and Windows downloads.
+
+The 2.37.0 lines below are as they were then; the Android FFmpeg was not yet published.
+
 ## Run here
 
 - Frontend: `npm ci` and `npm run build` (tsc and vite) pass.

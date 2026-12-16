@@ -172,7 +172,7 @@ def test_the_release_name_tags_the_address_when_the_record_has_one():
     data = {"release": "7.1.5-2", "source": {"ffmpeg": {"version": "7.1.5"}}}
     urls = ffmpeg_fetch.source(data, TRIPLE)
     assert urls == [f"{base}/ffmpeg-7.1.5-2/ffmpeg-lgpl-7.1.5-2-{TRIPLE}.tar.gz" for base in ffmpeg_fetch.RELEASES]
-    assert ffmpeg_fetch.release(ffmpeg_fetch.record()) == "7.1.5-2"
+    assert ffmpeg_fetch.release(ffmpeg_fetch.record()) == "7.1.5-3"
 
 
 def _own_download(monkeypatch, tmp_path, installed: str | None, carried: str = "7.1.5-2") -> Path:
