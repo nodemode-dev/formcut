@@ -2193,6 +2193,7 @@
   "phrase:Point across": "Točka vodoravno",
   "phrase:Label": "Oznaka",
   "phrase:Badge colour": "Boja značke",
+  "phrase:Ask the Assistant about your {noun}": "Pitajte Asistenta o {noun}",
   "media.importFallback": "Ponovno pritisnite Uvezi za odabir datoteka u prozoru.",
   "set.plugins": "Dodaci",
   "plug.folders.hint": "Mape u kojima formcut traži dodatke svakog formata. Najprije mape koje dodate, zatim standardne; kad se popis promijeni, dodaci se ponovno pretražuju.",

@@ -2193,6 +2193,7 @@
   "phrase:Point across": "מיקום הנקודה אופקית",
   "phrase:Label": "תווית",
   "phrase:Badge colour": "צבע התג",
+  "phrase:Ask the Assistant about your {noun}": "שאלו את העוזר על {noun}",
   "media.importFallback": "לחצו שוב על ייבוא כדי לבחור קבצים מתוך החלון.",
   "set.plugins": "תוספים",
   "plug.folders.hint": "התיקיות שבהן formcut מחפש תוספים בכל פורמט. קודם בתיקיות שהוספתם ואחר כך בתיקיות הרגילות; כשהרשימה משתנה, התוספים נסרקים מחדש.",

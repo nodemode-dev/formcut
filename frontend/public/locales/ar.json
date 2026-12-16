@@ -2193,6 +2193,7 @@
   "phrase:Point across": "موضع النقطة أفقيًا",
   "phrase:Label": "التسمية",
   "phrase:Badge colour": "لون الشارة",
+  "phrase:Ask the Assistant about your {noun}": "اسأل المساعد عن {noun}",
   "media.importFallback": "اضغط استيراد مرة أخرى لاختيار الملفات من النافذة.",
   "set.plugins": "الإضافات",
   "plug.folders.hint": "المجلدات التي يبحث فيها formcut عن إضافات كل صيغة. يبحث أولا في المجلدات التي تضيفها ثم في المجلدات القياسية، ويعيد فحص الإضافات عند تغير القائمة.",
