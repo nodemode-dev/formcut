@@ -22,7 +22,7 @@ screen, and switching rewrites what is on screen in place, without a reload.
 - `frontend/public/locales/ar.json`, `fa.json`, `he.json` and `hr.json` hold the
   other four as files, loaded at start through `/api/locales`: every key of
   `en.json`, plus a `phrase:<English>` entry for every phrase the pack
-  translates by its wording. A file dropped into the data folder's `locales/`
+  translates by its wording. A file dropped into the data folder's locales folder
   works the same way, and wins over a shipped one for its language.
 
 ## The rule

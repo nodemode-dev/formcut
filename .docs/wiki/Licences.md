@@ -160,7 +160,7 @@ own build of the library, and a bundle that made that difficult would satisfy
 the letter and miss the purpose. formcut puts its `binaries` folder at the front
 of its search path, so a replaced binary is the one that runs, everywhere,
 without rebuilding anything. On macOS that is *Show Package Contents* and
-`Contents/Resources/binaries/`. `FORMCUT_FFMPEG_DIR` points it elsewhere
+Contents/Resources/binaries inside the app. `FORMCUT_FFMPEG_DIR` points it elsewhere
 entirely.
 
 **libx264 is GPL, so an LGPL ffmpeg has no software H.264 encoder.** That is not

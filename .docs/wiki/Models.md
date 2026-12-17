@@ -114,7 +114,7 @@ puts the sound on the timeline at the playhead, as the other engines do.
 - Only an address on this computer is taken: `127.0.0.1`, `localhost` or
   `[::1]`, no proxy and no redirect, so the text never leaves the computer
   through this engine.
-- The address, model and voice are kept in `voice-app.json` in the data folder.
+- The address, model and voice are kept in voice-app.json in the data folder.
   A key is kept in the same file, readable by its owner only, and is never sent
   back to the window.
 - FormCut asks the app for `POST /v1/audio/speech` with
@@ -171,15 +171,15 @@ never prefetched by `FORMCUT_MODELS_AUTO=all`.
 
 | Model | Licence | Size (quantised) |
 | --- | --- | --- |
-| `Xenova/whisper-tiny.en` | MIT | ~40 MB |
-| `Xenova/whisper-base.en` | MIT | ~80 MB |
-| `Xenova/whisper-small.en` | MIT | ~250 MB |
-| `onnx-community/whisper-tiny` | MIT | ~40 MB |
-| `onnx-community/whisper-base` | MIT | ~80 MB |
-| `onnx-community/whisper-small` | MIT | ~250 MB |
-| `Xenova/whisper-medium.en` (engine only) | MIT | ~776 MB |
-| `Xenova/whisper-medium` (engine only) | MIT | ~776 MB |
-| `onnx-community/whisper-large-v3-turbo` (engine only, multilingual) | MIT | ~1.08 GB |
+| Xenova/whisper-tiny.en | MIT | ~40 MB |
+| Xenova/whisper-base.en | MIT | ~80 MB |
+| Xenova/whisper-small.en | MIT | ~250 MB |
+| onnx-community/whisper-tiny | MIT | ~40 MB |
+| onnx-community/whisper-base | MIT | ~80 MB |
+| onnx-community/whisper-small | MIT | ~250 MB |
+| Xenova/whisper-medium.en (engine only) | MIT | ~776 MB |
+| Xenova/whisper-medium (engine only) | MIT | ~776 MB |
+| onnx-community/whisper-large-v3-turbo (engine only, multilingual) | MIT | ~1.08 GB |
 
 Weights are OpenAI Whisper (MIT, `https://github.com/openai/whisper`); the
 repositories above are ONNX conversions. The `.en` variants are English-only and
@@ -225,7 +225,7 @@ model folders; the page lists any that are missing and where each one goes.
   matte comes back as its own clip. The `layer` and `preview` outputs are left
   on the server.
 - A caption comes back as text on the page, not as a media item.
-- The address is kept in `formbridge.json` in the data folder. formcut talks to
+- The address is kept in formbridge.json in the data folder. formcut talks to
   that address only, with no system proxy and no redirect, and deletes what it
   uploaded once the job ends.
 - Workflows whose required fields are points, keyframes or a size are listed
@@ -288,7 +288,7 @@ Three things are true of all of them:
   every registry file, taken from real fetches and matching the table in
   [Licences](Licences); a mismatch deletes the download rather than caching it.
   Add a pin in the same change that adds a model.
-- **Sources are redirectable.** `sources.json` in the data directory lets a
+- **Sources are redirectable.** sources.json in the data directory lets a
   person point any model at a mirror or a local path, for machines that cannot
   reach GitHub or Hugging Face; the pin still applies, so a mirror cannot
   substitute a different file.
@@ -317,7 +317,7 @@ list shows the folder and the free space on its drive.
   in), formcut uses the default folder for that run and says so on the line.
 
 `FORMCUT_MODELS_DIR` still wins when it is set, and the buttons are then off.
-The choice is one small file, `models-folder.json`, in the data folder.
+The choice is one small file, models-folder.json, in the data folder.
 
 ```
 GET  /api/storage                      includes "models": the folder, where it comes from, what applies after a restart
@@ -332,7 +332,7 @@ mflux in their own environment. Neither ships with formcut: their MLX builds com
 Face, pinned file by file, when you install them. FLUX.2 [klein] 4B is Apache-2.0, commercial use allowed. The 9B
 Klein models are under the FLUX Non-Commercial License and are not offered.
 
-LoRAs live in a folder per model: `models/loras/krea-2/` and `models/loras/flux2-klein-4b/`. Drop `.safetensors`
+LoRAs live in a folder per model: models/loras/krea-2 and models/loras/flux2-klein-4b in the models folder. Drop `.safetensors`
 files in and they appear in the generator's LoRA stack (Look again reads the folder afresh). A `<name>.json` beside a
 file keeps its name, strength, trigger words and source. Import a file, or Add from a link:
 
@@ -383,8 +383,8 @@ picture records which entry made it. The engine's endpoint is POST /api/generate
 
 ### The generative library
 
-What the image and video generator makes is kept apart from the media library: files in `generative/`, thumbnails in
-`generative-thumbs/`, records (prompt, seed, steps, size, LoRAs, model, time) in `generative.json`, in the data folder.
+What the image and video generator makes is kept apart from the media library: files in generative, thumbnails in
+generative-thumbs, records (prompt, seed, steps, size, LoRAs, model, time) in generative.json, all in the data folder.
 The Studio's results show it, latest first, as a gallery: the picture fills its tile, its seed, steps, size and wrap
 position show on hover with **Add to media** (a copy into the media library, for the timeline; the generation stays)
 and **Delete**; a click opens it full screen with its prompt. Image-to-image can start from a generation. Audio the
@@ -396,7 +396,7 @@ mflux matches a LoRA's keys to its model by exact patterns, and trainers name th
 checks each LoRA in the library against the installed mflux's own mapping for its model (it runs in formcut's mflux
 environment, so it is right for that mflux), once per file and mflux version, and shows the result under the LoRA's
 row in the generator: how many keys apply, what was renamed, and what is left and why. Where renaming makes keys
-apply, a copy with the renamed header (the tensors' bytes as they were) is written to `.converted/` beside the file,
+apply, a copy with the renamed header (the tensors' bytes as they were) is written to a .converted folder beside the file,
 and mflux is given that copy. Renamed: OneTrainer's historical layout (`lora_transformer_…`, where mflux reads
 `lora_unet_…`), LyCORIS's `lycoris_…` and flat LoKr names (read into the dotted names mflux's Krea 2 mapping knows),
 and ComfyUI's `model.diffusion_model.`. Said, not fixable by renaming: text-encoder weights (mflux applies LoRAs to
@@ -455,9 +455,9 @@ picture has no say) to 1, mflux's default 0.4; the size follows the source (Matc
 
 A Krea 2 or Klein 4B fine-tune runs as a model of its own once it is in mflux's MLX format, in a folder under
 `models/checkpoints/krea-2/<name>/` or `models/checkpoints/flux2-klein-4b/<name>/`. mflux's format is the folder
-`mflux-save` writes: `text_encoder/`, `tokenizer/`, `vae/`, and the transformer's weights in `transformer/` (Klein) or
+`mflux-save` writes: text_encoder, tokenizer, vae, and the transformer's weights in transformer (Klein) or
 at the top (Krea 2). Studio > Local models lists what it found, and what a folder lacks. To make one from a fine-tune
-published in the diffusers layout (a Hugging Face repository or a folder with `transformer/`, `text_encoder/`, ...),
+published in the diffusers layout (a Hugging Face repository or a folder with transformer, text_encoder, ...),
 use the mflux formcut installs:
 
     models/krea-2/runtime/bin/mflux-save --model <repo or folder> --base-model krea-2 \
