@@ -1,16 +1,36 @@
 ### formcut
 
-**Pages**
+- [[Home]]
+- [[Getting-Started]]
+- [[Architecture]]
 
-- [Home](Home)
-- [Architecture](Architecture)
-- [Creator workflow](Creator-workflow)
-- [Automation](Automation)
-- [Extensions](Extensions)
-- [Packaging](Packaging)
-- [Translation](Translation)
-- [Models](Models)
-- [Licences](Licences)
+**User Manual**
+
+- [[User-Manual]]
+- [[Manual-Editing]]
+- [[Manual-Color-Effects-and-Audio]]
+- [[Manual-Captions-AI-and-Agents]]
+- [[Manual-Export-and-Saving]]
+- [[Manual-Settings]]
+- [[Manual-Android]]
+- [[Creator-workflow]]
+
+**Subsystems**
+
+- [[Automation]]
+- [[Agents-and-MCP]]
+- [[Extensions]]
+- [[Models]]
+- [[Translation]]
+- [[Packaging]]
+- [[Android]]
+- [[Licences]]
+
+**Operations**
+
+- [[Development-Workflow]]
+- [[Releasing]]
+- [[Troubleshooting]]
 
 **In the repository**
 

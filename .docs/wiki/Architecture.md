@@ -1,10 +1,41 @@
 # Engine and editing contracts
 
+formcut is a window, an engine and two shells. The window (`frontend/`) is vanilla TypeScript and Vite; its ProjectEngine holds the open project, the selection, history and transport. The engine (`backend/app/`) is Python and FastAPI over FFmpeg's libraries: it keeps project files and media, renders every preview frame and every export through one renderer, runs jobs and models, and answers automation over JSON-RPC and MCP. The desktop shell (`src-tauri/`) starts the frozen engine and shows the window; the Android shell (`android/`) runs the same engine with Chaquopy inside the app.
+
+## Top-level folders
+
+| Path | What lives there |
+| --- | --- |
+| `frontend/src/engine/` | The ProjectEngine: the document, its commands, history, persistence, timing and easing |
+| `frontend/src/ui/` | Panes, popouts, menus, the titlebar, the inspector, the timeline, settings |
+| `frontend/src/dock/` | The terminal panel's agent dock (Claude Code, Codex, Cursor, Antigravity, Grok Build, OpenCode, Ollama, the Assistant) |
+| `frontend/src/i18n/` and `frontend/public/locales/` | The English source strings and the 16 interface languages |
+| `backend/app/` | The engine: renderer, effect catalogue, media, jobs, automation (`orchestration.py`), the MCP server (`agent_mcp.py`), the model manager |
+| `backend/native/` | Rust kernels (`formcut_native`) and the audio and video plugin host (`backend/native/plughost/`) |
+| `backend/android_shims/` | Stand-ins for OpenCV and ONNX Runtime on Android |
+| `mcp/` | The MCP server's launcher |
+| `src-tauri/` | The Tauri 2 desktop shell, its titlebar and the engine sidecar |
+| `android/` | The Kotlin shell for Android ([[Android]]) |
+| `setup/` | Install, boot, build, release, notices, golden-frame and benchmark scripts |
+| `tests/` | The engine's Python tests and golden frames |
+| `.claude/skills/` | `formcut-mcp` (using formcut through MCP) and `formcut-skillset` (changing formcut) |
+| `.docs/registry/` | The effect registry and its packages |
+
+## How an edit flows
+
+1. A menu item, a key, a button or an agent calls a command. Window commands live in one list (`frontend/src/commands.ts`) that the menus, the macOS menu bar, the Assistant and the Android menu row all read.
+2. The ProjectEngine applies the command to the document as one history step and redraws only the nodes that changed.
+3. Autosave writes the project to the engine two seconds after the last change; the engine's store refuses a save older than the revision it holds.
+4. The preview asks the engine for frames. `backend/app/render_document.py` flattens the timeline and `renderer.py` draws the frame; an export runs the same renderer frame by frame and encodes with FFmpeg as a job.
+5. Outside agents edit through `POST /api/rpc` or the MCP server, which use the engine's automation dispatcher with the same semantics as the window's commands ([[Automation]]).
+
+## The engine and the window
+
 The vanilla TypeScript ProjectEngine owns interactive project state, selection, history, transport and commands. UI modules dispatch commands and update persistent DOM nodes. The FastAPI engine owns project files, media ingestion, model management, rendering and background jobs. It has a separate automation dispatcher. Preserve equivalent edit semantics between both command paths.
 
 Selection is an ordered set (`selection: string[]`) beside the primary (`selectedClipId`, always the set's last id). A plain select collapses the set; `clip.select-toggle`, `clip.select-set` and `clip.select-all` manage it; removal, split, timeline switch and project load keep it in step; selecting is not an edit so `clip.select*` skips the locked-track pre-guard. Group commands (`clips.move`, `clips.remove`, `clips.duplicate`, `clips.add`, `clips.mute`) act on a set as one history step; a group move keeps relative offsets and refuses whole if any member would land on a locked track or before zero. The automation dispatcher mirrors the five with identical semantics.
 
-History holds per-step deltas (`engine/json-delta.ts`), 200 deep, with one full document copy only for the step in flight; a same-key `clip.transform` within 500 ms folds into the open step so a slider or grip drag undoes at once. Autosave writes through the ordinary save path 2 s after the last change (30 s cap, on by default); a 409 keeps the local copy and surfaces a conflict bar. Every unsaved change also journals to `/api/recovery` (`DATA_DIR/recovery/<projectId or unsaved>.json`, atomic replace); a successful save clears the journal and the start screen offers Restore for the newest one.
+History holds per-step deltas (`frontend/src/engine/json-delta.ts`), 200 deep, with one full document copy only for the step in flight; a same-key `clip.transform` within 500 ms folds into the open step so a slider or grip drag undoes at once. Autosave writes through the ordinary save path 2 s after the last change (30 s cap, on by default); a 409 keeps the local copy and surfaces a conflict bar. Every unsaved change also journals to `/api/recovery` (`DATA_DIR/recovery/<projectId or unsaved>.json`, atomic replace); a successful save clears the journal and the start screen offers Restore for the newest one.
 
 A project contains ordered timelines and tracks. Clips carry absolute timeline start and duration, sourceIn, optional speedCurve, transform, keyframes, effects, audio effects and asset references. Keyframe times are clip-relative. Source time is sourceIn plus the integral of the speed curve from zero to clip-relative time. A cut changes sourceIn and shifts curve/keyframe times; negative retained keyframes preserve interpolation across the new boundary.
 
@@ -39,7 +70,7 @@ stack is only colour grades is prepared once per renderer rather than every
 frame.
 
 At start the engine says in the terminal what it runs on: the native Rust frame path (formcut_native, built into
-`backend/venv` by `setup/build_native_gpu`) or, when that is missing, an older build or not usable, the slower Python
+backend/venv (made by the install, not in the repository) by `setup/build_native_gpu`) or, when that is missing, an older build or not usable, the slower Python
 path and why; the GPU and whether compositing is on it; and the ffmpeg in use, with zscale, VideoToolbox and hardware
 decode. GET /api/engine gives the same. The boot script checks the native engine first and, with Rust installed,
 builds it when it is missing or older than the engine (FORMCUT_NATIVE_AUTOBUILD=0 skips that).
@@ -68,14 +99,14 @@ changes nothing.
 Every state file in the data folder is kept the same careful way (`durable.py`): written whole to a temporary
 file and moved into place, the version it replaces kept as `<name>.bak`, and a file that cannot be read set aside
 as `<name>.damaged-<time>` (never overwritten) with its backup read in its place, rather than read as empty and saved
-over. That covers the projects (`projects.json`, each project also kept in `project-records/<id>.json`, which it is
-rebuilt from first), the API keys (`providers.json`, owner-only, its backup too), presets, the cloud, TikTok,
+over. That covers the projects (projects.json in the data folder, each project also kept in `project-records/<id>.json`, which it is
+rebuilt from first), the API keys (providers.json, owner-only, its backup too), presets, the cloud, TikTok,
 Instagram, remote and webhook connections, and the Krea 2 and Klein licence records.
 
-The media library's index (`media.json` in the data folder) is not its only record. It is written whole to a
+The media library's index (media.json in the data folder) is not its only record. It is written whole to a
 temporary file and moved into place, the version before it kept as `media.json.bak`, and each item's own record
 kept in `media-records/<id>.json`. When the index is missing or unreadable it is rebuilt from those, and from the
-files in `media/` themselves (probed afresh, named after the clip that uses them in a saved project, or
+files in the data folder's media folder themselves (probed afresh, named after the clip that uses them in a saved project, or
 "Recovered <kind> <id>"); a media file the index does not know is taken back into it when a clip asks for it and at
 start, so a lost index no longer leaves every clip undecodable. Deleting media removes its record, so it does not
 come back. Recovery never deletes a file.
@@ -114,16 +145,16 @@ the launchers export before starting. `.env` is ignored by git.
 
 ## Engine services
 
-- `app/providers.py` holds provider keys in the engine (stored first, then the
+- `backend/app/providers.py` holds provider keys in the engine (stored first, then the
   environment, never returned) and runs a real connection test per provider.
-- `app/clip_visuals.py` serves audio peaks and filmstrips describing whole
+- `backend/app/clip_visuals.py` serves audio peaks and filmstrips describing whole
   media, cached on disk, so the timeline windows a cached whole instead of
   asking for a render per trim.
-- `app/storage.py` measures the data directory by area and marks which areas are
+- `backend/app/storage.py` measures the data directory by area and marks which areas are
   rebuildable.
-- `app/orchestration.py` carries orchestration sessions, the operation log and
+- `backend/app/orchestration.py` carries orchestration sessions, the operation log and
   the server-sent event stream that jobs publish to.
-- The MCP server is `app/agent_mcp.py`, a separate process over the engine's
+- The MCP server is `backend/app/agent_mcp.py`, a separate process over the engine's
   HTTP RPC. `mcp/` holds the launcher for a checkout (`formcut_mcp.py`) and its
   own virtualenv, because the MCP SDK and the engine's FastAPI disagree on
   starlette.
@@ -136,7 +167,7 @@ the launchers export before starting. `.env` is ignored by git.
 
 
 ### v0.56.0
-Per-timeline formats resolve at `validate_document`; reversed intermediates cache under `DATA_DIR/reversed`; magnetic tracks settle in the engine's emit funnel and after each RPC batch.
+Per-timeline formats resolve at `validate_document`; reversed intermediates cache under the data folder's reversed folder; magnetic tracks settle in the engine's emit funnel and after each RPC batch.
 
 
 ### v0.57.0
@@ -160,7 +191,7 @@ Effects can be added as data packages with a filter allowlist; templates carry t
 
 
 ### v1.56.0 to v1.60.0 (the repository's own numbering, which diverged from the plan's)
-Capture remuxes browser recordings in `media.py`; GIF exports go through an ffv1 intermediate into `gif_export.py`'s two-pass palette; HEIC, AVIF and TIFF stills import through Pillow and pi-heif with the fast paths refusing what their ffmpeg cannot decode; HDR sources are tone-mapped in `video_source.py`'s one decode chain so preview and export agree, and the fast paths refuse HDR; a clip's `audioStream` is mapped at the one decode site in `audio_render.py` and keyed into the clip-audio cache. Every registry file is pinned in `model_manager.PINNED`; `model_file()` resolves the model folder first, then `app/bundled_models`, where the build ships U2NetP; `segmentation.cutout_ready` admits the `auto` arbitration; `brush.py` maps strokes to source space for the plain brush and resolves smart strokes through SAM 2 into region outlines that `feathered()` fills; every ONNX Runtime session takes `model_manager.providers()`, platform accelerator first, CPU floor.
+Capture remuxes browser recordings in `media.py`; GIF exports go through an ffv1 intermediate into `gif_export.py`'s two-pass palette; HEIC, AVIF and TIFF stills import through Pillow and pi-heif with the fast paths refusing what their ffmpeg cannot decode; HDR sources are tone-mapped in `video_source.py`'s one decode chain so preview and export agree, and the fast paths refuse HDR; a clip's `audioStream` is mapped at the one decode site in `audio_render.py` and keyed into the clip-audio cache. Every registry file is pinned in `model_manager.PINNED`; `model_file()` resolves the model folder first, then `backend/app/bundled_models`, where the build ships U2NetP; `segmentation.cutout_ready` admits the `auto` arbitration; `brush.py` maps strokes to source space for the plain brush and resolves smart strokes through SAM 2 into region outlines that `feathered()` fills; every ONNX Runtime session takes `model_manager.providers()`, platform accelerator first, CPU floor.
 
 ## Planar tracking (P0: the engine)
 
@@ -217,7 +248,7 @@ a tracked layer's shapes or settings starts its track afresh, asked first. Done 
 
 Hand edits of an applied corner pin (2.24.0, `backend/app/pin_edit.py` and its twin `frontend/src/engine/pin-edit.ts`):
 with Edit corners on in the inspector's Track section, the selected clip's pin shows its four corners on the preview
-(`ui/pin-corners.ts`); one dragged is written into the pin's sample on that frame, or a new sample there when none is
+(`frontend/src/ui/pin-corners.ts`); one dragged is written into the pin's sample on that frame, or a new sample there when none is
 within half a frame, so the frames either side keep their tracked corners. The pin keeps the value each moved corner
 replaced (`cornerPin.edits`: t, corner, was); a double-click on a moved corner puts it back. A move that would fold
 or cross the four corners is refused, since a pin draws only a convex quadrilateral. In the window it is the
@@ -225,8 +256,8 @@ or cross the four corners is refused, since a pin draws only a convex quadrilate
 `clip.pin-corner` {clipId, t, corner, x, y} or {clipId, t, corner, reset: true}. A mesh pin is shaped in the Track
 workspace instead.
 
-A FormVFX live comp as a clip (2.24.0, `backend/app/vfx_link.py`, `ui/vfx-link.ts`): a `.fvxlink` (FormVFX's
-`formvfx.link/1` descriptor) imported into the media bin is a video item whose file is the descriptor and whose record
+A FormVFX live comp as a clip (2.24.0, `backend/app/vfx_link.py`, `frontend/src/ui/vfx-link.ts`): a `.fvxlink` (FormVFX's
+formvfx.link/1 descriptor) imported into the media bin is a video item whose file is the descriptor and whose record
 carries `link`. The renderer asks FormVFX for each frame (GET /api/link/frame.png with `x-formvfx-local: 1`, on the
 comp's own frame grid), so preview and export stay one renderer, and both export graphs leave such a clip to the
 frame path. FormVFX is found on loopback only (FORMVFX_URL, else FormVFX's own engine.json, else 127.0.0.1:8250), with
@@ -340,7 +371,7 @@ crossing the screen no longer moves it (the worst corner jump on clip 3 went fro
 
 From the owner's Posh cutdowns, the work that ran outside formcut is now in it:
 
-- `jobs.py` keeps a ledger (`jobs.json`) at each status change with a recipe; on start finished jobs return and an
+- `jobs.py` keeps a ledger (jobs.json in the data folder) at each status change with a recipe; on start finished jobs return and an
   export caught mid-render is queued again under its own id. Until that resume has run, a ledger write keeps the
   records still on disk (a startup job once overwrote it).
 - `render_api.py`: the audio bitrate; `measure_loudness` and `loudness_gain` (one gain to a target under a true-peak

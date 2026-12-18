@@ -175,7 +175,7 @@ Locate it with the system's dialog and the others are looked for beside it, or S
 is looked for there and below, by name and then by fingerprint (a renamed file too); a file of another length is asked
 about first. Cmd+S saves; for a project not yet kept in a file it offers Save as project file once, and Shift+Cmd+S always
 does. File > Collect files makes a folder named after the project holding its `.fmc` and a copy of every file its clips
-use in `Footage/` (two files of one name told apart), the `.fmc` pointing at them relative to itself, so the folder
+use in a Footage folder (two files of one name told apart), the `.fmc` pointing at them relative to itself, so the folder
 can be moved, zipped or handed over whole; the project itself stays kept where it was. The start screen opens a
 project file too, and shows the `.fmc` each project is kept in. The `.fc` package stays the way to hand a project over
 as one zipped file.
