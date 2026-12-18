@@ -30,6 +30,8 @@ How changes to formcut are made, checked and merged. The branch model and the pu
 | window smoke | builds the window and runs `frontend/tests/window` with Playwright |
 | desktop shell | the Tauri shell compiles and is formatted, with the sidecar and interface stubbed |
 
+On Linux the engine and desktop shell jobs install packages with apt. Ubuntu's own servers sometimes answer while they sync, which shows as "File has unexpected size ... Mirror sync in progress?". Those jobs drop the slow Azure mirror, add two fallbacks, let apt retry each file 3 times, and run `apt-get update` up to four times, 30, 60 and 120 seconds apart, before installing from whatever index they have. If a run still fails at that step, rerun it: nothing in the repository caused it.
+
 `.github/workflows/publish-wiki.yml` copies `.docs/wiki` to the GitHub wiki on pushes to main that touch it.
 
 ## Local checks before a pull request
