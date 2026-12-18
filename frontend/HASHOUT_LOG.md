@@ -2,6 +2,12 @@
 
 Reasoning behind interface changes, newest first.
 
+## after 2.37.1 · 2026-12-17 · Vite 7.3.8, no version change (`package.json`, `package-lock.json`)
+
+- GHSA-p4f5-76q4-ffq7 (critical): Vite 7.0.0 to 7.3.7 lets a dev server exposed to the network run code sent to it, and `npm audit` failed CI on 7.3.7. Vite moves to 7.3.8, now an exact pin (`npm install --save-exact vite@7.3.8`) in place of `^7.3.7`; it is the fixed release on the 7 line, so the interface stays on the major it was built and checked with. The dev server was never exposed (`server.host` is false) and Vite does not ship in the app.
+- The lockfile is npm's output; only Vite's own entry moves.
+- Checked: `npm ci`, `npm audit --audit-level=low` (0 vulnerabilities), `npx tsc --noEmit`, `npm run build`, the locale key counts and the language pack rows, `python setup/notices.py --check`.
+
 ## 2.37.0 · the frame executor in WebGPU, on Android (`ui/gpu-frame.ts` new; `main.ts`)
 
 - Loaded only on Android, after the window has painted, so nothing flashes and the preview keeps its reserved space: the canvas shows the engine's frames as before, whichever executor drew them. It asks for a high-performance adapter with the adapter's own storage-buffer limits (a 4K float frame is more than the default 128 MB binding), says what it found, then long-polls the engine for frames.
