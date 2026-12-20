@@ -136,6 +136,18 @@ def _serves_http() -> bool:
     return any(route.search(p.read_text(encoding="utf-8")) for p in (ROOT / "backend" / "app").rglob("*.py"))
 
 
+def _launch() -> dict | None:
+    """How an installed formcut starts this server: the engine Tauri bundles (externalBin), with the flag desktop_entry hands to agent_mcp."""
+    try:
+        bins = json.loads((ROOT / "src-tauri" / "tauri.conf.json").read_text(encoding="utf-8"))["bundle"]["externalBin"]
+        entry = (ROOT / "backend" / "desktop_entry.py").read_text(encoding="utf-8")
+    except (OSError, ValueError, KeyError):
+        return None
+    engine = next((Path(b).name for b in bins if Path(b).name.endswith("-engine")), None)
+    flag = re.search(r"""if\s+["'](--mcp)["']\s+in\s+sys\.argv:\s*\n(?:\s*#.*\n)*\s*from\s+app\.agent_mcp\s+import""", entry)
+    return {"binary": engine, "args": [flag.group(1)]} if engine and flag else None
+
+
 def manifest_text() -> str:
     listed = _declared_tools()
     tools = [t["name"] for t in listed]
@@ -155,6 +167,7 @@ def manifest_text() -> str:
             "read_only": [t["name"] for t in listed if t["effect"] == "read only"],
             "approval_gated": gated,
             "transports": transports,
+            **({"launch": launch} if (launch := _launch()) else {}),
         },
         "skills": _skill_entries(),
         "dock": DOCK,

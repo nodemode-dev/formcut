@@ -2,6 +2,14 @@
 
 Reasoning behind engine changes, newest first.
 
+## 2.37.3 · the agent manifest names the program that serves MCP (`setup/agents.py` `_launch`, `manifest_text`; `agents/manifest.json` `mcp.launch`)
+
+- **The report.** Issue #75, a Mac with Apple silicon: FormCut 2.37.1, FormMCP 0.17.1 and Google Antigravity. FormMCP found formcut installed, but loading its tools failed with "FormCut did not start through formportal: the app's server exited while answering initialize", because `form-app.json` said `"mcp": {"available": true}` and `agents.mcp` had no command or binary.
+- **Cause.** formcompiler writes each release's `form-app.json` and named the program only from its registry's `agents.mcp_launch`, which formcut's entry did not have. So every formcut release so far told FormPortal there is a server and not what to run, although the engine has served MCP itself since the server moved into it (`desktop_entry.py` hands `--mcp` to `app.agent_mcp`).
+- **The change.** `agents sync` writes `mcp.launch` into `agents/manifest.json`: `binary` is the engine Tauri bundles (`bundle.externalBin` in `src-tauri/tauri.conf.json`, the entry whose name ends in `-engine`), and `args` is the flag `desktop_entry.py` tests before importing `app.agent_mcp`. Both are read from those files, not typed, so renaming either changes the manifest at the next sync and `sync --check` names the drift. formcompiler 0.36.1 reads the field when its registry has no launch line (its registry also names `formcut-engine --mcp` for formcut), and formadaptor 0.5.2 accepts it.
+- **Checked.** `python desktop_entry.py --mcp` from the checkout answered `initialize` and listed 48 tools over stdio. `agents sync` added only the `launch` block; `sync --check` exited 0; formadaptor 0.5.2's `manifest.py check` accepted the file, and formadaptor 0.5.1's refused it (`mcp.launch is not a manifest field`), so formadaptor 0.5.2 goes first. formcompiler 0.36.1's `agents.py build --app formcut` on this checkout wrote `agents.mcp: {"available": true, "binary": "formcut-engine", "args": ["--mcp"]}` and `agents.py check` passed it.
+- **Not checked.** FormMCP starting the frozen engine on macOS, Windows or Linux: that needs a built 2.37.3.
+
 ## 2.37.2 · a native crash names its call, and effect cards are drawn one at a time (`app/main.py` `_trace_crashes`; `app/effect_previews.py` `preview`, `_drawing`)
 
 - **The report.** A Windows user's video (FormCut 2.36.0): a few seconds after the first-run "How do you want to edit?" card, the engine stopped with code -1073741819 (0xC0000005, an access violation in native code). The log's last lines were the effect browser's cards (exposure, contrast, saturation, monochrome) answered from several connections at once, along with the models and devices probes. A request that crashes never writes its access line, so the log could not say which call it was.
