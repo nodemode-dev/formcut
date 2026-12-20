@@ -27,6 +27,7 @@ The simplest route is in the app: **Settings, Connections, AI agents** shows, fo
 - **Claude Desktop:** the same `mcpServers` entry in `claude_desktop_config.json` (on macOS in `~/Library/Application Support/Claude/`, on Windows in `%APPDATA%\Claude\`), then restart it.
 - **VS Code:** in `.vscode/mcp.json`, `servers.formcut` with `"type": "stdio"`, `command` and `args`.
 - **Any other client:** the command and `--mcp`; the transport is stdio.
+- **FormMCP, through FormPortal:** nothing to add. FormPortal starts the program the release's `form-app.json` names (`agents.mcp.binary` `formcut-engine`, `args` `["--mcp"]`, written from `agents/manifest.json`'s `mcp.launch` by `./formcut agents sync`). formcut releases before 2.37.3 named none, so FormMCP said the server "exited while answering initialize" and that `agents.mcp` has no command or binary (issue #75); the fix is to update formcut in FormPortal.
 
 ## How it finds formcut
 

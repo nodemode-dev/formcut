@@ -36,6 +36,7 @@ Tools that only read run at once. Before any other tool, formcut asks in its win
 | Grok Build | Reads this repository's `.mcp.json`; `./formcut agents install grok` (the MCP server only, in `~/.grok/config.toml` or `$GROK_HOME/config.toml`); the terminal panel |
 | OpenCode | `./formcut agents install opencode` (the MCP server only, in OpenCode's opencode.json under your config folder); the terminal panel |
 | Ollama | The terminal panel's Ollama tab runs your model; no formcut tools |
+| FormMCP, through FormPortal | FormPortal starts the installed app's `formcut-engine --mcp`, named in the release's `form-app.json` (`agents.mcp.binary` and `args`, from `agents/manifest.json`'s `mcp.launch`). Releases before 2.37.3 named no program, so FormMCP could not load formcut's tools (issue #75); update formcut in FormPortal |
 
 `./formcut agents install` with no names sets up all six; `./formcut agents status` says which clients are on this computer and whether the skill is in step. Settings, Connections, AI agents shows the command to paste into any other MCP client.
 
