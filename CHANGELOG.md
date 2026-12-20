@@ -2,6 +2,16 @@
 
 FormCut's releases from 2.37.0 on. Earlier releases are described on the Releases page, in their release commits and in the hashout logs.
 
+## 2.37.2
+
+A fix release for an engine crash on Windows.
+
+### Fixed
+
+- Windows: the engine could stop with code -1073741819 (an access violation) a few seconds after the first-run "How do you want to edit?" card, while the effect browser drew its cards. The cards are now drawn one at a time.
+- An engine that stops while FormCut is open is started again and the window reopens, up to twice a run. Before, a dialog said to open FormCut again and the app closed.
+- A crash inside the engine's native code now writes every thread's stack to the engine's log, so the log names the call that crashed.
+
 ## 2.37.1
 
 A small fix release.

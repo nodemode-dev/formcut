@@ -2,6 +2,13 @@
 
 Reasoning behind engine changes, newest first.
 
+## 2.37.2 · a native crash names its call, and effect cards are drawn one at a time (`app/main.py` `_trace_crashes`; `app/effect_previews.py` `preview`, `_drawing`)
+
+- **The report.** A Windows user's video (FormCut 2.36.0): a few seconds after the first-run "How do you want to edit?" card, the engine stopped with code -1073741819 (0xC0000005, an access violation in native code). The log's last lines were the effect browser's cards (exposure, contrast, saturation, monochrome) answered from several connections at once, along with the models and devices probes. A request that crashes never writes its access line, so the log could not say which call it was.
+- **faulthandler.** `_start_log` now enables `faulthandler` on the run's own log file, for every thread, so a crash in native code writes each thread's Python stack there before the process ends. The file stays open for the engine's life, as faulthandler needs. When the log cannot be opened, the trace goes to stderr when there is one; a frozen windowed build can have none, so that failure is ignored.
+- **One card at a time.** The browser asks for a page of cards together, and each request ran on its own worker thread through numpy, OpenCV and the Rust kernels, so those libraries were entered from many threads at once. `preview` now draws under one lock (`_drawing`, separate from `_lock`, which `base_image` takes inside the drawing). A cached card is still read without the lock, and the cache is checked again inside it, so two requests for one card draw it once. 24 uncached cards asked for together took 0.81 s; cached, 0.05 s.
+- **Not known.** Which native call crashed. The next report's log will name it.
+
 ## 2.37.0 · effects and the compositor on Android run in the window's WebGPU (`app/window_gpu.py` new; `app/gpu.py` `status`, `composite`, `custom_values`, `composite_stack`; `app/gpu_frame.py` `status`, `executor`)
 
 - **Why the recorder.** R26 already records a frame (uploads, the WGSL passes, copies, the blends and the pack) as steps for one executor and one readback, and `PyFrame` is the reference for its semantics. On Android `executor()` makes a `WindowFrame`: the same interface, and `run()` sends the frame to the window, which replays it with WebGPU (`frontend/src/ui/gpu-frame.ts`). The kernels are the engine's own WGSL strings, sent once each and kept by the window by SHA-256, so desktop and Android share one source and the desktop path is untouched.

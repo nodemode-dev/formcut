@@ -73,6 +73,7 @@ def _masks() -> tuple[str, ...]:
 
 MASKS = _masks()
 _lock = threading.Lock()
+_drawing = threading.Lock()
 _base: np.ndarray | None = None
 
 
@@ -374,13 +375,19 @@ def preview(kind: str, item: str) -> Response:
     )
     path = CACHE / f"{PREVIEW_VERSION}-{kind}-{stem}.png"
     if path.is_file():
-        data = path.read_bytes()
-    else:
-        output = io.BytesIO()
-        Image.fromarray(render(kind, item)).save(output, format="PNG", optimize=True)
-        data = output.getvalue()
-        CACHE.mkdir(parents=True, exist_ok=True)
-        staged = path.with_name(f"{path.name}.{threading.get_ident()}.tmp")
-        staged.write_bytes(data)
-        staged.replace(path)
+        return Response(path.read_bytes(), media_type="image/png", headers={"Cache-Control": "max-age=86400"})
+    # 2.37.2: one card is drawn at a time. The browser asks for a page of cards at once and each request runs on its
+    # own worker thread, so the native libraries the cards draw through were entered from many threads together; a
+    # Windows engine stopped there with an access violation while the effect browser was opening.
+    with _drawing:
+        if path.is_file():
+            data = path.read_bytes()
+        else:
+            output = io.BytesIO()
+            Image.fromarray(render(kind, item)).save(output, format="PNG", optimize=True)
+            data = output.getvalue()
+            CACHE.mkdir(parents=True, exist_ok=True)
+            staged = path.with_name(f"{path.name}.{threading.get_ident()}.tmp")
+            staged.write_bytes(data)
+            staged.replace(path)
     return Response(data, media_type="image/png", headers={"Cache-Control": "max-age=86400"})

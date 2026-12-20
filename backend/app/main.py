@@ -1,3 +1,4 @@
+import contextlib
 import logging
 import mimetypes
 import os
@@ -40,7 +41,7 @@ mimetypes.add_type("text/css", ".css")
 
 prefer_bundled()
 
-APP_VERSION = "2.37.1"
+APP_VERSION = "2.37.2"
 
 app = FastAPI(title="formcut engine", version=APP_VERSION)
 
@@ -241,7 +242,26 @@ def _start_log() -> Path:
     logging.getLogger().addHandler(handler)
     logging.getLogger().setLevel(logging.INFO)
     logging.getLogger("formcut").info("engine %s starting", APP_VERSION)
+    _trace_crashes(path)
     return path
+
+
+_crash_file: list = []
+
+
+def _trace_crashes(path: Path) -> None:
+    """A crash in native code ends the engine before Python can log it; faulthandler writes every thread's stack to
+    the run's log at that moment, so the log names the call that crashed."""
+    import faulthandler
+
+    try:
+        target = open(path, "a", encoding="utf-8")  # noqa: SIM115 (kept open for the engine's life, for faulthandler)
+    except OSError:
+        with contextlib.suppress(AttributeError, RuntimeError, ValueError):
+            faulthandler.enable(all_threads=True)
+        return
+    _crash_file.append(target)
+    faulthandler.enable(file=target, all_threads=True)
 
 
 class _QuietRoutine(logging.Filter):

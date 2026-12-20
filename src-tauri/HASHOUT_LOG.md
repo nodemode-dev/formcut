@@ -2,6 +2,13 @@
 
 Reasoning behind the shell's startup, newest first.
 
+## 2.37.2 · the engine is started again when it stops while the window is open (`src/engine_lifecycle.rs` `restart`, `restarting`, `supervise`; `src/main.rs` `start_engine`, `RunEvent::ExitRequested`)
+
+- **Before.** An engine that stopped while the window was open showed "Open FormCut again to go on", and the shell quit. A Windows user hit this on first run (an access violation in the engine, see the engine log) and was left with nothing open.
+- **Now.** `supervise` hands that case to `restart`, which logs the failure and the engine's last lines to the shell's stderr, closes the window, kills what is left of the engine and starts a new one through `start_engine` (the same sidecar, environment and Windows job as at launch). A new `supervise` opens the window again with the new engine's port and window key. A new window, rather than reloading the old one, is needed because the window key is set by the window's initialisation script for one origin. While this happens, `RESTARTING` makes `RunEvent::ExitRequested` (with no exit code: the last window closing) keep the app running; it is cleared when the new window is built, or when the engine cannot be started, in which case the usual error dialog shows.
+- **At most two.** `MOST_RESTARTS` is 2 per run. An engine that keeps crashing ends in the old dialog, with its log path, instead of a loop.
+- **Checked here:** `cargo check`, `cargo clippy` and `cargo fmt --check` on Linux. Not run on Windows or macOS, and not with a crashing engine.
+
 ## 2.37.0 · the window's own titlebar and the macOS menu bar from the command list (`src/titlebar.rs` new; `src/engine_lifecycle.rs` the main window; `src/main.rs`; `build.rs`; `capabilities/default.json`)
 
 - **Decorations when the window is built.** Linux and Windows build the main window with `decorations(false)` and the window draws its own titlebar; on Linux `titlebar.json` in the config folder (Settings, Appearance) keeps the desktop's. The kind goes to the page as `__FORMCUT_TITLEBAR__` with the window key, so the page decides before it paints. Changing the setting calls `set_decorations` at once too.
