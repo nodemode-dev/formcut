@@ -878,7 +878,7 @@ dependencies = [
 
 [[package]]
 name = "formcut"
-version = "2.37.1"
+version = "2.37.2"
 dependencies = [
  "objc2",
  "objc2-app-kit",
