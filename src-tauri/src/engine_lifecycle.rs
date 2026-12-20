@@ -1,5 +1,6 @@
 use std::io::{Read, Write};
 use std::net::{SocketAddr, TcpStream};
+use std::sync::atomic::{AtomicBool, AtomicU32, Ordering};
 use std::time::{Duration, Instant};
 
 use tauri::{Manager, WebviewUrl, WebviewWindowBuilder};
@@ -7,6 +8,40 @@ use tauri_plugin_dialog::{DialogExt, MessageDialogKind};
 use tauri_plugin_shell::process::CommandEvent;
 
 use crate::engine_start::{self, Failure, Tail, Wait};
+
+const MOST_RESTARTS: u32 = 2;
+static RESTARTS: AtomicU32 = AtomicU32::new(0);
+static RESTARTING: AtomicBool = AtomicBool::new(false);
+
+pub fn restarting() -> bool {
+    RESTARTING.load(Ordering::SeqCst)
+}
+
+fn restart(handle: tauri::AppHandle, failure: &Failure, tail: &Tail) -> bool {
+    if RESTARTS.fetch_add(1, Ordering::SeqCst) >= MOST_RESTARTS {
+        return false;
+    }
+    eprintln!("formcut: {failure:?}; starting the engine again");
+    for line in tail.lines() {
+        eprintln!("formcut:   {line}");
+    }
+    RESTARTING.store(true, Ordering::SeqCst);
+    if let Some(window) = handle.get_webview_window("main") {
+        let _ = window.destroy();
+    }
+    crate::kill_backend(&handle);
+    match crate::start_engine(&handle) {
+        Ok(rx) => {
+            tauri::async_runtime::spawn(Box::pin(supervise(handle, rx)));
+            true
+        }
+        Err(again) => {
+            RESTARTING.store(false, Ordering::SeqCst);
+            std::thread::spawn(move || failed(&handle, again, &Tail::default()));
+            true
+        }
+    }
+}
 
 pub fn failed(handle: &tauri::AppHandle, failure: Failure, tail: &Tail) {
     let log = if failure.ran() {
@@ -160,6 +195,7 @@ pub async fn supervise(
                     {
                         Ok(window) => {
                             crate::reveal::conceal(&window);
+                            RESTARTING.store(false, Ordering::SeqCst);
                             ready = true;
                             pending.clear();
                             stdout_pending.clear();
@@ -188,7 +224,15 @@ pub async fn supervise(
     if ready {
         failure = failure.after_the_window();
     }
-    if !ready || handle.get_webview_window("main").is_some() {
+    let open = handle.get_webview_window("main").is_some();
+    if ready
+        && open
+        && matches!(failure, Failure::Later(_))
+        && restart(handle.clone(), &failure, &tail)
+    {
+        return;
+    }
+    if !ready || open {
         failed(&handle, failure, &tail);
         return;
     }

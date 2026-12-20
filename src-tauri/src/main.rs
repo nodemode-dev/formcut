@@ -17,7 +17,7 @@ use tauri::menu::{
     AboutMetadata, MenuBuilder, MenuItemBuilder, PredefinedMenuItem, SubmenuBuilder,
 };
 use tauri::{Manager, RunEvent};
-use tauri_plugin_shell::process::CommandChild;
+use tauri_plugin_shell::process::{CommandChild, CommandEvent};
 use tauri_plugin_shell::ShellExt;
 
 struct Backend(Mutex<Option<CommandChild>>);
@@ -73,6 +73,27 @@ fn kill_backend(handle: &tauri::AppHandle) {
         win_job::end();
         let _ = child.kill();
     }
+}
+
+fn start_engine(
+    handle: &tauri::AppHandle,
+) -> Result<tauri::async_runtime::Receiver<CommandEvent>, engine_start::Failure> {
+    let (rx, child) = handle
+        .shell()
+        .sidecar("formcut-engine")
+        .map_err(|_| engine_start::Failure::Missing)
+        .and_then(|engine| {
+            engine
+                .env("FORMCUT_PORT", "0")
+                .env("FORMCUT_WINDOW_KEY_STDOUT", "1")
+                .env(engine_start::SHELL_ENV, std::process::id().to_string())
+                .spawn()
+                .map_err(|error| engine_start::Failure::NotStarted(error.to_string()))
+        })?;
+    #[cfg(windows)]
+    win_job::hold_pid(child.pid());
+    handle.state::<Backend>().0.lock().unwrap().replace(child);
+    Ok(rx)
 }
 
 fn main() {
@@ -207,20 +228,8 @@ fn main() {
             });
 
             let handle = app.handle().clone();
-            let started = app
-                .shell()
-                .sidecar("formcut-engine")
-                .map_err(|_| engine_start::Failure::Missing)
-                .and_then(|engine| {
-                    engine
-                        .env("FORMCUT_PORT", "0")
-                        .env("FORMCUT_WINDOW_KEY_STDOUT", "1")
-                        .env(engine_start::SHELL_ENV, std::process::id().to_string())
-                        .spawn()
-                        .map_err(|error| engine_start::Failure::NotStarted(error.to_string()))
-                });
-            let (rx, child) = match started {
-                Ok(pair) => pair,
+            let rx = match start_engine(&handle) {
+                Ok(rx) => rx,
                 Err(failure) => {
                     std::thread::spawn(move || {
                         engine_lifecycle::failed(
@@ -232,9 +241,6 @@ fn main() {
                     return Ok(());
                 }
             };
-            #[cfg(windows)]
-            win_job::hold_pid(child.pid());
-            app.state::<Backend>().0.lock().unwrap().replace(child);
 
             tauri::async_runtime::spawn(engine_lifecycle::supervise(handle, rx));
             Ok(())
@@ -242,9 +248,13 @@ fn main() {
         .build(tauri::generate_context!())
         .expect("tauri app should build");
 
-    app.run(|handle, event| {
-        if let RunEvent::Exit = event {
-            kill_backend(handle);
+    app.run(|handle, event| match event {
+        RunEvent::ExitRequested {
+            api, code: None, ..
+        } if engine_lifecycle::restarting() => {
+            api.prevent_exit();
         }
+        RunEvent::Exit => kill_backend(handle),
+        _ => {}
     });
 }
