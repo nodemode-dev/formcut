@@ -107,7 +107,13 @@
     ],
     "transports": [
       "stdio"
-    ]
+    ],
+    "launch": {
+      "binary": "formcut-engine",
+      "args": [
+        "--mcp"
+      ]
+    }
   },
   "skills": [
     {

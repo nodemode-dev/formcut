@@ -2,6 +2,14 @@
 
 FormCut's releases from 2.37.0 on. Earlier releases are described on the Releases page, in their release commits and in the hashout logs.
 
+## 2.37.3
+
+A fix release for agents connecting through FormPortal.
+
+### Fixed
+
+- FormMCP can load FormCut's tools again. FormCut's release said it had an MCP server but not which program to start, so FormMCP stopped with "FormCut did not start through formportal: the app's server exited while answering initialize" (issue #75). This release names `formcut-engine --mcp`. Update FormCut in FormPortal to get it.
+
 ## 2.37.2
 
 A fix release for an engine crash on Windows.
