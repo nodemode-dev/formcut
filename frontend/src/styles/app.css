@@ -50,7 +50,9 @@ input, select { font: inherit; color: inherit; }
   border-radius: var(--radius-s);
   color: var(--ink-soft);
 }
-.menu-item:hover { background: var(--control); color: var(--ink); }
+.menu-item:hover, .menu-item[aria-expanded="true"], .menu-item:focus-visible { background: var(--control); color: var(--ink); }
+.shows-letters .titlebar-left .menu-item:not([data-letter-taken])::first-letter { text-decoration: underline; }
+.dropdown-item:focus-visible { background: var(--control-hover); outline: none; }
 .titlebar-center { display: flex; align-items: baseline; gap: var(--sp-2); }
 .project-title { font-weight: 500; }
 .save-state { color: var(--ink-faint); font-size: 12px; min-width: 8em; }

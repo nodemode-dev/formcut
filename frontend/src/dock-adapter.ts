@@ -8,6 +8,7 @@ import { text } from "./i18n/text";
 import { compact } from "./ui/compact";
 import { keyLabel } from "./ui/keymap";
 import { openSettings } from "./ui/settings-link";
+import { loadDockTour, setDockTourSeen, startDockTour } from "./dock-tour";
 import { onAndroid, termuxProbe, termuxStart, type TermuxState } from "./android";
 import { assistantOn, assistantPane, onAssistant } from "./ui/assistant";
 
@@ -188,7 +189,9 @@ const adapter: DockAdapter<Extra> = {
   tabs: () => ({ builtin: ["shell", "claude", "codex", "cursor", "antigravity", "grok", "opencode", "ollama"].filter(() => !onAndroid()).concat(assistantOn() ? ["chat"] : []) as Array<Kind | "chat">,
     own: onAndroid() ? [{ id: "termux", label: t("termux.title"), icon: "terminal", mount: termuxTab }] : [],
   }),
+  firstRun: startDockTour,
   strings: {
+    tourClose: "Skip",
     grok: "Grok Build",
     chatWith: "Assistant",
     chatAbout: "Ask the Assistant about your {noun}",
@@ -254,7 +257,17 @@ export function installDock(host: HTMLElement, before: Node | null = null): Dock
   dock = new Dock(adapter);
   dock.mount(host, before);
   onAssistant(() => dock?.refresh());
+  void loadDockTour(DOCK_KEY);
   return dock;
+}
+
+/** Shows the dock's tour again: now when the dock is open, else at its next opening. True when it starts now. */
+export function repeatDockTour(clear: () => void): boolean {
+  if (!dock?.isOpen()) { void setDockTourSeen(false); return false; }
+  clear();
+  void setDockTourSeen(true);
+  void dock.guide();
+  return true;
 }
 
 export function toggleDock(): void {

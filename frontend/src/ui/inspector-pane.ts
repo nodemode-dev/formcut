@@ -733,7 +733,7 @@ export function buildInspectorPane(engine: ProjectEngine, bin: MediaBin): HTMLEl
     if (!blendMenu.hidden) { blendMenu.hidden = true; blendBtn.setAttribute("aria-expanded", "false"); return; }
     const box = blendBtn.getBoundingClientRect(); blendMenu.style.minWidth = `${box.width}px`;
     for (const item of blendMenu.querySelectorAll<HTMLElement>("[data-mode]")) item.setAttribute("aria-pressed", String(item.dataset.mode === (blendLabel.dataset.mode ?? "Normal")));
-    openUnder(blendMenu, box.left, box.bottom + 4); blendBtn.setAttribute("aria-expanded", "true");
+    openUnder(blendMenu, box.left, box.bottom + 4, false, box.top - 4); blendBtn.setAttribute("aria-expanded", "true");
   });
   document.addEventListener("pointerdown", (event) => { if (!blendMenu.hidden && !blendMenu.contains(event.target as Node) && !blendBtn.contains(event.target as Node)) { blendMenu.hidden = true; blendBtn.setAttribute("aria-expanded", "false"); } }, true);
   document.addEventListener("keydown", (event) => { if (event.key === "Escape" && !blendMenu.hidden) { blendMenu.hidden = true; blendBtn.setAttribute("aria-expanded", "false"); } });

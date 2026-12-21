@@ -6,10 +6,12 @@
 import { t } from "../i18n";
 import { localizeElement, text } from "../i18n/text";
 import { icon } from "./icons";
+import { frameSettings } from "./settings-wire";
+import { repeatDockTour } from "../dock-adapter";
 import { escapeHtml } from "./safe-text";
 import type { ProjectEngine } from "../engine/project";
 import type { MediaBin } from "../engine/media";
-import { ACCENTS, DEFAULT_THEME, OFFERED, apply, read, setAccent, setTheme } from "./appearance";
+import { ACCENTS, DEFAULT_THEME, FAMILY_LOOKS, MORE_LOOKS, apply, read, setAccent, setTheme, type Profile } from "./appearance";
 import { api } from "../engine/api";
 import { pluginsScanned, type PluginListing } from "../engine/plugins";
 import { reconcile } from "./keyed-list";
@@ -43,16 +45,18 @@ export function installSettingsPopout(engine: ProjectEngine, bin: MediaBin, open
   scrim.className = "set-scrim";
   scrim.hidden = true;
   scrim.innerHTML = `
-    <div class="set-pair">
+    <div class="set-pair set-wired">
       <nav class="set-rail" aria-label="${t("set.title")}">
         <div class="set-rail-head"><strong>${t("set.title")}</strong></div>
-        <div class="set-tabs" data-tabs></div>
+        <div class="set-tabs" data-tabs role="tablist" aria-orientation="vertical" aria-label="${t("set.title")}"></div>
         <button class="set-collapse" data-collapse title="${t("set.collapse")}">${icon("chevL")}</button>
       </nav>
+      <svg class="set-wire" aria-hidden="true"><path></path><path></path></svg>
       <section class="set-window" role="dialog" aria-modal="true" aria-label="${t("set.title")}">
-        <header class="set-head"><strong data-page-title>${t("set.appearance")}</strong><button class="iconbtn" data-close title="${t("btn.close")}">${icon("close")}</button></header>
+        <header class="set-head"><span class="set-head-name">${icon("settings")}<strong data-page-title>${t("set.appearance")}</strong></span><button class="iconbtn" data-close title="${t("btn.close")}" aria-label="${t("btn.close")}">${icon("close")}</button></header>
         <div class="set-body" data-body></div>
       </section>
+      <span class="set-port" aria-hidden="true"></span>
     </div>`;
   document.body.append(scrim);
 
@@ -186,13 +190,17 @@ export function installSettingsPopout(engine: ProjectEngine, bin: MediaBin, open
 
   // --- appearance ------------------------------------------------------------
   const appearance = view("appearance");
-  const themes = group(appearance, "set.profiles", "set.profiles.hint");
-  const grid = document.createElement("div");
-  grid.className = "theme-grid";
-  themes.append(grid);
+  const themes = group(appearance, "set.profiles");
   const cards = new Map<string, HTMLElement>();
-  for (const profile of OFFERED) {
+  const looks = (host: HTMLElement, profiles: Profile[]) => {
+    const grid = document.createElement("div");
+    grid.className = "theme-grid";
+    host.append(grid);
+    for (const profile of profiles) grid.append(lookCard(profile));
+  };
+  const lookCard = (profile: Profile) => {
     const card = document.createElement("button");
+    card.type = "button";
     card.className = "theme-card";
     card.dataset.theme = profile.id;
     card.innerHTML = `<span class="theme-swatch" data-theme-preview="${profile.id}"><i></i><i></i><i></i></span><span class="theme-name">${profile.label}</span>`;
@@ -201,8 +209,10 @@ export function installSettingsPopout(engine: ProjectEngine, bin: MediaBin, open
       markTheme();
     });
     cards.set(profile.id, card);
-    grid.append(card);
-  }
+    return card;
+  };
+  looks(themes, FAMILY_LOOKS);
+  looks(group(appearance, "set.more"), MORE_LOOKS);
 
   const accentRows = group(appearance, "set.accent", "set.accent.hint");
   const swatches = document.createElement("div");
@@ -608,6 +618,19 @@ export function installSettingsPopout(engine: ProjectEngine, bin: MediaBin, open
       .catch((error: Error) => { void readAccess().then(() => { if (accessStatus.textContent !== error.message) accessStatus.textContent = error.message; }); });
   });
   void readAccess();
+  const tourRows = group(connectionsView, "conn.dock");
+  const tourAgain = document.createElement("button");
+  tourAgain.type = "button";
+  tourAgain.className = "tool-chip";
+  tourAgain.textContent = t("conn.dock.tour");
+  row(tourRows, "conn.dock.name", tourAgain);
+  const tourNote = document.createElement("small");
+  tourNote.className = "tour-note";
+  tourRows.append(tourNote);
+  tourAgain.addEventListener("click", () => {
+    const words = repeatDockTour(close) ? "" : t("conn.dock.next");
+    if (tourNote.textContent !== words) tourNote.textContent = words;
+  });
   const sessionRows = group(connectionsView, "conn.sessions", "conn.sessions.hint");
   const sessionList = document.createElement("div");
   sessionList.className = "conn-list";
@@ -908,17 +931,20 @@ export function installSettingsPopout(engine: ProjectEngine, bin: MediaBin, open
     tab.className = "set-tab";
     tab.dataset.page = id;
     tab.dataset.feature = `set.${id}`;
+    tab.setAttribute("role", "tab");
+    tab.title = t(labelKey);
     tab.innerHTML = `${icon(glyph)}<span>${t(labelKey)}</span>`;
     tab.addEventListener("click", () => {
       page = id;
       showPage();
+      body.scrollTop = 0;
     });
     tabs.append(tab);
   }
 
   function markTheme(): void {
     const active = read().theme;
-    for (const [id, card] of cards) card.classList.toggle("is-active", id === active);
+    for (const [id, card] of cards) { card.classList.toggle("is-active", id === active); card.setAttribute("aria-pressed", String(id === active)); }
   }
   function markAccent(): void {
     const accent = read().accent;
@@ -927,7 +953,13 @@ export function installSettingsPopout(engine: ProjectEngine, bin: MediaBin, open
   }
   function showPage(): void {
     for (const [id, section] of views) section.hidden = id !== page;
-    for (const tab of tabs.querySelectorAll<HTMLElement>("[data-page]")) tab.classList.toggle("is-active", tab.dataset.page === page);
+    for (const tab of tabs.querySelectorAll<HTMLElement>("[data-page]")) {
+      const on = tab.dataset.page === page;
+      tab.classList.toggle("is-active", on);
+      tab.setAttribute("aria-selected", String(on));
+      tab.tabIndex = on ? 0 : -1;
+    }
+    frame?.redraw();
     const entry = PAGES.find(([id]) => id === page);
     if (entry) q("page-title").textContent = t(entry[1]);
     if (page === "project") {
@@ -950,34 +982,41 @@ export function installSettingsPopout(engine: ProjectEngine, bin: MediaBin, open
     }
   }
 
+  let from: HTMLElement | null = null;
+  const said = (open: boolean) => { for (const button of document.querySelectorAll("[data-prefs-open]")) button.setAttribute("aria-expanded", String(open)); };
   const close = () => {
     if (scrim.hidden) return;
     scrim.hidden = true;
-    opener.focus();
+    said(false);
+    (from?.isConnected && from.offsetParent !== null ? from : opener).focus();
   };
+  const show = () => {
+    if (scrim.hidden) from = document.activeElement instanceof HTMLElement && document.activeElement !== document.body ? document.activeElement : null;
+    scrim.hidden = false;
+    said(true);
+    showPage();
+    frame.opened();
+    loadProxySettings();
+    q("close").focus();
+  };
+  const frame = frameSettings(scrim, [t("set.collapse"), t("set.expand")], close);
   q("close").addEventListener("click", close);
-  q("collapse").addEventListener("click", () => scrim.querySelector(".set-rail")!.classList.toggle("is-collapsed"));
   scrim.addEventListener("pointerdown", (event) => {
     if (event.target === scrim) close();
   });
-  scrim.addEventListener("keydown", (event) => {
-    if (event.key === "Escape") close();
-  });
-  opener.addEventListener("click", () => {
-    scrim.hidden = false;
-    showPage();
-    loadProxySettings();
-    q("close").focus();
-  });
+  opener.addEventListener("click", show);
+  document.addEventListener("keydown", (event) => {
+    if (event.key !== "," || !(event.metaKey || event.ctrlKey) || event.shiftKey || event.altKey) return;
+    event.preventDefault();
+    event.stopPropagation();
+    if (scrim.hidden) show(); else close();
+  }, true);
   // Other dialogs send people here with the page and the section to show, so
   // "set this up in Settings first" is a button that arrives, not a dead end.
   window.addEventListener("formcut:open-settings", (event) => {
     const wanted = (event as CustomEvent<{ page?: string; section?: string }>).detail ?? {};
     if (wanted.page && PAGES.some(([id]) => id === wanted.page)) page = wanted.page;
-    scrim.hidden = false;
-    showPage();
-    loadProxySettings();
-    q("close").focus();
+    show();
     if (wanted.section) {
       const heading = [...scrim.querySelectorAll<HTMLElement>(".panel-section-head > span")].find((span) => span.textContent === wanted.section);
       heading?.closest(".panel-section")?.scrollIntoView({ block: "start" });

@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
 """Generate frontend/src/styles/themes.css: the appearance profiles.
 
-One ladder table drives every profile but the fixed Studio, FORM-DARK and AMOLED Black ones, so all 31 palettes keep the same
-contrast relationships between page, panel, field and text. Edit the table and
-regenerate; do not hand-tune a single value in the output.
+One ladder table drives formcut's own profiles but the fixed Studio, FORM-DARK and AMOLED Black ones, so those 31 palettes
+keep the same contrast relationships between page, panel, field and text. FAMILY holds the other 23 of the form family's
+26 shared looks. Edit a table and regenerate; do not hand-tune a single value in the output.
 
     python3 setup/gen_appearance.py frontend/src/styles/themes.css
 """
@@ -178,6 +178,89 @@ def values(hue, sat, kind, accent):
     )
 
 
+# The form family's shared looks, by the family's own colours: page, panel, field, line, strong line, main, soft and
+# faint text. Studio, FORM-DARK and AMOLED Black are above. A name formcut already used for colours of its own keeps
+# them, so a saved choice never changes; the family's version is then family-[name]. Soft and faint text are moved
+# towards the main text until they read at 4.5:1, the rule the rest of this file keeps.
+FAMILY = {
+    "nodemode-dark": ("#0a0a0a", "#121218", "#1a1a24", "#2a2a35", "#3a3a48", "#e8e8ee", "#a8a8b8", "#6a6a7a"),
+    "family-light": ("#ecebe6", "#f7f6f1", "#e2e0d8", "#d1cdc1", "#beb9aa", "#26241d", "#4c4a40", "#8b887a"),
+    "family-github-dark": ("#0d1117", "#161b22", "#21262d", "#30363d", "#3d444d", "#e6edf3", "#9198a1", "#656c76"),
+    "midnight": ("#0b1020", "#101830", "#182242", "#25325c", "#324274", "#e4e9f7", "#9fabd0", "#63709a"),
+    "family-forest": ("#0c130e", "#121c15", "#1a281e", "#2a4030", "#375441", "#e4efe7", "#a4bdac", "#6a8674"),
+    "family-ember": ("#140d0a", "#1d1310", "#2a1c16", "#452e22", "#5a3d2e", "#f2e8e2", "#c7ab9c", "#8f7263"),
+    "violet": ("#100b1c", "#171129", "#221a3c", "#382c5e", "#493b78", "#ece6f9", "#b3a6d8", "#7a6da3"),
+    "family-slate": ("#101418", "#171d23", "#212a32", "#32404c", "#415260", "#e7edf2", "#a3b2bf", "#6b7a87"),
+    "mono": ("#0e0e0e", "#161616", "#202020", "#333333", "#454545", "#f0f0f0", "#ababab", "#6e6e6e"),
+    "family-sand": ("#efe8da", "#f8f3e9", "#e6dcc8", "#d4c7ab", "#c2b28e", "#2a2418", "#59503c", "#8d8168"),
+    "ocean": ("#06131c", "#0a1c29", "#10293c", "#1d425e", "#285578", "#e2eef7", "#96b6cc", "#5b7d94"),
+    "rose": ("#170b10", "#211117", "#301a22", "#4d2b38", "#653a49", "#f5e7ec", "#cfa5b3", "#966b7b"),
+    "terminal": ("#050d05", "#0a140a", "#102010", "#1f3d1f", "#2b522b", "#d8f5d8", "#8fce8f", "#568a56"),
+    "contrast": ("#000000", "#0a0a0a", "#161616", "#555555", "#777777", "#ffffff", "#d8d8d8", "#9a9a9a"),
+    "paper": ("#f4f4f2", "#ffffff", "#ebebe8", "#dadad6", "#c6c6c1", "#1d1d1b", "#46463f", "#85857c"),
+    "family-mist": ("#e6eaef", "#f3f6f9", "#dbe1e8", "#c7d0da", "#b2bcc8", "#1c232b", "#3f4955", "#7a8592"),
+    "sage": ("#e5ebe2", "#f3f7f1", "#d9e1d5", "#c4cfbf", "#afbca9", "#1d261b", "#3f4b3c", "#7a8676"),
+    "blossom": ("#f1e6e8", "#fbf4f5", "#e8dadd", "#dbc6cb", "#c9b0b6", "#2a1d21", "#523f44", "#8f7a80"),
+    "family-graphite": ("#16171a", "#1c1d21", "#26282d", "#30333a", "#3d4048", "#eceef1", "#a3a7af", "#71757d"),
+    "dusk": ("#15121c", "#1c1826", "#272236", "#352e4a", "#443b5c", "#f0ecf7", "#aaa2bd", "#776f8c"),
+    "fjord": ("#1b212b", "#222936", "#2c3544", "#384356", "#465268", "#e9eef5", "#a7b2c2", "#76839a"),
+    "family-aurora": ("#0a1716", "#0f1f1e", "#172d2b", "#21403d", "#2c524e", "#e7f5f3", "#9dbdb8", "#6a8c87"),
+    "cocoa": ("#1a1411", "#221a16", "#2e241f", "#3d3029", "#4d3d34", "#f4ece7", "#b9a89e", "#87766c"),
+}
+
+
+def parts(colour):
+    return [int(colour[i : i + 2], 16) for i in (1, 3, 5)]
+
+
+def mixed(a, b, share):
+    return "#{:02x}{:02x}{:02x}".format(*(round(x + (y - x) * share) for x, y in zip(parts(a), parts(b), strict=True)))
+
+
+def contrast(a, b):
+    def light(colour):
+        linear = [c / 12.92 if c <= 0.03928 else ((c + 0.055) / 1.055) ** 2.4 for c in (v / 255 for v in parts(colour))]
+        return 0.2126 * linear[0] + 0.7152 * linear[1] + 0.0722 * linear[2]
+
+    high, low = sorted((light(a), light(b)), reverse=True)
+    return (high + 0.05) / (low + 0.05)
+
+
+def readable(colour, towards, surfaces, least=4.6):
+    return next(tried for step in range(101) if min(contrast(tried := mixed(colour, towards, step / 100), s) for s in surfaces) >= least)
+
+
+def family(theme_id):
+    page, panel, field, line, strong, fg, soft, faint = FAMILY[theme_id]
+    light = sum(parts(page)) > 384
+    accent, on_accent = ("#9a3412", "#ffffff") if light else ("#ffae2b", "#1a1206")
+    surfaces = (page, panel, field)
+    return dict(
+        light=light,
+        page=page,
+        well=page,
+        panel=panel,
+        raised=panel,
+        field=field,
+        hover=mixed(field, line, 0.6),
+        active=line,
+        fg=fg,
+        muted=readable(soft, fg, surfaces),
+        dim=readable(faint, fg, surfaces),
+        accent=accent,
+        accent_hover="#7c2d12" if light else "#ffc15e",
+        line=line,
+        strong=strong,
+        lane=mixed(page, field, 0.45),
+        lane_alt=mixed(page, field, 0.65),
+        ruler=page,
+        stage="#1b1b1f" if light else "#000000",
+        scrim="rgb(40 38 32 / 0.35)" if light else "rgb(0 0 0 / 0.55)",
+        on_accent=on_accent,
+        accent_rgb=" ".join(str(v) for v in parts(accent)),
+    )
+
+
 out = [
     """/* Appearance profiles. Each block overrides the semantic tokens in tokens.css;
    nothing else in the app knows a colour. The accent a profile names is its
@@ -193,9 +276,9 @@ previews = [
    the active theme, so a preview cannot drift from the theme it names. */
 """
 ]
-for spec in DARK + LIGHT:
-    theme_id, label, hue, sat, kind, accent = spec
-    v = values(hue, sat, kind, accent)
+looks = [(theme_id, values(hue, sat, kind, accent)) for theme_id, _label, hue, sat, kind, accent in DARK + LIGHT]
+looks += [(theme_id, family(theme_id)) for theme_id in FAMILY]
+for theme_id, v in looks:
     out.append(f''':root[data-theme="{theme_id}"] {{
   color-scheme: {"light" if v["light"] else "dark"};
   --ground: {v["page"]};
@@ -235,4 +318,4 @@ previews.append(""".theme-swatch[data-theme-preview="crazy-click-random"] i:nth-
 """)
 target = pathlib.Path(sys.argv[1])
 target.write_text("\n".join(out) + "\n".join(previews))
-print("profiles:", len(DARK) + len(LIGHT), "| lines:", len(target.read_text().splitlines()))
+print("profiles:", len(looks), "| lines:", len(target.read_text().splitlines()))

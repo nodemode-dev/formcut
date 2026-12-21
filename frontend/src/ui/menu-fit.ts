@@ -32,13 +32,22 @@ export function fitMenu(menu: HTMLElement): HTMLElement {
   return list;
 }
 
-export function openUnder(menu: HTMLElement, x: number, at: number, fromRight = false): void {
+/** Opens a menu at `at`; with `above`, a menu that does not fit below goes over that line when there is more room there. */
+export function openUnder(menu: HTMLElement, x: number, at: number, fromRight = false, above?: number): void {
   const bar = document.querySelector(".titlebar")?.getBoundingClientRect();
-  const y = bar && bar.height > 0 ? Math.max(at, bar.bottom) : at;
-  capFrom.set(menu, y);
+  const floor = bar && bar.height > 0 ? bar.bottom : 0;
+  let y = Math.max(at, floor);
   menu.style.visibility = "hidden";
   menu.hidden = false;
-  menu.style.maxHeight = `${menuCap(y)}px`;
+  menu.style.maxHeight = `${menuCap(0)}px`;
+  const tall = menu.offsetHeight;
+  let cap = menuCap(y);
+  if (above !== undefined && tall > cap && above - floor - MENU_PAD > window.innerHeight - y - MENU_PAD) {
+    cap = Math.min(menuCap(0), Math.floor(above - floor - MENU_PAD));
+    y = above - Math.min(tall, cap);
+  }
+  capFrom.set(menu, y);
+  menu.style.maxHeight = `${cap}px`;
   listOf(menu).scrollTop = 0;
   const w = menu.offsetWidth;
   const left = Math.max(MENU_PAD, Math.min(fromRight ? x - w : x, window.innerWidth - w - MENU_PAD));

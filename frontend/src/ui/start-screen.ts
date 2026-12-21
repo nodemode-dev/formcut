@@ -16,7 +16,9 @@ import { REPO_DEMOS, openRepoDemo } from "../demos";
 import { listProjects, newProject, openProject, listJournals, restoreJournal, clearJournal } from "../engine/persistence";
 import { api, waitJob } from "../engine/api";
 import { NTSC_RATES, rateLabel } from "../engine/rates";
+import { bindHomePanel } from "./home-panel";
 import { icon } from "./icons";
+import { openSettings } from "./settings-link";
 import { reconcile } from "./keyed-list";
 import { activeProfile } from "./interface-mode";
 import { LOCALE_NAMES, locale, setLocale, t } from "../i18n";
@@ -66,13 +68,20 @@ export function buildStartScreen(engine: ProjectEngine, bin: MediaBin): HTMLElem
       <nav class="home-nav" data-ref="nav">
         ${VIEWS.map(([id, label, glyph], index) => `<button class="home-tab${index === 0 ? " is-active" : ""}" data-view="${id}">${icon(glyph)}<span>${t(label)}</span></button>`).join("")}
       </nav>
+      <div class="home-rule"></div>
+      <p class="home-title">${t("home.agents")}</p>
+      <button class="home-tab home-agents" type="button" data-ref="agents">${icon("terminal")}<span translate="no">Claude Code, Codex, Cursor, Antigravity, Grok Build</span></button>
       <div class="home-rail-foot">
         <select class="mini-select" data-ref="lang" aria-label="${t("home.language")}">
           ${LOCALE_NAMES.map((entry) => `<option data-no-i18n value="${entry.code}"${entry.code === locale ? " selected" : ""}>${entry.name}</option>`).join("")}
         </select>
         <div class="start-sub">v${__APP_VERSION__}</div>
+        <button class="home-tab" type="button" data-ref="prefs" data-prefs-open aria-haspopup="dialog" aria-expanded="false">${icon("settings")}<span>${t("set.title")}</span></button>
       </div>
     </aside>
+    <div class="home-seam" role="separator" aria-orientation="vertical" tabindex="0" aria-valuemin="180" aria-valuemax="420" aria-label="${t("home.resize")}" title="${t("home.resize")}"></div>
+    <button class="home-hide" type="button" title="${t("home.hide")}" aria-label="${t("home.hide")}">${icon("arrowL")}</button>
+    <button class="home-show" type="button" title="${t("home.show")}" aria-label="${t("home.show")}">${icon("arrowR")}</button>
     <main class="home-main">
       <header class="home-head">
         <strong data-ref="title">${t("home.projects")}</strong>
@@ -85,7 +94,10 @@ export function buildStartScreen(engine: ProjectEngine, bin: MediaBin): HTMLElem
       <div class="home-status" data-ref="status" role="status"></div>
     </main>`;
 
+  bindHomePanel(el);
   const q = <T extends HTMLElement = HTMLElement>(name: string) => el.querySelector<T>(`[data-ref="${name}"]`)!;
+  q("agents").addEventListener("click", () => openSettings("connections"));
+  q("prefs").addEventListener("click", () => openSettings("appearance"));
   const body = q("body");
   const search = q<HTMLInputElement>("search");
   const actions = q("actions");

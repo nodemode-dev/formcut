@@ -1,6 +1,6 @@
 # Manual: Settings
 
-Window > **Settings** opens a window with a rail of sections on the left (the rail can collapse to icons). Changes apply at once.
+Window > **Settings**, the gear or Mod+comma opens a window with a rail of sections on the left, joined to it by a line. The rail can collapse to icons, the arrow keys move through it, and the window moves by its head; FormCut remembers both. Changes apply at once.
 
 ## Project
 
@@ -15,7 +15,7 @@ Window > **Settings** opens a window with a rail of sections on the left (the ra
 
 ## Appearance
 
-- **Profiles**: 26 appearance options, two of them random (a new palette on every click, or every twenty seconds). Studio is the default; AMOLED Black uses true black for OLED screens. FormCut can also follow the system's light or dark setting.
+- **Profiles**: the 26 looks every form app has, then **More looks**: FormCut's own, two of them random (a new palette on every click, or every twenty seconds). FORM-DARK is the default; AMOLED Black uses true black for OLED screens. FormCut can also follow the system's light or dark setting.
 - **Accent colour**: recolours icons and controls; Match the profile follows the chosen profile.
 - **Interface size**: View > Zoom In (Mod+=), Zoom Out (Mod+-) and Actual Size (Mod+0) do the same.
 - **Applications menu** (Linux AppImage): Add to the applications menu.
@@ -35,7 +35,7 @@ Easy or Advanced, and **Your profiles**: Customise which panes, tabs, tools and 
 
 ## Connections
 
-(Advanced mode.) **AI agents**: the command to paste into Claude Code, Codex, Cursor and any other MCP client. **Outside agents**: when an outside agent wants to change something, Ask each time, Allowed or Blocked. **Orchestrators**: the systems driving this engine. **Activity**: live jobs from the event stream, each with Cancel. It also says when this FormCut was installed by FormPortal, and where.
+(Advanced mode.) **AI agents**: the command to paste into Claude Code, Codex, Cursor and any other MCP client. **Outside agents**: when an outside agent wants to change something, Ask each time, Allowed or Blocked. **Agent dock**: Show agent dock tour again; the tour otherwise shows once. **Orchestrators**: the systems driving this engine. **Activity**: live jobs from the event stream, each with Cancel. It also says when this FormCut was installed by FormPortal, and where.
 
 ## Plug-ins
 

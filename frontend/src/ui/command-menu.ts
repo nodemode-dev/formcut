@@ -1,4 +1,5 @@
 import { commands, keyText, onCommands, runCommand, type MenuId } from "../commands";
+import { barMenu } from "./menu-bar";
 import { fitMenu, openUnder } from "./menu-fit";
 
 /** A titlebar menu drawn from the command list: one row per command, kept and updated in place by its id. */
@@ -9,6 +10,7 @@ export function bindCommandMenu(button: HTMLElement, menuId: MenuId): HTMLElemen
   menu.hidden = true;
   document.body.append(menu);
   const list = fitMenu(menu);
+  barMenu(button, menu);
   const rows = new Map<string, HTMLButtonElement>();
   const fill = () => {
     const listed = commands(menuId);

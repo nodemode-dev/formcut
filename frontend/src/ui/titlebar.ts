@@ -1,5 +1,6 @@
 import { fileMenu } from "./file-menu";
 import { fitMenu, openUnder } from "./menu-fit";
+import { barMenu } from "./menu-bar";
 import { text } from "../i18n/text";
 import { escapeHtml } from "./safe-text";
 import type { ProjectEngine } from "../engine/project";
@@ -46,7 +47,7 @@ export function buildTitlebar(engine: ProjectEngine, actions?: AppActions): HTML
       <button class="iconbtn" title="${t('layout.panels')}" data-ref="panels" data-feature="titlebar.panels">${icon("sliders")}</button>
       <button class="iconbtn" title="${text("Agent terminal")}" aria-label="${text("Agent terminal")}" data-ref="dock" data-feature="titlebar.dock">${icon("terminal")}</button>
       <button class="iconbtn mode-chip" data-ref="mode" data-feature="titlebar.mode" aria-expanded="false" aria-label="${t("layout.mode")}">${icon("layout")}<span class="sr-only" data-ref="mode-name"></span></button>
-      <button class="iconbtn" title="${t('set.title')}" data-ref="settings" data-feature="titlebar.settings">${icon("settings")}</button>
+      <button class="iconbtn" title="${t('set.title')}" aria-label="${t('set.title')}" aria-haspopup="dialog" aria-expanded="false" data-prefs-open data-ref="settings" data-feature="titlebar.settings">${icon("settings")}</button>
       <button class="btn-export" data-ref="export" data-feature="titlebar.export">${icon("export")}${t("btn.export")}</button>
     </div>`;
   const saved = el.querySelector<HTMLElement>('[data-ref="saved"]')!;
@@ -168,6 +169,7 @@ export function buildTitlebar(engine: ProjectEngine, actions?: AppActions): HTML
   menu.hidden = true;
   document.body.append(menu);
   const rows = fitMenu(menu);
+  queueMicrotask(() => barMenu(fileBtn, menu));
   // The logo is the way back to the start screen.
   el.querySelector('[data-ref="home"]')!.addEventListener("click", () => {
     document.dispatchEvent(new CustomEvent("formcut:home"));
