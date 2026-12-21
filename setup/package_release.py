@@ -9,12 +9,12 @@ Each zip runs with nothing else installed:
 
 - macOS: the app bundle named after tauri.conf.json's productName (FormCut.app), zipped with ditto where it exists so the bundle's
   permissions and metadata survive; unzip and open it.
-- Windows: a formcut folder holding formcut.exe with formcut-engine.exe and the
-  bundled ffmpeg beside it, which is where the app and the engine look for them;
-  unzip and run formcut.exe. Beside the zip, the NSIS installer Tauri built
-  (formcut-<version>-windows-<arch>-setup.exe), which installs the same three
-  parts in the same layout: the engine as the externalBin sidecar beside
-  formcut.exe and ffmpeg as the "ffmpeg/" resource beside both.
+- Windows: a formcut folder holding formcut.exe with formcut-engine.exe, its
+  folder formcut-engine-files and the bundled ffmpeg beside it, which is where
+  the app and the engine look for them; unzip and run formcut.exe. Beside the
+  zip, the NSIS installer Tauri built (formcut-<version>-windows-<arch>-setup.exe),
+  which installs the same parts in the same layout: the engine as the externalBin
+  sidecar beside formcut.exe, its folder and ffmpeg as resources beside both.
 - Linux: the AppImage, one self-contained file; unzip and run it. Beside the zip, the .deb Tauri built
   (formcut-<version>-linux-<arch>.deb), which formcompiler publishes and repackages as the Flatpak.
 
@@ -113,6 +113,10 @@ def package(triple: str, out: Path) -> Path:
         shutil.copy2(
             require(engine if engine.exists() or not sidecar.exists() else sidecar, "formcut-engine.exe"), stage / "formcut-engine.exe"
         )
+        files = release / "formcut-engine-files"
+        if not files.is_dir():
+            files = ROOT / "src-tauri" / "binaries" / "formcut-engine-files"
+        shutil.copytree(require(files, "the engine's folder formcut-engine-files"), stage / "formcut-engine-files")
         ffmpeg = release / "ffmpeg"
         if not (ffmpeg / "ffmpeg.exe").is_file():
             ffmpeg = ROOT / "src-tauri" / "ffmpeg"

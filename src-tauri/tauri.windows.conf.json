@@ -1,0 +1,7 @@
+{
+  "bundle": {
+    "resources": {
+      "binaries/formcut-engine-files": "formcut-engine-files"
+    }
+  }
+}

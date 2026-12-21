@@ -6,6 +6,8 @@ import shutil
 import sys
 from pathlib import Path
 
+import engine_start
+
 RECORDS_SINCE = (2, 18, 0)
 
 if sys.stdin is None:
@@ -65,11 +67,13 @@ options:
   --selfcheck    report the bundled libraries as JSON and exit (1 when one is missing)
   --headless     run a command-line framing of the engine's API (see --headless --help)
   --bench        measure the frame rate of the CPU and device paths on this machine
-  --mcp          serve formcut's MCP tools over stdio to an MCP client
+  run mcp        serve formcut's MCP tools over stdio to an MCP client (mcp and --mcp do the same)
+  run mcp --check  say in one line of JSON what that server offers, and exit
 """
 
 
 def main() -> int:
+    engine_start.prepare(["--mcp"])
     if sys.argv[1:2] in (["--help"], ["-h"]):
         print(USAGE, end="")
         return 0
@@ -169,6 +173,7 @@ def serve() -> int:
     except OSError as err:
         print(f"formcut cannot use its data folder: {err}", file=sys.stderr)
         return 5
+    starting = engine_start.watch_start("formcut")
     import uvicorn
 
     from app.main import LOGS
@@ -225,6 +230,7 @@ def serve() -> int:
         sys.stdout.write(f"{window_key.LINE}{window_key.KEY}\n")
         sys.stdout.flush()
     publish(url, APP_VERSION)
+    starting.set()
     Server(uvicorn.Config(fastapi_app, host="127.0.0.1", port=port, log_level="info", timeout_graceful_shutdown=3)).run(sockets=[listener])
     return 0
 

@@ -2,6 +2,15 @@
 
 Reasoning behind engine changes, newest first.
 
+## 2.38.0 · a start that never asks WMI, one folder on Windows, one MCP command, faster checks (`engine_start.py` new; `desktop_entry.py`; `freeze.py`; `setup/build_release`, `setup/build_windows_app.bat`, `setup/package_release.py`; `src-tauri/tauri.windows.conf.json` new; `setup/agents.py` `_launch`; `setup/mcp_stdio.py`; `formcut`, `formcut.bat`; `.github/workflows/checks.yml`)
+
+- **The start.** On Windows, Python 3.12's platform module asks WMI with no time limit, so a PC whose WMI never answers held the engine until the window gave up (found in FormWav 2.48.5). `engine_start.py` is the family's shared file, byte for byte: `prepare()`, first in `main`, makes the platform module take the answers it gave before 3.12, which covers `tools.py`, `openh264.py` and the libraries that ask at import. A start still going after 30 seconds writes where it stands: `watch_start` is armed before `app.main` is imported and stopped just before the server runs.
+- **One folder.** A one-file engine unpacks itself into %TEMP% at every start, where antivirus can hold it. On Windows `freeze.py` without `--onefile` now names its folder `formcut-engine-files`; both Windows build paths use it, place the folder in `src-tauri/binaries` and Tauri installs it beside the engine as a resource. The release zip carries it and is refused without it. macOS and Linux keep the one-file engine. In `build_release` the suffix is `/formcut-engine.exe` on Windows, so the self-check line is the same for all three.
+- **MCP.** `formcut-engine run mcp` is the family's one command; `mcp` and `--mcp` do the same. `run mcp --check` prints the name, version and number of tools and exits 0. The manifest's `mcp.launch` takes its words from `engine_start.MCP_WORDS`, only while `desktop_entry.py` still hands them to `app.agent_mcp`.
+- **Checks.** The "Apt mirror fallback" step removed the fastest mirror from a GitHub runner; formcompiler's `actions/linux-packages` orders the mirrors by measured speed and keeps the packages and Playwright's Chromium between runs. pip and both Rust workspaces are cached, and every job has a time limit.
+- **Checked.** The three spellings answered `initialize` in about 2 seconds and listed 48 tools with an empty home and no display (formcompiler's `mcp_smoke.py`); `--check` from the engine and from `setup/mcp_stdio.py`; the packaging, release, manifest, agent and Windows tests; `actionlint`.
+- **Not checked.** A Windows build or a Windows PC.
+
 ## 2.37.3 · the agent manifest names the program that serves MCP (`setup/agents.py` `_launch`, `manifest_text`; `agents/manifest.json` `mcp.launch`)
 
 - **The report.** Issue #75, a Mac with Apple silicon: FormCut 2.37.1, FormMCP 0.17.1 and Google Antigravity. FormMCP found formcut installed, but loading its tools failed with "FormCut did not start through formportal: the app's server exited while answering initialize", because `form-app.json` said `"mcp": {"available": true}` and `agents.mcp` had no command or binary.

@@ -51,12 +51,14 @@ def test_windows_ships_a_folder_with_the_engine_and_ffmpeg_beside_the_app(packag
     release = root / "src-tauri" / "target" / "x86_64-pc-windows-msvc" / "release"
     for part in ("formcut.exe", "formcut-engine.exe", "ffmpeg/ffmpeg.exe", "ffmpeg/lib-x86_64-pc-windows-msvc/avcodec-61.dll"):
         _file(release / part)
+    _file(release / "formcut-engine-files" / "base_library.zip")
     archive = module.package("x86_64-pc-windows-msvc", root / "out")
     assert archive.name == "formcut-9.9.9-windows-x86_64.zip"
     files = {name for name in _modes(archive) if not name.endswith("/")}
     assert files == {
         "formcut/formcut.exe",
         "formcut/formcut-engine.exe",
+        "formcut/formcut-engine-files/base_library.zip",
         "formcut/ffmpeg/ffmpeg.exe",
         "formcut/ffmpeg/lib-x86_64-pc-windows-msvc/avcodec-61.dll",
     }
@@ -81,6 +83,7 @@ def test_windows_takes_the_sidecar_and_ffmpeg_tauri_bundles_when_the_release_fol
     tauri = root / "src-tauri"
     _file(tauri / "target" / "x86_64-pc-windows-msvc" / "release" / "formcut.exe", b"app")
     _file(tauri / "binaries" / "formcut-engine-x86_64-pc-windows-msvc.exe", b"signed engine")
+    _file(tauri / "binaries" / "formcut-engine-files" / "base_library.zip")
     _file(tauri / "ffmpeg" / "ffmpeg.exe", b"ffmpeg")
     archive = module.package("x86_64-pc-windows-msvc", root / "out")
     with zipfile.ZipFile(archive) as bundle:
@@ -94,6 +97,7 @@ def test_windows_prefers_the_release_folder_copy_of_the_engine(packager):
     release = tauri / "target" / "x86_64-pc-windows-msvc" / "release"
     _file(release / "formcut.exe")
     _file(release / "formcut-engine.exe", b"release copy")
+    _file(release / "formcut-engine-files" / "base_library.zip")
     _file(tauri / "binaries" / "formcut-engine-x86_64-pc-windows-msvc.exe", b"sidecar")
     with zipfile.ZipFile(module.package("x86_64-pc-windows-msvc", root / "out")) as bundle:
         assert bundle.read("formcut/formcut-engine.exe") == b"release copy"
