@@ -81,17 +81,17 @@ def _authorize() -> str:
 SECRET_FIELDS = (("app", "clientSecret"), ("account", "accessToken"), ("account", "refreshToken"))
 
 
-def _read() -> dict:
+def _read(look: bool = False) -> dict:
     # durable.py: a damaged file set aside and its backup read; the secret and the tokens come from the key store
-    return read_sealed(STORE, "tiktok", SECRET_FIELDS)
+    return read_sealed(STORE, "tiktok", SECRET_FIELDS, look=look)
 
 
 def _write(data: dict) -> None:
     write_sealed(STORE, data, "tiktok", SECRET_FIELDS)
 
 
-def _app() -> dict:
-    stored = _read().get("app", {})
+def _app(look: bool = False) -> dict:
+    stored = _read(look).get("app", {})
     return {
         "clientKey": stored.get("clientKey") or os.environ.get("TIKTOK_CLIENT_KEY", ""),
         "clientSecret": stored.get("clientSecret") or environment("TIKTOK_CLIENT_SECRET"),
@@ -252,7 +252,7 @@ def set_app(body: AppInput) -> dict:
 
 @router.get("/api/connect/tiktok")
 def state() -> dict:
-    app, account = _app(), _read().get("account")
+    app, account = _app(look=True), _read(look=True).get("account")
     mode = "relay" if app["relay"] else "local" if app["clientSecret"] else None
     public = {"openId": account["openId"], "scope": account["scope"], "expiresAt": account["expiresAt"]} if account else None
     shown = {"clientKey": app["clientKey"], "relay": app["relay"]}  # neither is secret; the client secret is never returned

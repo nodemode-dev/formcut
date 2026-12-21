@@ -21,10 +21,11 @@ import httpx
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
-from .keys import environment, read_sealed, where, write_sealed
+from .keys import environment, look_again, read_sealed, where, write_sealed
 from .keys import get as get_key
 from .keys import put as put_key
 from .keys import remove as remove_key
+from .keys import saved as saved_key
 from .paths import DATA_DIR
 
 router = APIRouter(prefix="/api/providers", tags=["providers"])
@@ -71,8 +72,9 @@ SECRET_FIELDS = tuple((name,) for name in PROVIDERS)
 
 
 def _read() -> dict[str, str]:
-    # the API keys from the key store (keys.py); a plain key an earlier formcut left in providers.json is sealed here
-    return read_sealed(STORE, "service", SECRET_FIELDS)
+    # what is kept, never the keys themselves (key_for reads one); a plain key an earlier formcut left in
+    # providers.json is sealed here
+    return read_sealed(STORE, "service", SECRET_FIELDS, look=True)
 
 
 def _write(data: dict[str, str]) -> None:
@@ -81,11 +83,20 @@ def _write(data: dict[str, str]) -> None:
 
 def key_for(name: str) -> str:
     """The key in force for a provider: stored first, then the environment."""
-    stored = _read().get(name, "").strip()
+    stored = (get_key(f"service.{name}") or "").strip() if _read().get(name) else ""
     if stored:
         return stored
     spec = PROVIDERS.get(name)
     return environment(spec["env"]) if spec else ""
+
+
+def has_key(name: str) -> bool:
+    """Whether a provider has a key, without opening the key store."""
+    return name in PROVIDERS and _state(name)["configured"]
+
+
+def _last4(key: str) -> str:
+    return key[-4:] if len(key) >= 8 else ""
 
 
 def base_for(name: str) -> str:
@@ -96,16 +107,15 @@ def base_for(name: str) -> str:
 
 def _state(name: str) -> dict:
     spec = PROVIDERS[name]
-    stored = _read().get(name, "").strip()
+    stored = bool(_read().get(name))
     env = environment(spec["env"])
-    key = stored or env
     return {
         "id": name,
         "label": spec["label"],
         "purpose": spec["purpose"],
-        "configured": bool(key),
+        "configured": stored or bool(env),
         "source": "stored" if stored else ("environment" if env else "none"),
-        "hint": key[-4:] if len(key) >= 4 else "",
+        "hint": saved_key(f"service.{name}")[1] if stored else _last4(env),
         "base": base_for(name),
         "envName": spec["env"],
     }
@@ -113,6 +123,7 @@ def _state(name: str) -> dict:
 
 @router.get("")
 def list_providers() -> list[dict]:
+    look_again()
     return [_state(name) for name in PROVIDERS]
 
 
@@ -265,12 +276,12 @@ def _language_key(entry: dict) -> str:
 def _described(setting: dict) -> dict:
     listed = []
     for entry in setting["providers"]["list"]:
-        key = _language_key(entry)
+        kept, last4 = saved_key(entry["key_ref"])
         listed.append(
             {
                 **entry,
-                "configured": bool(key),
-                "hint": key[-4:] if len(key) >= 4 else "",
+                "configured": kept,
+                "hint": last4,
                 "needsKey": entry["id"] not in NO_KEY_NEEDED,
                 "addressEditable": entry["kind"] == "custom" or entry["id"] in EDITABLE_ADDRESS,
             }

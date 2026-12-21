@@ -2,6 +2,15 @@
 
 Reasoning behind engine changes, newest first.
 
+## 2.38.0 · which keys are saved is answered without opening the keychain (`key_index.py` new; `keys.py`; `providers.py`, `tiktok.py`, `instagram.py`, `cloud.py`, `generate.py`, `stock.py`, `tts.py`; `window_notes.py` new)
+
+- **Before.** Every status (the provider list, the language models, what is connected) read the keys themselves, so opening Settings could make macOS ask for the keychain password, and saving one key read and wrote all of them.
+- **Now.** `keys.json` in the data folder (0600) holds the names of saved keys and their last four characters, never a key. `keys.saved` answers from it; `read_sealed(look=True)` fills a kept secret with `KEPT` instead of its value, and `write_sealed` leaves such a field alone. A key is read once a session, when a feature uses it. Nobody's saved key moves: the store is still `form_secrets.py`.
+- **After an update.** The first question in a run lists the names the key store already holds, once per install, whatever was saved first; opening AI providers asks again when the key store refused.
+- **Last four.** Shown only for a key of eight characters or more.
+- **The dock's tour.** `window_notes.py` keeps `dockTourSeen` in `window-notes.json`. Its route is under `/api/window/`, so only the window can write it.
+- **Checked.** A store with two older keys and a new one saved first lists all three; the window's key routes in Chrome; the TikTok, Instagram, cloud, remote and window key tests. Not checked: a real keychain.
+
 ## 2.38.0 · a start that never asks WMI, one folder on Windows, one MCP command, faster checks (`engine_start.py` new; `desktop_entry.py`; `freeze.py`; `setup/build_release`, `setup/build_windows_app.bat`, `setup/package_release.py`; `src-tauri/tauri.windows.conf.json` new; `setup/agents.py` `_launch`; `setup/mcp_stdio.py`; `formcut`, `formcut.bat`; `.github/workflows/checks.yml`)
 
 - **The start.** On Windows, Python 3.12's platform module asks WMI with no time limit, so a PC whose WMI never answers held the engine until the window gave up (found in FormWav 2.48.5). `engine_start.py` is the family's shared file, byte for byte: `prepare()`, first in `main`, makes the platform module take the answers it gave before 3.12, which covers `tools.py`, `openh264.py` and the libraries that ask at import. A start still going after 30 seconds writes where it stands: `watch_start` is armed before `app.main` is imported and stopped just before the server runs.

@@ -154,9 +154,11 @@ from .subtitles import router as subtitles_router
 from .terminal import router as terminal_router
 from .transcribe import router as transcribe_router
 from .window_key import router as window_key_router
+from .window_notes import router as window_notes_router
 
 app.include_router(agents_router)
 app.include_router(window_key_router)
+app.include_router(window_notes_router)
 app.include_router(agent_access_router)
 app.include_router(codecs_router)
 app.include_router(project_packages_router)
