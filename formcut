@@ -10,7 +10,9 @@ if [ "${1:-}" = desktop ] && [ "${2:-}" = build ]; then
   exec setup/build_linux_app
 fi
 
-# Agents: ./formcut mcp serves formcut over MCP's stdio (starting the engine when nothing answers), ./formcut claude
+[ "${1:-} ${2:-}" = "run mcp" ] && shift
+
+# Agents: ./formcut run mcp (or mcp) serves formcut over MCP's stdio (starting the engine when nothing answers), ./formcut claude
 # starts Claude Code here connected to it, ./formcut agents install|sync|status sets Claude Code, Codex, Cursor and
 # Antigravity up.
 case "${1:-}" in

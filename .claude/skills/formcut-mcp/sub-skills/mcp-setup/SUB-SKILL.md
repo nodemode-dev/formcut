@@ -11,7 +11,7 @@ Get the 34 formcut tools reachable from an MCP client and driving the formcut th
 
 ## Where the server comes from
 
-The installed app includes it: its engine, run as `formcut-engine --mcp`, is the MCP server, over stdio. Nothing else is installed. From a checkout, `./formcut mcp` runs the same server (`backend/app/agent_mcp.py`) with the engine's virtualenv (or `mcp/.venv` from `cd mcp && ./oc_install`), and starts the engine on 127.0.0.1:8040 first when nothing answers (`FORMCUT_MCP_NO_START=1` skips that; its log is `formcut-engine-mcp.log` in the temp folder). `mcp/formcut_mcp.py` is the bare launcher without the engine start.
+The installed app includes it: its engine, run as `formcut-engine run mcp` (`mcp` and `--mcp` do the same), is the MCP server, over stdio; `run mcp --check` prints one line with the number of tools. Nothing else is installed. From a checkout, `./formcut mcp` runs the same server (`backend/app/agent_mcp.py`) with the engine's virtualenv (or `mcp/.venv` from `cd mcp && ./oc_install`), and starts the engine on 127.0.0.1:8040 first when nothing answers (`FORMCUT_MCP_NO_START=1` skips that; its log is `formcut-engine-mcp.log` in the temp folder). `mcp/formcut_mcp.py` is the bare launcher without the engine start.
 
 ## A checkout is already connected
 

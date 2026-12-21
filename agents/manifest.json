@@ -111,7 +111,8 @@
     "launch": {
       "binary": "formcut-engine",
       "args": [
-        "--mcp"
+        "run",
+        "mcp"
       ]
     }
   },

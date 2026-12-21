@@ -137,15 +137,19 @@ def _serves_http() -> bool:
 
 
 def _launch() -> dict | None:
-    """How an installed formcut starts this server: the engine Tauri bundles (externalBin), with the flag desktop_entry hands to agent_mcp."""
+    """How an installed formcut starts this server: the engine Tauri bundles (externalBin), with the family's words, which
+    engine_start turns into the flag desktop_entry hands to agent_mcp."""
     try:
         bins = json.loads((ROOT / "src-tauri" / "tauri.conf.json").read_text(encoding="utf-8"))["bundle"]["externalBin"]
         entry = (ROOT / "backend" / "desktop_entry.py").read_text(encoding="utf-8")
+        start = (ROOT / "backend" / "engine_start.py").read_text(encoding="utf-8")
     except (OSError, ValueError, KeyError):
         return None
     engine = next((Path(b).name for b in bins if Path(b).name.endswith("-engine")), None)
-    flag = re.search(r"""if\s+["'](--mcp)["']\s+in\s+sys\.argv:\s*\n(?:\s*#.*\n)*\s*from\s+app\.agent_mcp\s+import""", entry)
-    return {"binary": engine, "args": [flag.group(1)]} if engine and flag else None
+    served = re.search(r"""if\s+["']--mcp["']\s+in\s+sys\.argv:\s*\n(?:\s*#.*\n)*\s*from\s+app\.agent_mcp\s+import""", entry)
+    words = re.search(r"^MCP_WORDS = \((\[[^\]]*\])", start, re.MULTILINE)
+    taken = served and words and 'engine_start.prepare(["--mcp"])' in entry
+    return {"binary": engine, "args": json.loads(words.group(1))} if engine and taken else None
 
 
 def manifest_text() -> str:

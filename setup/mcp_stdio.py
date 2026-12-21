@@ -1,7 +1,8 @@
 #!/usr/bin/env python3
-"""./formcut mcp: formcut's MCP server over stdio, starting the engine when nothing answers.
+"""./formcut run mcp (or ./formcut mcp): formcut's MCP server over stdio, starting the engine when nothing answers; with
+--check it says in one line of JSON what the server offers.
 
-The server is backend/app/agent_mcp.py (the installed app runs it as formcut-engine --mcp). This runs it from a
+The server is backend/app/agent_mcp.py (the installed app runs it as formcut-engine run mcp). This runs it from a
 checkout with an interpreter that has the MCP SDK: the engine's backend/venv, else mcp/.venv. Before serving, it
 asks the engine the server would drive (FORMCUT_ENGINE, else the running app's engine.json, else 127.0.0.1:8040);
 when nothing answers and that is the source-run address, it starts the engine from backend/venv in the background
@@ -95,6 +96,11 @@ def start_engine() -> None:
 def main() -> None:
     ensure_sdk()
     sys.path.insert(0, str(BACKEND))
+    if sys.argv[1:2] == ["--check"]:
+        import engine_start
+
+        os.environ["FORMCUT_MCP_NO_START"] = "1"
+        sys.exit(engine_start.check([]))
     from app.agent_mcp import _engine
     from app.agent_mcp import main as serve
 
