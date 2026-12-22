@@ -2,6 +2,34 @@
 
 FormCut's releases from 2.37.0 on. Earlier releases are described on the Releases page, in their release commits and in the hashout logs.
 
+## 2.38.0
+
+FormCut gets the family's looks, menus and Settings, remembers your window between starts, and starts more safely on Windows.
+
+### New
+
+- 26 looks, the same ones every form app has, come first in Settings > Appearance. FormCut's own are still there under More looks, and the look you chose does not change.
+- Settings joins its sections to its window with a line. Move the window by its head, fold the sections to icons, and go through them with the arrow keys. Ctrl or Cmd with the comma opens and closes it.
+- FormCut opens on a Start page: a card to begin from, your newest projects, the demos and the templates. Drop media or an exported project anywhere on it. A template opens ready for you to choose the media it needs.
+- "Back to the project" takes you from the Start page to the project you were working on.
+- The home screen's side panel can be made wider or narrower and hidden with the tab on its edge. It shows how many projects, media, templates and installed models you have, and has rows for Agents and Settings.
+- Menus work from the keyboard on Windows and Linux: Alt or F10 to reach them, Alt and a letter to open one, then the arrow keys, or type the start of a name.
+- `formcut run mcp` starts FormCut's tools for an AI agent, the same words in every form app. Older setups keep working. `formcut run mcp --check` says what the tools are and stops.
+
+### Improved
+
+- The look, the layout and the panel sizes stay as you left them. The desktop app used to forget them at each start.
+- The agent dock's tour shows once. Settings > Connections has "Show agent dock tour again".
+- Opening Settings no longer opens your computer's password store: FormCut reads a key only when it uses it.
+- A menu near the bottom of the window opens upwards when there is more room there.
+- The language of the interface is now chosen in Settings > Appearance, at the top. It used to be on the home screen.
+
+### Fixed
+
+- Windows: two ways a start could hang are closed. The engine no longer asks a Windows service (WMI) that may never answer, and nothing it loads or starts can wait on the pipe to its window, which stopped FormWav on one PC. Neither was reported for FormCut.
+- Windows: the engine is installed as a folder of plain files instead of one file that unpacks itself at every start.
+- In a narrow window, the editor's Media and Edit bar no longer covers the bottom of the home screen.
+
 ## 2.37.3
 
 A fix release for agents connecting through FormPortal.
