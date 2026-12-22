@@ -41,7 +41,7 @@ def test_the_api_keys_survive_a_damaged_file(tmp_path, monkeypatch):
     providers._write({"elevenlabs": "key-one"})
     providers._write({"elevenlabs": "key-one", "civitai": "key-two"})
     (tmp_path / "providers.json").write_text("{")
-    assert providers._read() == {"elevenlabs": "key-one", "civitai": "key-two"}
+    assert {name: providers.key_for(name) for name in providers._read()} == {"elevenlabs": "key-one", "civitai": "key-two"}
 
 
 @pytest.fixture
