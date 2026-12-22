@@ -722,7 +722,7 @@ def test_a_continuous_session_keeps_the_model_loaded_and_takes_a_new_prompt(tmp_
     def made(at_least):
         for _ in range(400):
             status = client.get(f"/api/jobs/{job}").json()
-            if len(status.get("made") or []) >= at_least or status["status"] != "running":
+            if len(status.get("made") or []) >= at_least or status["status"] not in ("queued", "running"):
                 return status
             time.sleep(0.05)
         return status
@@ -936,7 +936,7 @@ def test_a_report_without_a_value_leaves_the_bar_where_it_is():
 def _wrap_finished(client, job, tries=800):
     for _ in range(tries):
         status = client.get(f"/api/jobs/{job}").json()
-        if status["status"] != "running":
+        if status["status"] not in ("queued", "running"):
             return status
         time.sleep(0.02)
     return status
