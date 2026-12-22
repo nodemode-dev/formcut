@@ -99,6 +99,7 @@ The module list and the engine commands are generated from `frontend/src` by
 - `ui/graphics-pane.ts`
 - `ui/help-menu.ts`
 - `ui/home-panel.ts`
+- `ui/home-start.ts`
 - `ui/icons-lucide.ts`
 - `ui/icons.ts`
 - `ui/infer.ts`

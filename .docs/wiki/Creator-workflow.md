@@ -230,9 +230,12 @@ loops back to its start, and double-clicking the bar clears it.
 
 ## Home screen
 
-The home screen is a library: projects as cards, media as a searchable and
-filterable grid with thumbnails, templates, local models and a storage
-breakdown. Files dropped anywhere on it are imported. Media can be renamed,
+The home screen opens on its Start page: a card to start from, the newest
+projects, the demos and the templates. A template opens in Studio, where you
+choose the media for its slots. The side panel leads to the library behind it:
+projects as cards, media as a searchable and filterable grid with thumbnails,
+templates, local models and a storage breakdown. The logo in the editor comes
+back to the Start page, and Back to the project returns. Files dropped anywhere on it are imported. Media can be renamed,
 revealed in the file manager and deleted from there; a rename changes the
 library entry only, so a project's references cannot break.
 

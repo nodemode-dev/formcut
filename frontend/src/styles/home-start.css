@@ -1,0 +1,95 @@
+/* The home screen's first page (ui/home-start.ts). The other pages keep the header and the panel they had. */
+.start-overlay.is-start .home-head { display: none; }
+.start-overlay.is-start .home-body { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; }
+.start-overlay.is-start.is-dropping .home-body { outline: none; }
+.start-overlay.is-start .home-main { position: relative; padding-bottom: 0; }
+.start-overlay.is-start .home-status { position: absolute; inset-inline: 0; bottom: 0; border-radius: 0 0 var(--radius-l) var(--radius-l); pointer-events: none; }
+.start-overlay.is-start .home-status:not(:empty) { background: var(--pane); border-top: 1px solid var(--edge); }
+
+/* The editor's bar for phones and narrow windows has nothing to do while home covers the editor. */
+#app:has(> .start-overlay:not([hidden])) > .mobile-bar { display: none; }
+
+.home-start {
+  display: flex; flex-direction: column;
+  width: 100%; max-width: 1180px; margin: 0 auto;
+  padding: 0 var(--sp-4) var(--sp-5);
+  container-type: inline-size;
+}
+.home-start h1, .home-start h2 { font-weight: 600; color: var(--ink); }
+
+.home-top { display: flex; align-items: center; gap: var(--sp-3); height: 36px; margin-bottom: var(--sp-2); }
+.home-back { flex: none; margin-inline-start: calc(var(--sp-2) * -1); }
+.home-back[aria-disabled="true"], .home-back[aria-disabled="true"]:hover { background: none; color: var(--ink-faint); cursor: default; }
+[dir="rtl"] .home-back svg { transform: scaleX(-1); }
+.home-recover { flex: 1; min-width: 0; display: flex; justify-content: flex-end; }
+.home-recover .restore-bar { min-width: 0; max-width: 100%; height: 36px; margin: 0; padding: 0 var(--sp-1) 0 var(--sp-3); }
+.home-recover .restore-bar > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-recover .restore-bar > button { flex: none; }
+
+.home-greet { display: flex; align-items: flex-end; justify-content: space-between; gap: var(--sp-4); margin-bottom: 20px; }
+.home-greet h1 { min-height: 32px; font-size: 26px; font-weight: 500; line-height: 32px; letter-spacing: -0.015em; }
+.home-greet p { margin-top: 4px; color: var(--ink-soft); font-size: 13px; }
+.home-greet-actions { display: flex; flex: none; gap: var(--sp-2); }
+.home-greet-actions .tool-chip { border: 1px solid var(--edge); background: var(--pane); }
+.home-greet-actions .tool-chip:hover { background: var(--control); }
+
+.home-hero {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 24px;
+  padding: 28px;
+  border: 1px dashed var(--edge-strong); border-radius: 14px;
+  background: radial-gradient(120% 140% at 0% 0%, var(--cue-soft), transparent 55%), var(--pane);
+}
+.is-dropping .home-hero { border-color: var(--cue); box-shadow: 0 0 0 4px var(--cue-wash); }
+.home-hero-icon {
+  display: grid; place-items: center; width: 56px; height: 56px;
+  border: 1px solid var(--edge-strong); border-radius: 14px;
+  background: var(--float); color: var(--cue);
+}
+.home-hero-icon svg { width: 26px; height: 26px; }
+.home-hero-text { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.home-hero-text h2 { font-size: 19px; letter-spacing: -0.01em; }
+.home-hero-text p { max-width: 560px; color: var(--ink-soft); font-size: 13px; line-height: 1.5; }
+.home-formats { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.home-formats span {
+  display: inline-flex; align-items: center; height: 20px; padding: 0 7px;
+  border: 1px solid var(--edge); border-radius: var(--radius-s);
+  color: var(--ink-faint); font-family: var(--font-mono); font-size: 10px; letter-spacing: 0.04em;
+}
+.home-hero-actions { display: flex; flex-direction: column; gap: var(--sp-2); min-width: 188px; }
+.home-hero-actions .tool-chip { height: 36px; padding: 0 12px; border: 1px solid var(--edge-strong); border-radius: var(--radius-m); background: var(--float); color: var(--ink); font-size: 13px; }
+.home-hero-actions .tool-chip:hover { background: var(--control); }
+.home-hero-actions .tool-chip.is-main { border-color: var(--cue); background: var(--cue); color: var(--on-cue); font-weight: 600; }
+.home-hero-actions .tool-chip.is-main:hover { filter: brightness(1.08); }
+.home-hero-actions .tool-chip.is-quiet { border-color: transparent; background: none; color: var(--ink-soft); }
+.home-hero-actions .tool-chip.is-quiet:hover { background: var(--control); color: var(--ink); }
+
+.home-section { margin-top: 36px; }
+.home-section-head { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; min-height: 28px; margin-bottom: 10px; }
+.home-section-head h2 { font-size: 15px; }
+.home-section-head > span { color: var(--ink-faint); font-size: 12px; }
+
+.home-start .home-grid { grid-template-columns: repeat(auto-fill, minmax(208px, 1fr)); gap: 16px; padding: 0; }
+.home-start .home-card.is-project { padding: 0; }
+.home-start .home-card-open { height: 100%; text-align: start; }
+.home-start .home-card-facts > span, .home-start .home-card-format { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.home-recent .home-card-facts { flex-wrap: nowrap; }
+.home-templates .home-card-art { color: var(--ink-faint); }
+.home-templates .home-card-art svg { width: 100%; height: 100%; }
+.home-templates .is-project:hover .home-card-art { color: var(--cue); }
+
+.home-none { display: contents; }
+.home-card.is-project.is-blank:hover { border-color: var(--edge); }
+.is-blank .home-card-open { cursor: default; }
+.is-waiting :is(.home-card-art svg, .home-card-name, .home-card-facts) { visibility: hidden; }
+
+/* Recent is always one row: as many cards as fit, each hidden rather than cut. */
+@container (max-width: 1103.9px) { .home-recent > :nth-child(n + 5) { display: none; } }
+@container (max-width: 879.9px) { .home-recent > :nth-child(n + 4) { display: none; } }
+@container (max-width: 655.9px) { .home-recent > :nth-child(n + 3) { display: none; } }
+@container (max-width: 431.9px) { .home-recent > :nth-child(n + 2) { display: none; } }
+
+@container (max-width: 700px) {
+  .home-greet { flex-wrap: wrap; }
+  .home-hero { grid-template-columns: auto minmax(0, 1fr); gap: 16px 20px; padding: 20px; }
+  .home-hero-actions { grid-column: 1 / -1; flex-direction: row; flex-wrap: wrap; }
+}

@@ -3,7 +3,7 @@
 // the window with heads and separators, and native controls tinted by the
 // accent. The rail collapses to icons. Content is built once and switched by
 // hidden, never rebuilt, so a tab change keeps scroll and focus.
-import { t } from "../i18n";
+import { LOCALE_NAMES, locale, setLocale, t } from "../i18n";
 import { localizeElement, text } from "../i18n/text";
 import { icon } from "./icons";
 import { frameSettings } from "./settings-wire";
@@ -190,6 +190,24 @@ export function installSettingsPopout(engine: ProjectEngine, bin: MediaBin, open
 
   // --- appearance ------------------------------------------------------------
   const appearance = view("appearance");
+  const languages = document.createElement("select");
+  languages.className = "mini-select";
+  languages.dataset.language = "";
+  // The locales that ship as files (and any a person drops in) arrive after this list is built, so it is filled again then.
+  const listLanguages = () => {
+    languages.replaceChildren(...LOCALE_NAMES.map((entry) => {
+      const option = document.createElement("option");
+      option.value = entry.code;
+      option.textContent = entry.name;
+      option.dataset.noI18n = "";
+      option.selected = entry.code === locale;
+      return option;
+    }));
+  };
+  listLanguages();
+  document.addEventListener("formcut:locales", listLanguages);
+  languages.addEventListener("change", () => setLocale(languages.value));
+  row(group(appearance, "start.language"), "home.language", languages);
   const themes = group(appearance, "set.profiles");
   const cards = new Map<string, HTMLElement>();
   const looks = (host: HTMLElement, profiles: Profile[]) => {

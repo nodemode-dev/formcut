@@ -15,7 +15,7 @@ def test_the_stylesheets_switch_on_the_scripts_condition_and_the_desktop_on_its_
     condition = re.search(r'COMPACT = "([^"]+)"', _read("ui", "compact.ts")).group(1)
     assert condition == "(max-width: 940px), (max-height: 500px)"
     uses = {name: _read("styles", name).count(f"@media {condition}") for name in ("app.css", "containers.css", "settings.css")}
-    assert uses == {"app.css": 1, "containers.css": 2, "settings.css": 1}, uses
+    assert uses == {"app.css": 1, "containers.css": 1, "settings.css": 1}, uses
     assert "@media (min-width: 941px) and (min-height: 501px)" in _read("styles", "creator.css")
 
 
