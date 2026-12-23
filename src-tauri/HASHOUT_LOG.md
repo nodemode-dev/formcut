@@ -2,6 +2,15 @@
 
 Reasoning behind the shell's startup, newest first.
 
+## 2.38.1 · closing the window asks while a recording is not saved (`src/close_guard.rs` new; `src/main.rs`; `src/titlebar.rs` `menu_set`; `build.rs`; `capabilities/default.json`)
+
+- **Why the shell.** The close button, Alt F4 and the window manager close the window without running the page's `beforeunload`. The guard is FormWav's (its issue #48): the page arms it with `close_guard` "ready"; a close is then held, the page hears `formcut-close-requested` and answers "close" or "stay". With nothing recorded it answers "close" at once.
+- **It cannot trap the window.** A page that never armed it closes at once, and a second request more than 8 seconds after an unanswered one closes too.
+- **Reset on load.** `reset` runs when the main page starts loading, because FormCut can open a new window after an engine crash in the same run: that window's page has not armed the guard yet. The crash itself ends the old window with `destroy`, which asks nothing.
+- **The window comes forward.** The page says "ask" when it puts the question, and the shell brings a minimised window back: someone who records the screen has FormCut minimised and would not see it.
+- **Quit on macOS.** The system's own Quit item sends `terminate:`, which ends the app without a close request. The app menu has an item of ours in its place, with the same name and Cmd Q, and `quit` closes the main window, the app's last one. While no page can be asked it ends the app at once, as before. Quit in the Dock's menu and logging out still end the app unasked.
+- **Checked here:** `cargo check` on Linux, `menu_set` for macOS in a copy with its platform condition turned round, and the page's side in Chrome with a stand-in for the shell. Not run in a real window.
+
 ## 2.38.0 · the window's own settings survive a new port (`src/window_store.rs` new; `src/engine_lifecycle.rs` the main window; `src/main.rs`; `build.rs`; `capabilities/default.json`)
 
 - The engine takes a new port at each start and a web view keeps localStorage per port, so the look, the layout and the panel widths started again every time. The family's `window_store.rs` (from FormPath) copies the main window's localStorage to `window-store.json` in the config folder a quarter of a second after a change and puts it back before any script of the page runs, so the first frame already has it. Only the page at the engine's own address is served.

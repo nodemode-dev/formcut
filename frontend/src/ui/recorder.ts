@@ -3,8 +3,12 @@ import type { MediaBin } from "../engine/media";
 import { t } from "../i18n";
 import { text } from "../i18n/text";
 import { icon } from "./icons";
+import { holdPageWhile } from "./reload-guard";
 
 export type RecordMode = "mic" | "camera" | "screen";
+
+const takes: Array<() => boolean> = [];
+export const recordingUnsaved = (): boolean => takes.some((unsaved) => unsaved());
 
 /**
  * One recording section. The mode is fixed at build time, so Studio's
@@ -74,6 +78,7 @@ export function buildRecorder(engine: ProjectEngine, bin: MediaBin, mode: Record
   let heard = false;
   let placed: { id: string; duration: number } | null = null;
   const takeVideo = mode !== "mic";
+  takes.push(() => recorder !== null || take !== null);
 
   // Device lists: labels appear only after a permission grant, so the lists
   // are filled again after the first take starts. Options are patched in
@@ -294,6 +299,7 @@ export function buildRecorder(engine: ProjectEngine, bin: MediaBin, mode: Record
           ...(takeVideo ? { filmstrip: true } : {}),
         },
       });
+      take = null;
       note.textContent = `${t("voice.placed")} ${(item.duration ?? 0).toFixed(1)}s`;
       placeButton.hidden = true;
       discardButton.hidden = true;
@@ -308,6 +314,7 @@ export function buildRecorder(engine: ProjectEngine, bin: MediaBin, mode: Record
 
 /** Studio's Recording tab: the three sections under one sub-tab row. */
 export function buildRecording(engine: ProjectEngine, bin: MediaBin): HTMLElement {
+  holdPageWhile(recordingUnsaved);
   const host = document.createElement("div");
   host.className = "recording";
   host.innerHTML = `<div class="stock-row recording-tabs"><div class="seg" data-ref="rec-tabs" role="tablist">

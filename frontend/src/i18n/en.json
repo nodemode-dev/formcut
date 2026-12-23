@@ -700,6 +700,8 @@
   "win.maximize": "Maximise",
   "win.restore": "Restore",
   "win.close": "Close",
+  "win.unsavedTake": "Close without saving the recording?",
+  "win.unsavedTake.hint": "To keep it, add it to the timeline first.",
   "titlebar.group": "Titlebar",
   "titlebar.hint": "On Linux formcut draws its own titlebar with the menus in it",
   "titlebar.desktop": "Use the desktop's titlebar",

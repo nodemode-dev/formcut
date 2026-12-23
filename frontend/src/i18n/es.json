@@ -700,6 +700,8 @@
   "win.maximize": "Maximizar",
   "win.restore": "Restaurar",
   "win.close": "Cerrar",
+  "win.unsavedTake": "¿Cerrar sin guardar la grabación?",
+  "win.unsavedTake.hint": "Para conservarla, añádela antes a la línea de tiempo.",
   "titlebar.group": "Barra de título",
   "titlebar.hint": "En Linux formcut dibuja su propia barra de título con los menús dentro",
   "titlebar.desktop": "Usar la barra de título del escritorio",

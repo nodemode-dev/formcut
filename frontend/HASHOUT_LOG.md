@@ -2,6 +2,14 @@
 
 Reasoning behind interface changes, newest first.
 
+## 2.38.1 · Refresh, Back and closing no longer end a recording unasked (`ui/reload-guard.ts` new; `ui/recorder.ts`, `ui/window-chrome.ts`, the language tables)
+
+- **What counts.** `recordingUnsaved` reads the state each of the three recorders already keeps: a running recorder, or a take that is neither on the timeline nor discarded. A take is let go once its clip is on the timeline; before, it stayed in memory and would have counted as unsaved for ever.
+- **Keys and reload.** `holdPageWhile` (the family's file) stops Ctrl or Cmd R, F5, Alt Left and a mouse's Back button (at `mouseup`: in Chromium, so in WebView2 too, only that event stops it) and arms `beforeunload` only while that is true. It prevents the default and nothing else, so FormCut's own shortcuts still arrive.
+- **Closing.** `guardClose` answers the shell's `formcut-close-requested` (see `src-tauri/HASHOUT_LOG.md`). The question is a `dialog`, so it lies over any other dialog; Cancel has the focus and Escape means Cancel. Its buttons use words that were already translated; the two new sentences are in all 16 languages.
+- **Centred by hand.** `* { margin: 0 }` in `app.css` puts a native dialog in the top left corner, so this one sets its own margin.
+- **Its keys stay in it.** The editor's one-key shortcuts listen on the document and only give way to `.modal-scrim`, so Space on Cancel would have played the timeline instead of pressing it.
+
 ## 2.38.1 · right-click never opens the browser's menu (`ui/browser-menu.ts` new; `main.ts`, `public/splash.html`)
 
 - **Why a module.** Every form app is a web page in a window, so every one showed Back, Refresh, Save as and Print on a right-click. `browser-menu.ts` is the family's one rule for it, the same file in every app. It replaces the listener `main.ts` had, and is installed first, before anything is drawn.

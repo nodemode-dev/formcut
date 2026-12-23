@@ -701,6 +701,8 @@
   "win.maximize": "بزرگ کردن",
   "win.restore": "بازگرداندن",
   "win.close": "بستن",
+  "win.unsavedTake": "بدون ذخیرهٔ ضبط بسته شود؟",
+  "win.unsavedTake.hint": "برای نگه داشتن آن، ابتدا آن را به خط زمانی اضافه کنید.",
   "titlebar.group": "نوار عنوان",
   "titlebar.hint": "در Linux، formcut نوار عنوان خودش را با منوها در آن می‌کشد",
   "titlebar.desktop": "استفاده از نوار عنوان میزکار",

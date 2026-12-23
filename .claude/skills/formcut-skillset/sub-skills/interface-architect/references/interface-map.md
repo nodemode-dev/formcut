@@ -75,6 +75,7 @@ The module list and the engine commands are generated from `frontend/src` by
 - `ui/accordion.ts`
 - `ui/appearance.ts`
 - `ui/assistant.ts`
+- `ui/browser-menu.ts`
 - `ui/browser-view.ts`
 - `ui/category-icons.ts`
 - `ui/clip-visuals.ts`
@@ -123,6 +124,7 @@ The module list and the engine commands are generated from `frontend/src` by
 - `ui/preview-manipulation.ts`
 - `ui/pro-view.ts`
 - `ui/recorder.ts`
+- `ui/reload-guard.ts`
 - `ui/remote-settings.ts`
 - `ui/render-preview.ts`
 - `ui/safe-text.ts`

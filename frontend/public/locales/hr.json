@@ -701,6 +701,8 @@
   "win.maximize": "Povećaj",
   "win.restore": "Vrati",
   "win.close": "Zatvori",
+  "win.unsavedTake": "Zatvoriti bez spremanja snimke?",
+  "win.unsavedTake.hint": "Da biste je zadržali, najprije je dodajte na vremensku crtu.",
   "titlebar.group": "Naslovna traka",
   "titlebar.hint": "Na Linuxu formcut crta vlastitu naslovnu traku s izbornicima u njoj",
   "titlebar.desktop": "Koristi naslovnu traku radne površine",

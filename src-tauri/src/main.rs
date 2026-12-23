@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod close_guard;
 #[cfg(target_os = "linux")]
 mod desktop_entry;
 mod engine_lifecycle;
@@ -114,16 +115,20 @@ fn main() {
             titlebar::titlebar_get,
             titlebar::titlebar_set,
             titlebar::menu_set,
-            window_store::window_store_set
+            window_store::window_store_set,
+            close_guard::close_guard
         ])
+        .on_window_event(close_guard::on_event)
         .on_page_load(|webview, payload| {
             if payload.event() == tauri::webview::PageLoadEvent::Started {
                 ui_scale::apply(webview);
+                close_guard::reset(webview);
             }
         })
         .plugin(tauri_plugin_shell::init())
         .plugin(tauri_plugin_dialog::init())
         .manage(Backend(Mutex::new(None)))
+        .manage(close_guard::CloseGuard::default())
         .setup(|app| {
             #[cfg(target_os = "linux")]
             desktop_entry::sync(app.handle(), &DESKTOP);
@@ -145,7 +150,7 @@ fn main() {
                 .hide_others()
                 .show_all()
                 .separator()
-                .quit()
+                .item(&close_guard::quit_item(app.handle())?)
                 .build()?;
             let file = SubmenuBuilder::new(app, "File")
                 .item(&file_new)
@@ -205,6 +210,10 @@ fn main() {
             #[cfg(not(target_os = "macos"))]
             drop(menu);
             app.on_menu_event(|handle, event| {
+                if event.id().as_ref() == close_guard::QUIT {
+                    close_guard::quit(handle);
+                    return;
+                }
                 if let Some(script) = titlebar::run_command(event.id().as_ref()) {
                     if let Some(webview) = handle.get_webview_window("main") {
                         let _ = webview.eval(&script);
