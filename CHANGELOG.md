@@ -2,6 +2,16 @@
 
 FormCut's releases from 2.37.0 on. Earlier releases are described on the Releases page, in their release commits and in the hashout logs.
 
+## 2.38.1
+
+A small fix release: right-click and recordings.
+
+### Fixed
+
+- Right-clicking the window no longer opens the browser's menu (Back, Refresh, Save as, Print) anywhere. Sliders, checkboxes, colour swatches, the start-up window and an extension's panel still showed it. Text fields and the terminal keep Cut, Copy and Paste, and FormCut's own right-click menus work as before.
+- Refresh, F5 and Back, on the keyboard or on a mouse, no longer end a microphone, camera or screen recording: they do nothing until the take is on the timeline or discarded.
+- Closing the window, or quitting from the menu bar on a Mac, asks first while a recording is not saved. Before, FormCut closed at once and the take was lost.
+
 ## 2.38.0
 
 FormCut gets the family's looks, menus and Settings, remembers your window between starts, and starts more safely on Windows.
