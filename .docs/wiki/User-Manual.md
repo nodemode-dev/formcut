@@ -6,7 +6,7 @@ FormCut works on your own computer: no account, no upload. The preview and the e
 
 ## Starting
 
-When FormCut opens, the start screen offers **New project**, **Demo project** and **Recent projects**, and the **Language** of the interface. A new project starts from a format sheet: 9:16, 16:9, 1:1 or 4:5 and a frame rate.
+When FormCut opens, the Start page offers **New project**, **Open project file…**, **Demo project** and **Import files**, then **Recent projects**, the demos and the templates. Drop media or an exported project anywhere on it. **Settings > Appearance > Language** changes the language of the interface. A new project starts from a format sheet: 9:16, 16:9, 1:1 or 4:5 and a frame rate.
 
 The first time, FormCut asks **How do you want to edit?**
 

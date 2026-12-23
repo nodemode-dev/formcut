@@ -63,9 +63,9 @@ def _graph() -> str:
 SECRET_FIELDS = (("account", "token"),)
 
 
-def _read() -> dict:
+def _read(look: bool = False) -> dict:
     # durable.py: a damaged file set aside and its backup read; the access token comes from the key store
-    return read_sealed(STORE, "instagram", SECRET_FIELDS)
+    return read_sealed(STORE, "instagram", SECRET_FIELDS, look=look)
 
 
 def _write(data: dict) -> None:
@@ -174,7 +174,7 @@ def _publish(body: PostInput, path: Path, account: dict):
 
 @router.get("/api/connect/instagram")
 def state() -> dict:
-    account = _read().get("account")
+    account = _read(look=True).get("account")
     return {"connected": bool(account), "userId": account and account["userId"], "username": account and account.get("username")}
 
 

@@ -3,6 +3,7 @@ import type { MediaBin } from "../engine/media";
 import { api } from "../engine/api";
 import { t } from "../i18n";
 import { icon } from "./icons";
+import { barMenu } from "./menu-bar";
 import { fitMenu, openUnder, showMore } from "./menu-fit";
 import { agentQuestion } from "../dock-adapter";
 import { ERR, ExtensionHost, HostError, PERMISSION_WORDS, type ExtensionRecord, type Frame, type Permission, type Theme } from "../extensions/host-bridge";
@@ -639,6 +640,7 @@ export function installExtensionsMenu(): void {
     <button class="dropdown-item" data-act="manage">${t("ext.manage")}</button>`;
   document.body.append(menu);
   fitMenu(menu);
+  barMenu(button, menu);
   const shut = () => { if (menu && !menu.hidden) menu.hidden = true; };
   button.addEventListener("click", () => {
     if (!menu) return;

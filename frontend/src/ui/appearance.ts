@@ -1,4 +1,4 @@
-// Appearance: 26 profiles offered and a free accent, applied by writing custom
+// Appearance: the family's 26 looks, formcut's own and a free accent, applied by writing custom
 // properties on the root element. Nothing re-renders, so a theme change cannot
 // flash, rebuild a container or lose focus. The palettes live in themes.css as
 // [data-theme] blocks; this module owns the choice, its persistence and the two
@@ -13,7 +13,7 @@ export interface Profile {
   kept?: boolean;
 }
 
-export const PROFILES: Profile[] = [
+const OWN: Profile[] = [
   { id: "form-dark", label: "FORM-DARK", oled: true },
   { id: "studio", label: "Studio" },
   { id: "formcut-dark", label: "formcut Dark" },
@@ -49,7 +49,39 @@ export const PROFILES: Profile[] = [
   { id: "dove-grey", label: "Dove Grey", light: true },
 ];
 
-export const OFFERED = PROFILES.filter((profile) => !profile.kept);
+/** The looks every form app has, in the family's order. Where formcut already used a name for colours of its own, a saved
+ * choice keeps them and the family's version is family-[name]. */
+export const FAMILY_LOOKS: Profile[] = [
+  { id: "form-dark", label: "FORM-DARK", oled: true },
+  { id: "studio", label: "Studio Dark" },
+  { id: "nodemode-dark", label: "NodeMode Dark" },
+  { id: "family-light", label: "Light", light: true },
+  { id: "family-github-dark", label: "GitHub Dark" },
+  { id: "midnight", label: "Midnight Blue" },
+  { id: "family-forest", label: "Forest" },
+  { id: "family-ember", label: "Ember" },
+  { id: "violet", label: "Violet Haze" },
+  { id: "family-slate", label: "Slate" },
+  { id: "mono", label: "Mono Ink" },
+  { id: "family-sand", label: "Sand", light: true },
+  { id: "ocean", label: "Deep Ocean" },
+  { id: "rose", label: "Rose Noir" },
+  { id: "terminal", label: "Terminal Green" },
+  { id: "contrast", label: "High Contrast" },
+  { id: "amoled", label: "AMOLED Black", oled: true },
+  { id: "paper", label: "Paper", light: true },
+  { id: "family-mist", label: "Mist", light: true },
+  { id: "sage", label: "Sage", light: true },
+  { id: "blossom", label: "Blossom", light: true },
+  { id: "family-graphite", label: "Graphite" },
+  { id: "dusk", label: "Dusk" },
+  { id: "fjord", label: "Fjord" },
+  { id: "family-aurora", label: "Aurora" },
+  { id: "cocoa", label: "Cocoa" },
+];
+const SHARED = new Set(FAMILY_LOOKS.map((profile) => profile.id));
+export const MORE_LOOKS = OWN.filter((profile) => !profile.kept && !SHARED.has(profile.id));
+const PROFILES: Profile[] = [...FAMILY_LOOKS, ...OWN.filter((profile) => !SHARED.has(profile.id))];
 export const DEFAULT_THEME = "form-dark";
 
 export const ACCENTS = ["#ffae2b", "#f97316", "#ef4444", "#ec4899", "#a855f7", "#6366f1", "#3b82f6", "#22d3ee", "#14b8a6", "#22c55e", "#eab308", "#f5f5f7"];

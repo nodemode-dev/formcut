@@ -257,6 +257,18 @@ export function installStudioTools(engine: ProjectEngine, bin: MediaBin): void {
     const folder = s.timelines[s.activeTimeline].folder ?? "";
     if (document.activeElement !== q("timeline-folder") && q("timeline-folder").value !== folder) q("timeline-folder").value = folder;
   };
+  const fillTemplate = async (id: string) => {
+    template = await api(`/api/templates/${id}`);
+    const root = q<HTMLElement>("template-slots");
+    const live = new Set(template.slots.map((s: any) => s.id));
+    for (const item of root.querySelectorAll<HTMLElement>("[data-slot]")) if (!live.has(item.dataset.slot)) item.remove();
+    for (const slot of template.slots) {
+      let label = [...root.querySelectorAll<HTMLLabelElement>("label")].find(l => l.dataset.slot === slot.id);
+      if (!label) { label = document.createElement("label"); label.dataset.slot = slot.id; const name = document.createElement("span"); name.textContent = slot.nameKey ? t(slot.nameKey) : slot.name; label.append(name, document.createElement("select")); root.append(label); }
+      reconcileOptions(label.querySelector("select")!, bin.all.filter(m => m.kind === slot.kind).map(m => ({ id: m.id, name: m.name })));
+    }
+    q("template-fill").hidden = false;
+  };
   const templateRows = new Map<string, HTMLElement>();
   const refreshTemplates = async () => {
     const entries = await api<any[]>("/api/templates");
@@ -267,18 +279,7 @@ export function installStudioTools(engine: ProjectEngine, bin: MediaBin): void {
         row = document.createElement("div"); row.className = "studio-item";
         const label = document.createElement("span"); row.append(label);
         const fill = document.createElement("button"); fill.className = "tool-chip"; fill.textContent = "Fill slots";
-        fill.addEventListener("click", () => void run(async () => {
-          template = await api(`/api/templates/${entry.id}`);
-          const root = q<HTMLElement>("template-slots");
-          const live = new Set(template.slots.map((s: any) => s.id));
-          for (const item of root.querySelectorAll<HTMLElement>("[data-slot]")) if (!live.has(item.dataset.slot)) item.remove();
-          for (const slot of template.slots) {
-            let label = [...root.querySelectorAll<HTMLLabelElement>("label")].find(l => l.dataset.slot === slot.id);
-            if (!label) { label = document.createElement("label"); label.dataset.slot = slot.id; const name = document.createElement("span"); name.textContent = slot.nameKey ? t(slot.nameKey) : slot.name; label.append(name, document.createElement("select")); root.append(label); }
-            reconcileOptions(label.querySelector("select")!, bin.all.filter(m => m.kind === slot.kind).map(m => ({ id: m.id, name: m.name })));
-          }
-          q("template-fill").hidden = false;
-        }));
+        fill.addEventListener("click", () => void run(() => fillTemplate(entry.id)));
         const download = document.createElement("a"); download.className = "tool-chip"; download.textContent = "Export"; download.href = `/api/templates/${entry.id}/file`; download.download = "template.fctemplate";
         const remove = document.createElement("button"); remove.className = "tool-chip"; remove.textContent = "Delete"; remove.addEventListener("click", () => void run(async () => { await api(`/api/templates/${entry.id}`, undefined, "DELETE"); await refreshTemplates(); }));
         // formcut's own templates cannot be deleted, so they offer no Delete.
@@ -1323,9 +1324,19 @@ export function installStudioTools(engine: ProjectEngine, bin: MediaBin): void {
   }
 
   document.addEventListener("formcut:studio", event => {
-    const page = (event as CustomEvent<{ page?: string }>).detail?.page;
+    const { page, template: chosen } = (event as CustomEvent<{ page?: string; template?: string }>).detail ?? {};
     if (page && modal.querySelector(`[data-view="${page}"]`)) activePage = page;
-    say(""); modal.hidden = false; void run(showPage); q("close").focus();
+    if (chosen) q("template-fill").hidden = true;
+    say(""); modal.hidden = false;
+    void run(async () => {
+      await showPage();
+      if (!chosen) return;
+      await fillTemplate(chosen);
+      q("template-title").value = template.nameKey ? t(template.nameKey) : template.name;
+      if (template.slots.some((slot: any) => !bin.all.some(m => m.kind === slot.kind))) say(t("home.templateNeeds"));
+      q("template-fill").scrollIntoView({ block: "nearest" });
+    });
+    q("close").focus();
   });
   q("close").addEventListener("click", () => { modal.hidden = true; opener.focus(); });
   modal.addEventListener("keydown", event => { if (event.key === "Escape") { modal.hidden = true; opener.focus(); } });
@@ -1342,6 +1353,7 @@ export function installStudioTools(engine: ProjectEngine, bin: MediaBin): void {
     const bindings = Object.fromEntries([...q("template-slots").querySelectorAll<HTMLElement>("[data-slot]")].map(row => [row.dataset.slot, row.querySelector("select")!.value]));
     const project = await api(`/api/templates/${template.id}/fill`, { bindings, title: q("template-title").value, fit: q("template-fit").checked });
     engine.dispatch("project.load", project); modal.hidden = true;
+    document.dispatchEvent(new CustomEvent("formcut:leave-home"));
   }));
   // Local speech engines: Kokoro, and Pocket TTS and Chatterbox installed into the speech runtime on request.
   const ENGINE_NOTES: Record<string, string> = {

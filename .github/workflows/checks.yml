@@ -32,6 +32,7 @@ jobs:
   frontend:
     name: interface (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
@@ -81,25 +82,24 @@ jobs:
   engine:
     name: engine (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
     strategy:
       fail-fast: false
       matrix:
         os: [ubuntu-latest, macos-latest, windows-latest]
     steps:
-      - name: Apt mirror fallback
+      - name: Linux packages
         if: runner.os == 'Linux'
-        shell: bash
-        run: |
-          if [ -f /etc/apt/apt-mirrors.txt ]; then
-            sudo sed -i '/azure\.archive\.ubuntu\.com/d' /etc/apt/apt-mirrors.txt
-            grep -q mirrors.edge.kernel.org /etc/apt/apt-mirrors.txt || printf 'http://mirrors.edge.kernel.org/ubuntu/\tpriority:1\n' | sudo tee -a /etc/apt/apt-mirrors.txt >/dev/null
-            grep -q '//archive.ubuntu.com' /etc/apt/apt-mirrors.txt || printf 'http://archive.ubuntu.com/ubuntu/\tpriority:2\n' | sudo tee -a /etc/apt/apt-mirrors.txt >/dev/null
-          fi
-          printf 'Acquire::Retries "3";\n' | sudo tee /etc/apt/apt.conf.d/80-ci-retries >/dev/null
+        timeout-minutes: 15
+        uses: nodemode-dev/formcompiler/actions/linux-packages@main
+        with:
+          packages: ffmpeg fonts-dejavu-core
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
       # Pinned on purpose. Installing the newest ruff on every run means a rule
       # added upstream fails a push that changed nothing here, which is how
       # these checks first went red.
@@ -111,6 +111,10 @@ jobs:
       - uses: dtolnay/rust-toolchain@stable
         with:
           components: rustfmt, clippy
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: backend/native
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       - name: native kernels
         shell: bash
         working-directory: backend/native
@@ -141,14 +145,8 @@ jobs:
       # The tests make and read media by running ffmpeg, and no runner has it
       # installed: a release build carries formcut's own and the engine finds it,
       # but the tests call ffmpeg by name. Without it, every test that makes a
-      # clip failed on all three runners. Linux keeps the ffmpeg and fonts the
-      # golden frames below were pinned against.
-      - name: ffmpeg for the tests (Linux, with the fonts the golden frames use)
-        if: runner.os == 'Linux'
-        shell: bash
-        run: |
-          for wait in 0 30 60 120; do sleep "$wait"; sudo apt-get update && break; echo "apt index not ready (mirror sync), trying again after a pause"; done
-          sudo apt-get install -y ffmpeg fonts-dejavu-core
+      # clip failed on all three runners. Linux takes its ffmpeg and the fonts the
+      # golden frames below were pinned against in this job's first step.
       - name: ffmpeg for the tests (macOS)
         if: runner.os == 'macOS'
         run: brew install ffmpeg
@@ -220,21 +218,19 @@ jobs:
   window:
     name: window smoke (ubuntu-latest)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - name: Apt mirror fallback
-        if: runner.os == 'Linux'
-        shell: bash
-        run: |
-          if [ -f /etc/apt/apt-mirrors.txt ]; then
-            sudo sed -i '/azure\.archive\.ubuntu\.com/d' /etc/apt/apt-mirrors.txt
-            grep -q mirrors.edge.kernel.org /etc/apt/apt-mirrors.txt || printf 'http://mirrors.edge.kernel.org/ubuntu/\tpriority:1\n' | sudo tee -a /etc/apt/apt-mirrors.txt >/dev/null
-            grep -q '//archive.ubuntu.com' /etc/apt/apt-mirrors.txt || printf 'http://archive.ubuntu.com/ubuntu/\tpriority:2\n' | sudo tee -a /etc/apt/apt-mirrors.txt >/dev/null
-          fi
-          printf 'Acquire::Retries "3";\n' | sudo tee /etc/apt/apt.conf.d/80-ci-retries >/dev/null
+      - name: Linux packages
+        timeout-minutes: 15
+        uses: nodemode-dev/formcompiler/actions/linux-packages@main
+        with:
+          playwright: "1.63.0"
       - uses: actions/checkout@v5
       - uses: actions/setup-python@v6
         with:
           python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
       - uses: actions/setup-node@v5
         with:
           node-version: "20"
@@ -257,24 +253,19 @@ jobs:
   shell:
     name: desktop shell
     runs-on: ubuntu-24.04
+    timeout-minutes: 40
     steps:
-      - name: Apt mirror fallback
-        if: runner.os == 'Linux'
-        shell: bash
-        run: |
-          if [ -f /etc/apt/apt-mirrors.txt ]; then
-            sudo sed -i '/azure\.archive\.ubuntu\.com/d' /etc/apt/apt-mirrors.txt
-            grep -q mirrors.edge.kernel.org /etc/apt/apt-mirrors.txt || printf 'http://mirrors.edge.kernel.org/ubuntu/\tpriority:1\n' | sudo tee -a /etc/apt/apt-mirrors.txt >/dev/null
-            grep -q '//archive.ubuntu.com' /etc/apt/apt-mirrors.txt || printf 'http://archive.ubuntu.com/ubuntu/\tpriority:2\n' | sudo tee -a /etc/apt/apt-mirrors.txt >/dev/null
-          fi
-          printf 'Acquire::Retries "3";\n' | sudo tee /etc/apt/apt.conf.d/80-ci-retries >/dev/null
+      - name: Linux packages
+        timeout-minutes: 15
+        uses: nodemode-dev/formcompiler/actions/linux-packages@main
+        with:
+          packages: libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev
       - uses: actions/checkout@v5
       - uses: dtolnay/rust-toolchain@stable
-      - name: system libraries for tauri
-        shell: bash
-        run: |
-          for wait in 0 30 60 120; do sleep "$wait"; sudo apt-get update && break; echo "apt index not ready (mirror sync), trying again after a pause"; done
-          sudo apt-get install -y libwebkit2gtk-4.1-dev libgtk-3-dev libayatana-appindicator3-dev librsvg2-dev
+      - uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
+        with:
+          workspaces: src-tauri
+          save-if: ${{ github.ref == 'refs/heads/main' }}
       # Tauri validates externalBin when the crate is compiled, and the frozen
       # engine is produced by the release workflow rather than this one. A check
       # job that had to freeze Python to compile Rust would take twenty minutes

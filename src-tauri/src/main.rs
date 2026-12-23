@@ -11,6 +11,7 @@ mod titlebar;
 mod ui_scale;
 #[cfg(windows)]
 mod win_job;
+mod window_store;
 use std::sync::Mutex;
 
 use tauri::menu::{
@@ -112,7 +113,8 @@ fn main() {
             ui_scale::ui_scale_set,
             titlebar::titlebar_get,
             titlebar::titlebar_set,
-            titlebar::menu_set
+            titlebar::menu_set,
+            window_store::window_store_set
         ])
         .on_page_load(|webview, payload| {
             if payload.event() == tauri::webview::PageLoadEvent::Started {

@@ -93,9 +93,16 @@ say "freeze the engine"
   cargo build --release --manifest-path native/Cargo.toml -p formcut-plughost --target "$TARGET"
   export FORMCUT_PLUGHOST="native/target/$TARGET/release/formcut-plughost$([ "$RUNNER_OS" = Windows ] && echo .exe)"
   python prepare_cv.py
-  python freeze.py --onefile
   suffix=""
-  if [ "$RUNNER_OS" = "Windows" ]; then suffix=".exe"; fi
+  exe=""
+  if [ "$RUNNER_OS" = Windows ]; then
+    # Windows: one folder, so the engine never unpacks itself into %TEMP% at a start
+    python freeze.py
+    suffix="/formcut-engine.exe"
+    exe=".exe"
+  else
+    python freeze.py --onefile
+  fi
   # The self-check's verdict and its output, shown even when it fails: a failure used to stop the build here silently.
   rc=0
   check=$(./dist/formcut-engine$suffix --selfcheck) || rc=$?
@@ -111,7 +118,12 @@ say "freeze the engine"
     case "$check" in *'"pyav": "'*) ;; *) echo "the engine was frozen without PyAV"; exit 1 ;; esac
   fi
   mkdir -p ../src-tauri/binaries
-  cp "dist/formcut-engine$suffix" "../src-tauri/binaries/formcut-engine-$TARGET$suffix"
+  cp "dist/formcut-engine$suffix" "../src-tauri/binaries/formcut-engine-$TARGET$exe"
+  if [ "$RUNNER_OS" = Windows ]; then
+    rm -rf ../src-tauri/binaries/formcut-engine-files
+    cp -R dist/formcut-engine/formcut-engine-files ../src-tauri/binaries/formcut-engine-files
+    [ -f ../src-tauri/binaries/formcut-engine-files/base_library.zip ] || { echo "the engine's folder was not placed whole"; exit 1; }
+  fi
 )
 
 # formcut's LGPL ffmpeg from the formai-binaries release, every file checked

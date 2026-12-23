@@ -89,6 +89,7 @@ The rest is written by hand.
 | window_gpu.py | /api/gpu | 3 |
 | window_infer.py | /api/infer | 3 |
 | window_key.py | /api/window | 3 |
+| window_notes.py | /api/window | 2 |
 
 ## Modules with no routes of their own
 
@@ -130,6 +131,7 @@ the automation transports.
 - `gpu.py`
 - `gpu_effects.py`
 - `gpu_frame.py`
+- `key_index.py`
 - `keys.py`
 - `local_diffusion.py`
 - `local_models.py`

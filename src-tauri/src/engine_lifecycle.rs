@@ -188,6 +188,7 @@ pub async fn supervise(
                         .center()
                         // files dropped from the system's file manager reach the page's own drop zones
                         .disable_drag_drop_handler()
+                        .initialization_script(crate::window_store::script(&handle, &origin))
                         .initialization_script(format!(
                             "if (window.location.origin === {origin:?}) {{ window.__FORMCUT_WINDOW_KEY = {value:?}; }} window.__FORMCUT_TITLEBAR__ = {titlebar:?};"
                         ))

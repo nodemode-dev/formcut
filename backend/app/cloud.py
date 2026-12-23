@@ -115,9 +115,9 @@ SECRET_FIELDS = tuple(
 )
 
 
-def _read() -> dict:
+def _read(look: bool = False) -> dict:
     # durable.py: a damaged file set aside and its backup read; the client secret and the tokens come from the key store
-    return read_sealed(STORE, "cloud", SECRET_FIELDS)
+    return read_sealed(STORE, "cloud", SECRET_FIELDS, look=look)
 
 
 def _write(data: dict) -> None:
@@ -317,7 +317,7 @@ def _export(body: UploadInput) -> tuple[Path, str]:
 
 
 def _public(name: str) -> dict:
-    entry = _read().get(name, {})
+    entry = _read(look=True).get(name, {})
     app, account = entry.get("app", {}), entry.get("account")
     configured = bool(app.get("clientId") and (name == "dropbox" or app.get("clientSecret")))
     return {

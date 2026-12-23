@@ -326,7 +326,7 @@ export function buildTimelinePane(engine: ProjectEngine, bin: MediaBin): HTMLEle
     if (!node) return;
     ev.preventDefault();
     menuMarker = node.dataset.marker!;
-    openUnder(markerMenu, ev.clientX, ev.clientY);
+    openUnder(markerMenu, ev.clientX, ev.clientY, false, ev.clientY);
   });
   markerMenu.addEventListener("click", (ev) => {
     const target = ev.target as HTMLElement;
@@ -337,6 +337,7 @@ export function buildTimelinePane(engine: ProjectEngine, bin: MediaBin): HTMLEle
     markerMenu.hidden = true;
   });
   document.addEventListener("pointerdown", (ev) => { if (!markerMenu.hidden && !markerMenu.contains(ev.target as Node)) markerMenu.hidden = true; });
+  document.addEventListener("keydown", (ev) => { if (ev.key === "Escape" && !markerMenu.hidden) markerMenu.hidden = true; });
   const reconcile = () => {
     paintMarkers();
     const state = engine.snapshot;

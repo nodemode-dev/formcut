@@ -166,7 +166,7 @@ def test_collect_files_puts_the_project_and_a_copy_of_its_footage_in_one_folder(
     assert started.status_code == 202
     for _ in range(200):
         status = jobs.status(started.json()["job_id"])
-        if status["status"] != "running":
+        if status["status"] not in ("queued", "running"):
             break
         __import__("time").sleep(0.05)
     result = status["result"]

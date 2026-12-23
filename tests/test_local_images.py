@@ -722,7 +722,7 @@ def test_a_continuous_session_keeps_the_model_loaded_and_takes_a_new_prompt(tmp_
     def made(at_least):
         for _ in range(400):
             status = client.get(f"/api/jobs/{job}").json()
-            if len(status.get("made") or []) >= at_least or status["status"] != "running":
+            if len(status.get("made") or []) >= at_least or status["status"] not in ("queued", "running"):
                 return status
             time.sleep(0.05)
         return status
@@ -886,17 +886,18 @@ def _until(client, job, test, tries=600):
 def test_a_picture_named_otherwise_is_shown_before_the_next_begins(tmp_path, monkeypatch, library):
     """mflux writing the same name each time (not the seed's): each picture still taken as soon as it is whole."""
     _krea_standin(tmp_path, monkeypatch)
-    monkeypatch.setenv("FAKE_DELAY", "1.2")
+    monkeypatch.setenv("FAKE_DELAY", "2.4")
     monkeypatch.setenv("FAKE_LITERAL", "1")
     client = TestClient(app, base_url="http://127.0.0.1:8123", headers={"x-formcut-local": "1"})
     job = _session(client, "a grey room")
     first = _until(client, job, lambda s: len(s.get("made") or []) >= 1)
-    shown_at = time.time()
+    time.sleep(0.3)
+    waiting = client.get(f"/api/jobs/{job}").json()
     second = _until(client, job, lambda s: len(s.get("made") or []) >= 2)
     client.delete(f"/api/jobs/{job}")
     _until(client, job, lambda s: s["status"] != "running")
-    # the first was shown during the pause before the second picture (1.2 s), not when the second began its steps
-    assert len(first["made"]) == 1 and len(second["made"]) == 2 and time.time() - shown_at > 0.8
+    # the first was shown during the pause before the second picture (2.4 s), not when the second began its steps
+    assert len(first["made"]) == 1 and len(second["made"]) == 2 and waiting["message"].startswith("Picture 1 done"), waiting["message"]
     assert first["made"][0]["seed"] == second["seeds"][0] and second["seeds"][0] != second["seeds"][1]
 
 
@@ -935,7 +936,7 @@ def test_a_report_without_a_value_leaves_the_bar_where_it_is():
 def _wrap_finished(client, job, tries=800):
     for _ in range(tries):
         status = client.get(f"/api/jobs/{job}").json()
-        if status["status"] != "running":
+        if status["status"] not in ("queued", "running"):
             return status
         time.sleep(0.02)
     return status

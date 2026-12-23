@@ -50,7 +50,9 @@ input, select { font: inherit; color: inherit; }
   border-radius: var(--radius-s);
   color: var(--ink-soft);
 }
-.menu-item:hover { background: var(--control); color: var(--ink); }
+.menu-item:hover, .menu-item[aria-expanded="true"], .menu-item:focus-visible { background: var(--control); color: var(--ink); }
+.shows-letters .titlebar-left .menu-item:not([data-letter-taken])::first-letter { text-decoration: underline; }
+.dropdown-item:focus-visible { background: var(--control-hover); outline: none; }
 .titlebar-center { display: flex; align-items: baseline; gap: var(--sp-2); }
 .project-title { font-weight: 500; }
 .save-state { color: var(--ink-faint); font-size: 12px; min-width: 8em; }
@@ -1552,10 +1554,6 @@ input[type="range"], input[type="checkbox"], input[type="radio"], input[type="co
   grid-template-columns: repeat(auto-fill, minmax(232px, 1fr));
   align-content: start; padding: var(--sp-2) 0;
 }
-/* The repository's demo films, one card each, above the person's own projects. */
-.home-demos { padding-bottom: var(--sp-3); margin-bottom: var(--sp-2); border-bottom: 1px solid var(--edge); }
-.home-demos-title { color: var(--ink-soft); font-size: 11px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; }
-.home-demos .home-card-art img { display: block; }
 /* The home screen is panels, the same ones the editor uses: rounded, inset,
    with the same border and background rather than a flat sheet of cards. */
 .home-card.is-project {
@@ -1574,7 +1572,7 @@ input[type="range"], input[type="checkbox"], input[type="radio"], input[type="co
 }
 .home-rail, .home-side {
   border: 1px solid var(--edge); border-radius: var(--radius-l);
-  background: var(--pane); margin: var(--sp-3) 0 var(--sp-3) var(--sp-3);
+  background: var(--pane); margin-block: var(--sp-3); margin-inline: var(--sp-3) 0;
 }
 .home-card.is-project:hover { border-color: var(--cue); }
 .home-card-open {

@@ -12,14 +12,17 @@ import { showMissingMedia, type MissingItem } from "./missing-media";
 import type { ProjectEngine } from "../engine/project";
 import type { MediaBin } from "../engine/media";
 import { loadDemoProject } from "../engine/demo";
-import { REPO_DEMOS, openRepoDemo } from "../demos";
+import { openRepoDemo } from "../demos";
 import { listProjects, newProject, openProject, listJournals, restoreJournal, clearJournal } from "../engine/persistence";
 import { api, waitJob } from "../engine/api";
 import { NTSC_RATES, rateLabel } from "../engine/rates";
+import { bindHomePanel } from "./home-panel";
+import { buildStartPage, type TemplateEntry } from "./home-start";
 import { icon } from "./icons";
+import { openSettings } from "./settings-link";
 import { reconcile } from "./keyed-list";
 import { activeProfile } from "./interface-mode";
-import { LOCALE_NAMES, locale, setLocale, t } from "../i18n";
+import { locale, t } from "../i18n";
 import { text } from "../i18n/text";
 import { askInterfaceModeOnce } from "./mode-popout";
 
@@ -34,6 +37,7 @@ interface MediaItem {
 }
 
 const VIEWS = [
+  ["start", "home.start", "home"],
   ["projects", "home.projects", "film"],
   ["media", "home.media", "picture"],
   ["templates", "home.templates", "addTrack"],
@@ -41,6 +45,8 @@ const VIEWS = [
   ["storage", "home.storage", "sliders"],
 ] as const;
 
+const COUNTED = new Set(["projects", "media", "templates", "models"]);
+const RECENT = 5;
 const KINDS = ["all", "video", "audio", "image"] as const;
 
 const size = (bytes: number): string => {
@@ -62,17 +68,20 @@ export function buildStartScreen(engine: ProjectEngine, bin: MediaBin): HTMLElem
   el.innerHTML = `
     <aside class="home-rail">
       <div class="start-brand">${icon("logo")}<span>formcut</span><small translate="no">by nodemode.ai</small></div>
-      <p class="home-title">${t("home.library")}</p>
-      <nav class="home-nav" data-ref="nav">
-        ${VIEWS.map(([id, label, glyph], index) => `<button class="home-tab${index === 0 ? " is-active" : ""}" data-view="${id}">${icon(glyph)}<span>${t(label)}</span></button>`).join("")}
+      <nav class="home-nav" data-ref="nav" aria-label="${t("home.library")}">
+        ${VIEWS.map(([id, label, glyph], index) => `<button class="home-tab${index === 0 ? " is-active" : ""}" data-view="${id}">${icon(glyph)}<span>${t(label)}</span>${COUNTED.has(id) ? `<b class="home-badge" data-badge="${id}"></b>` : ""}</button>`).join("")}
       </nav>
+      <div class="home-rule"></div>
+      <p class="home-title">${t("home.agents")}</p>
+      <button class="home-tab home-agents" type="button" data-ref="agents">${icon("terminal")}<span translate="no">Claude Code, Codex, Cursor, Antigravity, Grok Build</span></button>
       <div class="home-rail-foot">
-        <select class="mini-select" data-ref="lang" aria-label="${t("home.language")}">
-          ${LOCALE_NAMES.map((entry) => `<option data-no-i18n value="${entry.code}"${entry.code === locale ? " selected" : ""}>${entry.name}</option>`).join("")}
-        </select>
-        <div class="start-sub">v${__APP_VERSION__}</div>
+        <button class="home-tab" type="button" data-ref="local" title="${t("home.localNote")}">${icon("cloudOff")}<span>${t("home.local")}</span></button>
+        <button class="home-tab" type="button" data-ref="prefs" data-prefs-open aria-haspopup="dialog" aria-expanded="false" title="${t("set.title")}">${icon("settings")}<span>${t("set.title")}</span></button>
       </div>
     </aside>
+    <div class="home-seam" role="separator" aria-orientation="vertical" tabindex="0" aria-valuemin="180" aria-valuemax="420" aria-label="${t("home.resize")}" title="${t("home.resize")}"></div>
+    <button class="home-hide" type="button" title="${t("home.hide")}" aria-label="${t("home.hide")}">${icon("arrowL")}</button>
+    <button class="home-show" type="button" title="${t("home.show")}" aria-label="${t("home.show")}">${icon("arrowR")}</button>
     <main class="home-main">
       <header class="home-head">
         <strong data-ref="title">${t("home.projects")}</strong>
@@ -85,12 +94,15 @@ export function buildStartScreen(engine: ProjectEngine, bin: MediaBin): HTMLElem
       <div class="home-status" data-ref="status" role="status"></div>
     </main>`;
 
+  bindHomePanel(el);
   const q = <T extends HTMLElement = HTMLElement>(name: string) => el.querySelector<T>(`[data-ref="${name}"]`)!;
+  q("agents").addEventListener("click", () => openSettings("connections"));
+  q("prefs").addEventListener("click", () => openSettings("appearance"));
   const body = q("body");
   const search = q<HTMLInputElement>("search");
   const actions = q("actions");
   const status = q("status");
-  let view: string = "projects";
+  let view: string = "start";
   let kind: string = "all";
   let media: MediaItem[] = [];
   const panels = new Map<string, HTMLElement>();
@@ -136,12 +148,34 @@ export function buildStartScreen(engine: ProjectEngine, bin: MediaBin): HTMLElem
   // The logo in the titlebar brings the person back here, so the start screen
   // is a place they can return to rather than something seen once at launch.
   document.addEventListener("formcut:home", () => {
+    start.allowBack();
+    view = "start";
+    show();
     el.hidden = false;
     void bin.load();
   });
+  document.addEventListener("formcut:leave-home", dismiss);
+  let spoken = locale;
+  const retell = () => {
+    if (spoken === locale) return;
+    spoken = locale;
+    start.greet();
+    void renderProjects();
+    void renderTemplates();
+  };
+  document.addEventListener("formcut:locale", retell);
+  document.addEventListener("formcut:locales", retell);
   const say = (text: string) => {
     status.textContent = text;
   };
+  q("local").addEventListener("click", () => say(t("home.localNote")));
+  const badge = (id: string, value: number) => {
+    const node = el.querySelector<HTMLElement>(`[data-badge="${id}"]`)!;
+    if (node.textContent !== String(value)) node.textContent = String(value);
+  };
+  bin.subscribe((items) => badge("media", items.length));
+  const start = buildStartPage();
+  panel("start").append(start.page);
   const count = (n: number, unit: string) => {
     const label = n ? `${n} ${unit}` : "";
     if (q("count").textContent !== label) q("count").textContent = label;
@@ -209,16 +243,8 @@ export function buildStartScreen(engine: ProjectEngine, bin: MediaBin): HTMLElem
   };
 
   // The three demo films from the repository (demo/, demos/grade, demos/deliver), each opened as a
-  // new unsaved project built by its browser demo's own code; mounted once, above the projects.
-  const demos = child(panel("projects"), "home-demos");
-  demos.dataset.ref = "demos";
-  demos.innerHTML = `<div class="home-demos-title">${t("demos.title")}</div><div class="home-grid">${REPO_DEMOS.map((demo) =>
-    `<div class="home-card is-project" data-demo-card="${demo.id}">` +
-    `<div class="home-card-open" role="button" tabindex="0" data-open-demo="${demo.id}">` +
-    `<span class="home-card-art"><img src="demos/${demo.id}/poster.jpg" alt="" width="160" height="90" /></span>` +
-    `<span class="home-card-name">${escapeHtml(demo.title)}</span>` +
-    `<span class="home-card-facts" data-demo-line>${t(demo.line)}</span>` +
-    `</div></div>`).join("")}</div>`;
+  // new unsaved project built by its browser demo's own code.
+  const demos = start.demos;
   const openRepo = async (id: string) => {
     if (el.dataset.busy) return;
     el.dataset.busy = "demo";
@@ -244,20 +270,7 @@ export function buildStartScreen(engine: ProjectEngine, bin: MediaBin): HTMLElem
     if (hit && (event.key === "Enter" || event.key === " ")) { event.preventDefault(); void openRepo(hit.dataset.openDemo!); }
   });
 
-  const projectCards = new Map<string, HTMLElement>();
-  const projectRecords = new Map<string, Record<string, number | string | boolean>>();
-  const renderProjects = async () => {
-    const host = panel("projects");
-    const grid = child(host, "home-grid");
-    const journalsPending = listJournals();
-    let projects: Array<{ id: string; title: string }> = [];
-    try {
-      projects = await fetch("/api/projects/summaries").then((r) => r.json());
-    } catch {
-      say(t("home.offline"));
-    }
-    const journals = await journalsPending;
-    const newest = journals.length ? journals.sort((a, b) => b.written - a.written)[0] : null;
+  const offerRestore = (host: HTMLElement, newest: Awaited<ReturnType<typeof listJournals>>[number] | null) => {
     const bar = host.querySelector<HTMLElement>(":scope > .restore-bar");
     if (!newest && bar) bar.remove();
     if (newest && bar?.dataset.key !== newest.key) {
@@ -275,18 +288,41 @@ export function buildStartScreen(engine: ProjectEngine, bin: MediaBin): HTMLElem
       })());
       fresh.querySelector("[data-discard]")!.addEventListener("click", () => void (async () => {
         await clearJournal(newest.key);
-        fresh.remove();
+        for (const shown of el.querySelectorAll('[data-ref="restore"]')) shown.remove();
       })());
       host.prepend(fresh);
     }
-    count(projects.length, t("home.projects").toLowerCase());
-    emptyNote(host, projects.length ? null : t("home.noprojects"));
-    if (!projects.length) {
-      reconcile(grid, []);
-      projectCards.clear();
-      projectRecords.clear();
+  };
+
+  type ProjectRecord = Record<string, number | string | boolean>;
+  const allCards = new Map<string, HTMLElement>();
+  const recentCards = new Map<string, HTMLElement>();
+  const projectRecords = new Map<string, Record<string, number | string | boolean>>();
+  const renderProjects = async () => {
+    const host = panel("projects");
+    const grid = child(host, "home-grid");
+    const journalsPending = listJournals();
+    let projects: ProjectRecord[];
+    try {
+      projects = await api<ProjectRecord[]>("/api/projects/summaries", undefined, "GET");
+    } catch {
+      say(t("home.offline"));
       return;
     }
+    const journals = await journalsPending;
+    const newest = journals.length ? journals.sort((a, b) => b.written - a.written)[0] : null;
+    offerRestore(host, newest);
+    offerRestore(start.recover, newest);
+    if (view === "projects") count(projects.length, t("home.projects").toLowerCase());
+    badge("projects", projects.length);
+    emptyNote(host, projects.length ? null : t("home.noprojects"));
+    drawProjects(grid, allCards, projects);
+    drawProjects(start.recent, recentCards, projects.slice(0, RECENT));
+    if (!projects.length) reconcile(start.recent, [start.none]);
+    for (const id of projectRecords.keys()) if (!projects.some((project) => project.id === id)) projectRecords.delete(id);
+    if (projects.length) await renderSynced(host);
+  };
+  const drawProjects = (grid: HTMLElement, projectCards: Map<string, HTMLElement>, projects: ProjectRecord[]) => {
     // F14: a card a person can recognise. The cover is a frame from the project
     // itself, and what is written on it is what tells two projects apart: when
     // it was last touched, how long it runs, how much is in it.
@@ -302,7 +338,7 @@ export function buildStartScreen(engine: ProjectEngine, bin: MediaBin): HTMLElem
       return `${Math.floor(whole / 60)}:${String(whole % 60).padStart(2, "0")}`;
     };
     const ordered: HTMLElement[] = [];
-    for (const project of projects as Array<Record<string, number | string | boolean>>) {
+    for (const project of projects) {
       const id = String(project.id);
       projectRecords.set(id, project);
       const facts =
@@ -423,14 +459,8 @@ export function buildStartScreen(engine: ProjectEngine, bin: MediaBin): HTMLElem
       ordered.push(card);
     }
     const wantedIds = new Set(projects.map((project) => String(project.id)));
-    for (const id of projectCards.keys()) {
-      if (!wantedIds.has(id)) {
-        projectCards.delete(id);
-        projectRecords.delete(id);
-      }
-    }
+    for (const id of projectCards.keys()) if (!wantedIds.has(id)) projectCards.delete(id);
     reconcile(grid, ordered);
-    await renderSynced(host);
   };
   // Synced projects: the .fc packages found in every sync folder a project names
   // (a folder the person's own Drive, Dropbox or iCloud client carries). A row
@@ -689,10 +719,68 @@ export function buildStartScreen(engine: ProjectEngine, bin: MediaBin): HTMLElem
 
   // --- view switching -------------------------------------------------------
 
+  // a .fmc from anywhere on this computer: its project in, its media linked back, the rest offered to Locate
+  const openFile = async () => {
+    try {
+      const chosen = await api<{ paths: string[] }>("/api/system/choose", { kind: "open", title: t("file.openFile"), types: ["fc", "fmc"] });
+      if (!chosen.paths.length) return;
+      const opened = await api<{ project: { id: string }; missing: MissingItem[] }>("/api/project-files/open", { path: chosen.paths[0] });
+      if (await openProject(engine, opened.project.id)) dismiss();
+      if (opened.missing.length) showMissingMedia(opened.missing, () => void openProject(engine, opened.project.id));
+    } catch (error) {
+      say(error instanceof Error ? error.message : t("home.failed"));
+    }
+  };
+
+  const renderTemplates = async () => {
+    try {
+      const entries = await api<TemplateEntry[]>("/api/templates", undefined, "GET");
+      badge("templates", entries.length);
+      start.showTemplates(entries);
+    } catch {
+      say(t("home.offline"));
+    }
+  };
+  const countModels = async () => {
+    const models = await api<Array<{ ready?: boolean }>>("/api/models", undefined, "GET").catch(() => null);
+    if (!models) return;
+    const ready = models.filter((entry) => entry.ready).length;
+    badge("models", ready);
+    el.querySelector<HTMLElement>('[data-badge="models"]')!.title = `${ready} ${t("home.ready")}`;
+  };
+
+  const startActs: Record<string, (button: HTMLButtonElement) => void> = {
+    back: (button) => { if (button.getAttribute("aria-disabled") === "false") dismiss(); },
+    demo: (button) => void openDemo(button),
+    import: () => picker.click(),
+    new: () => openFormatSheet(),
+    "open-file": () => void openFile(),
+    agent: () => openSettings("connections"),
+    "all-projects": () => { view = "projects"; show(); },
+  };
+  const openTemplate = (target: HTMLElement) => {
+    const template = target.closest<HTMLElement>("[data-template]")?.dataset.template;
+    if (template) document.dispatchEvent(new CustomEvent("formcut:studio", { detail: { page: "templates", template } }));
+    return Boolean(template);
+  };
+  start.page.addEventListener("click", (event) => {
+    const target = event.target as HTMLElement;
+    const button = target.closest<HTMLButtonElement>("button[data-act]");
+    if (button) startActs[button.dataset.act!]?.(button);
+    else openTemplate(target);
+  });
+  start.page.addEventListener("keydown", (event) => {
+    if ((event.key === "Enter" || event.key === " ") && openTemplate(event.target as HTMLElement)) event.preventDefault();
+  });
+
+  let shown = "";
   const show = () => {
-    for (const tab of el.querySelectorAll<HTMLElement>("[data-view]")) {
+    for (const tab of el.querySelectorAll<HTMLElement>(".home-tab[data-view]")) {
       tab.classList.toggle("is-active", tab.dataset.view === view);
     }
+    el.classList.toggle("is-start", view === "start");
+    if (shown !== view) body.scrollTop = 0;
+    shown = view;
     const entry = VIEWS.find(([id]) => id === view)!;
     q("title").textContent = t(entry[1]);
     search.hidden = view !== "media";
@@ -703,6 +791,13 @@ export function buildStartScreen(engine: ProjectEngine, bin: MediaBin): HTMLElem
     actions.replaceChildren();
     say("");
     if (view !== "projects" && view !== "media") count(0, "");
+    if (view === "start") {
+      start.greet();
+      void renderProjects();
+      void renderTemplates();
+      void countModels();
+      return;
+    }
     if (view === "projects") {
       const fresh = chip(t("start.new"), () => {
         openFormatSheet();
@@ -710,39 +805,16 @@ export function buildStartScreen(engine: ProjectEngine, bin: MediaBin): HTMLElem
       fresh.dataset.act = "new";
       const demo = chip(t("start.demo"), (button) => void openDemo(button), "play");
       demo.dataset.act = "demo";
-      // a .fmc from anywhere on this computer: its project in, its media linked back, the rest offered to Locate
-      const fromFile = chip(t("file.openFile"), () => void (async () => {
-        try {
-          const chosen = await api<{ paths: string[] }>("/api/system/choose", { kind: "open", title: t("file.openFile"), types: ["fc", "fmc"] });
-          if (!chosen.paths.length) return;
-          const opened = await api<{ project: { id: string }; missing: MissingItem[] }>("/api/project-files/open", { path: chosen.paths[0] });
-          if (await openProject(engine, opened.project.id)) dismiss();
-          if (opened.missing.length) showMissingMedia(opened.missing, () => void openProject(engine, opened.project.id));
-        } catch (error) {
-          say(error instanceof Error ? error.message : t("home.failed"));
-        }
-      })(), "folder");
+      const fromFile = chip(t("file.openFile"), () => void openFile(), "folder");
       fromFile.dataset.act = "open-file";
       actions.append(fresh, demo, fromFile);
       void renderProjects();
       return;
     }
     if (view === "media") {
-      const picker = document.createElement("input");
-      picker.type = "file";
-      picker.multiple = true;
-      picker.hidden = true;
-      picker.dataset.ref = "picker";
-      picker.addEventListener("change", () => {
-        const chosen = Array.from(picker.files ?? []);
-        const packages = chosen.filter((file) => file.name.toLowerCase().endsWith(".fc"));
-        if (packages.length) void importPackages(packages);
-        const others = chosen.filter((file) => !file.name.toLowerCase().endsWith(".fc"));
-        if (others.length) void importFiles(others);
-      });
       const importChip = chip(t("home.import"), () => picker.click(), "plus");
       importChip.dataset.act = "import";
-      actions.append(importChip, picker);
+      actions.append(importChip);
       void refreshMedia();
       return;
     }
@@ -805,22 +877,6 @@ export function buildStartScreen(engine: ProjectEngine, bin: MediaBin): HTMLElem
   search.addEventListener("input", () => {
     if (view === "media") renderMedia();
   });
-  const languageMenu = el.querySelector<HTMLSelectElement>('[data-ref="lang"]')!;
-  languageMenu.addEventListener("change", (event) => {
-    setLocale((event.target as HTMLSelectElement).value);
-  });
-  // The locales that ship as files (and any a person drops in) arrive after this
-  // menu is built; rebuild it when they do, or they can never be chosen.
-  document.addEventListener("formcut:locales", () => {
-    languageMenu.replaceChildren(...LOCALE_NAMES.map((entry) => {
-      const option = document.createElement("option");
-      option.value = entry.code;
-      option.textContent = entry.name;
-      option.dataset.noI18n = "";
-      option.selected = entry.code === locale;
-      return option;
-    }));
-  });
 
   const importPackages = async (files: File[]) => {
     say(t("home.importingProject"));
@@ -849,21 +905,35 @@ export function buildStartScreen(engine: ProjectEngine, bin: MediaBin): HTMLElem
     event.preventDefault();
     el.classList.add("is-dropping");
   });
-  el.addEventListener("dragleave", () => el.classList.remove("is-dropping"));
-  el.addEventListener("drop", (event) => {
-    event.preventDefault();
-    el.classList.remove("is-dropping");
-    const files = event.dataTransfer?.files;
-    if (!files?.length) return;
-    const packages = Array.from(files).filter((file) => file.name.toLowerCase().endsWith(".fc"));
-    const others = Array.from(files).filter((file) => !file.name.toLowerCase().endsWith(".fc"));
+  el.addEventListener("dragleave", (event) => {
+    if (!el.contains(event.relatedTarget as Node | null)) el.classList.remove("is-dropping");
+  });
+  const takeFiles = (files: File[]) => {
+    const packages = files.filter((file) => file.name.toLowerCase().endsWith(".fc"));
+    const others = files.filter((file) => !file.name.toLowerCase().endsWith(".fc"));
     if (packages.length) void importPackages(packages);
     if (others.length) {
       view = "media";
       show();
       void importFiles(others);
     }
+  };
+  el.addEventListener("drop", (event) => {
+    event.preventDefault();
+    el.classList.remove("is-dropping");
+    takeFiles(Array.from(event.dataTransfer?.files ?? []));
   });
+  const picker = document.createElement("input");
+  picker.type = "file";
+  picker.multiple = true;
+  picker.hidden = true;
+  picker.dataset.ref = "picker";
+  picker.addEventListener("change", () => {
+    const chosen = Array.from(picker.files ?? []);
+    picker.value = "";
+    takeFiles(chosen);
+  });
+  el.append(picker);
 
   show();
   askInterfaceModeOnce(el);

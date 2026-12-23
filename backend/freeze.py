@@ -39,7 +39,7 @@ if missing_demo:
     raise SystemExit("Refusing to freeze without the demo media: " + ", ".join(missing_demo))
 arguments = [
     '--clean', '--noconfirm', '--name', 'formcut-engine',
-    '--onefile' if args.onefile else '--onedir',
+    *(['--onefile'] if args.onefile else ['--onedir', *(['--contents-directory', 'formcut-engine-files'] if sys.platform == "win32" else [])]),
     '--add-data', str(root.parent / 'frontend' / 'dist') + os.pathsep + 'frontend_dist',
     '--add-data', str(root.parent / 'src-tauri' / 'binaries' / 'ffmpeg-licence.json') + os.pathsep + '.',
     '--add-data', str(root.parent / 'THIRD-PARTY-NOTICES.txt') + os.pathsep + '.',

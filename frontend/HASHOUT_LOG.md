@@ -2,6 +2,29 @@
 
 Reasoning behind interface changes, newest first.
 
+## 2.38.0 · a Start page arranged as the family's (`ui/home-start.ts`, `styles/home-start.css` new; `ui/start-screen.ts`, `settings-popout.ts`, `studio-tools.ts`, `icons.ts`, `containers.css`, `app.css`, the language tables; `tests/test_compact_layout.py`)
+
+- **Order.** Back row, greeting with one line and two buttons, the start card, Recent projects, Demos, Templates, as FormDeck has it. The card holds New project, Open project file and Use your agent, so the two buttons at the top right are Demo project and Import files and nothing is offered twice. Projects, Media, Templates, Models and Storage are the pages they were; the demos moved from Projects to Start.
+- **No jump.** The greeting is written while the page is built. The first card in Recent and in Templates is a blank of the same height until the list arrives, and becomes "No saved projects yet" if there is none. Recent gets five cards and container queries hide those past the first row, so a hidden card cannot take the focus. The unsaved-work bar has a row of its own that is always there.
+- **One card, two lists.** `drawProjects` draws the same card with the same tools into Recent and into Projects, each with its own nodes; both read one record per project.
+- **Counts.** Projects, media, templates and installed models. Storage has none: it would walk the whole folder at every start.
+- **Templates.** Their pictures are drawn from the slots, because only the two without media have a poster. A card opens Studio's Templates page with that template's slots, and says so when the library has nothing that fits.
+- **Moved.** The language list went to Settings, Appearance, first on the page so it is found without reading the rest. The version is in Settings, About, where it also was.
+- **Row name.** "Start page", not "Start" or "Home": those words already mean the first frame and the Home key in the tables, and a switch of language would have translated the wrong one.
+- **Narrow windows.** The editor's Media and Edit bar no longer lies over home, where it covered the Settings row. Under 720 px the strip keeps the gear in sight.
+- **Test.** The compact condition is once in `containers.css`, not twice: home folds at 720 px since the side panel came, and the count in the test had not followed.
+- **Checked.** The built window in Chrome, dark, Paper and Cocoa, at 1900, 1360, 720, 719 and 420 px, English, German, French and Arabic: every button, a drop, the keyboard, layout shift 0 at the start in the built-in languages. Not checked: Safari's engine, a packaged app.
+
+## 2.38.0 · menus, Settings, looks, home and the dock's tour as the family has them (`ui/menu-bar.ts`, `ui/settings-wire.ts`, `ui/home-panel.ts`, `dock-tour.ts` new; `ui/menu-fit.ts`, `command-menu.ts`, `titlebar.ts`, `settings-popout.ts`, `appearance.ts`, `start-screen.ts`, `icons.ts`; `setup/gen_appearance.py`)
+
+- **Menus.** `menu-bar.ts` adds keys and pointer rules to the menus as they are: it presses the menu's own button and watches its `hidden`, so each menu keeps its open and close code. Press opens, moving along the bar with one open switches, Alt or F10 reaches the bar, Alt and a letter opens a menu, the arrows, Home, End and typed letters move, Escape returns the focus. The same keys work in every other `.dropdown`. The terminal keeps its keys. `openUnder` takes the line above the opener, and a menu that does not fit below opens over it.
+- **Settings.** The pair stays; `settings-wire.ts` adds the line, the port, moving by the head (`formcut.settings.spot`), the remembered fold (`formcut.settings.fold`), arrow keys and Mod+comma. Studio uses the same `.set-pair` classes, so everything new is scoped to `.set-wired`. Pages are still switched, not scrolled: they are long and load their state when shown. Between 641 and 940 px the rail shows icons and the line stays; a phone keeps the strip.
+- **Looks.** The family's 26 come first. Nine of its names already meant colours of FormCut's own (`light`, `sand`, `mist`, `slate`, `graphite`, `github-dark`, `forest`, `ember`, `aurora`), and a saved choice must not change, so the family's version of those is `family-[name]`. Soft and faint text is moved towards the main text until it reads at 4.5:1, which `tests/test_theme_contrast.py` checks for all 54 (its count changed from 31). The accent is FormCut's amber in the dark ones and a dark orange in the light ones.
+- **Home.** The side panel is 232 px, resized on the seam from 180 to 420 (`formcut.homeNav`), hidden and shown by the tab on it (`formcut.homeNavHidden`); Agents and Settings are rows in it. Under 720 px it is the strip it was.
+- **Tour.** `startDockTour` is the dock's `firstRun`: it marks the tour seen in the engine as it starts, so closing the dock in the middle counts. No file in `src/dock` changed.
+- **Gear.** The family's gear replaces the outline one, so it left the generated Lucide table.
+- **Checked.** The built window in Chrome at 1360, 860, 420 and 1280 by 420: every item above, Paper and Cocoa, no console error. Not checked: Safari's engine, a packaged app.
+
 ## after 2.37.1 · 2026-12-17 · Vite 7.3.8, no version change (`package.json`, `package-lock.json`)
 
 - GHSA-p4f5-76q4-ffq7 (critical): Vite 7.0.0 to 7.3.7 lets a dev server exposed to the network run code sent to it, and `npm audit` failed CI on 7.3.7. Vite moves to 7.3.8, now an exact pin (`npm install --save-exact vite@7.3.8`) in place of `^7.3.7`; it is the fixed release on the 7 line, so the interface stays on the major it was built and checked with. The dev server was never exposed (`server.host` is false) and Vite does not ship in the app.

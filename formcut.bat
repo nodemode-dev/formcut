@@ -5,7 +5,11 @@ setlocal
 set "ROOT=%~dp0"
 cd /d "%ROOT%"
 
-REM Agents, as in ./formcut: formcut.bat mcp (MCP over stdio), formcut.bat agents install|sync|status.
+REM Agents, as in ./formcut: formcut.bat run mcp (or mcp: MCP over stdio), formcut.bat agents install|sync|status.
+if /i "%~1 %~2"=="run mcp" (
+    python "%ROOT%setup\mcp_stdio.py" %3 %4 %5
+    exit /b
+)
 if /i "%~1"=="mcp" (
     python "%ROOT%setup\mcp_stdio.py" %2 %3 %4
     exit /b

@@ -13,6 +13,11 @@
 .set-scrim[hidden] { display: none; }
 
 .set-pair { display: flex; gap: var(--sp-4); align-items: stretch; max-width: 100%; }
+.set-wire { position: absolute; left: 0; top: 0; z-index: var(--z-base); width: 1px; height: 1px; overflow: visible; pointer-events: none; }
+.set-wire path { fill: none; stroke: var(--ink-faint); stroke-width: 2px; stroke-linecap: round; stroke-linejoin: round; }
+.set-wire path:first-child { stroke: var(--veil); stroke-width: 5px; transform: translateY(3px); }
+.set-port { position: absolute; left: -7px; top: -7px; z-index: var(--z-raised); width: 14px; height: 14px; border: 2px solid var(--ink-faint); border-radius: 50%; background: var(--pane); pointer-events: none; }
+.set-port::after { content: ""; position: absolute; inset: 2px; border-radius: 50%; background: var(--ink-faint); }
 
 .set-rail {
   width: 200px; flex: 0 0 auto;
@@ -70,6 +75,7 @@
   border-bottom: 1px solid var(--edge);
   font-size: 15px; font-weight: 650;
 }
+.set-head-name { display: flex; align-items: center; gap: var(--sp-2); min-width: 0; }
 .set-head .iconbtn { border: 1px solid var(--edge); background: var(--inset); }
 .set-body { flex: 1; min-height: 0; overflow-y: auto; padding: var(--sp-4); background: var(--ground); }
 .set-view { display: flex; flex-direction: column; gap: var(--sp-4); }
@@ -107,6 +113,8 @@
 .plug-folder-add { display: flex; align-items: center; gap: var(--sp-2); }
 .plug-folder-add input { flex: 1 1 auto; min-width: 0; background: var(--control); color: var(--ink); border: 1px solid var(--edge); border-radius: var(--radius-s); padding: 5px 8px; }
 
+.tour-note { display: block; min-height: 18px; color: var(--ink-soft); font-size: 12px; line-height: 18px; }
+
 /* --- appearance ----------------------------------------------------------- */
 
 .theme-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: var(--sp-2); }
@@ -132,6 +140,19 @@
 .accent-custom { width: 34px; height: 26px; padding: 0; background: none; border: 1px solid var(--edge-strong); border-radius: var(--radius-s); }
 .set-body input[type="checkbox"], .set-body input[type="range"], .set-body input[type="color"] { accent-color: var(--cue); }
 
+.set-wired { position: relative; gap: 28px; }
+.set-wired .set-tabs { min-height: 0; overflow-y: auto; overscroll-behavior: contain; scrollbar-width: none; }
+.set-wired .set-tab { flex: none; }
+.set-wired .set-head { cursor: grab; touch-action: none; user-select: none; }
+.set-wired .set-head:active { cursor: grabbing; }
+@media (min-width: 641px) and (min-height: 501px) {
+  .set-wired > .set-rail, .set-wired > .set-window { max-height: 88vh; }
+  .set-wired > .set-rail.is-collapsed { width: 76px; }
+  .set-wired > .set-window { width: min(900px, calc(100vw - 280px)); min-width: 0; }
+}
+@media (max-width: 640px), (max-height: 500px) {
+  .set-wire, .set-port { display: none; }
+}
 @media (max-width: 940px), (max-height: 500px) {
   /* A grid item will not shrink below its content by default, so the seven
      tabs' 951px spread up through every container and Settings measured 977px
@@ -145,6 +166,15 @@
   .set-tabs > * { flex: 0 0 auto; }
   .set-collapse { display: none; }
   .set-window { width: 100%; height: 100%; border-radius: 0; }
+}
+/* Between a phone and a full window, Settings keeps its two panels and its line: the rail shows icons only. */
+@media (min-width: 641px) and (max-width: 940px) and (min-height: 501px) {
+  .set-pair.set-wired { flex-direction: row; gap: 28px; width: auto; height: auto; }
+  .set-wired > .set-rail { width: 76px; }
+  .set-wired .set-tabs { flex-direction: column; }
+  .set-wired .set-rail-head, .set-wired .set-tab span { display: none; }
+  .set-wired .set-tab { justify-content: center; padding: 9px 0; }
+  .set-wired > .set-window { width: calc(100vw - 136px); height: min(640px, 80vh); border-radius: var(--radius-l); }
 }
 
 .mode-chip { gap: 6px; }

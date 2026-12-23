@@ -357,7 +357,7 @@ export function installWorkspaceLayout(): void {
       if (!heights.hidden) { heights.hidden = true; size.setAttribute("aria-expanded", "false"); return; }
       const box = size.getBoundingClientRect();
       for (const item of heights.querySelectorAll<HTMLElement>("[data-height]")) item.setAttribute("aria-pressed", String(Number(item.dataset.height) === settings.height));
-      openUnder(heights, box.left, box.bottom + 4); size.setAttribute("aria-expanded", "true");
+      openUnder(heights, box.left, box.bottom + 4, false, box.top - 4); size.setAttribute("aria-expanded", "true");
     });
     document.addEventListener("pointerdown", event => { if (!heights.hidden && !heights.contains(event.target as Node) && !size.contains(event.target as Node)) { heights.hidden = true; size.setAttribute("aria-expanded", "false"); } }, true);
     document.addEventListener("keydown", event => { if (event.key === "Escape" && !heights.hidden) { heights.hidden = true; size.setAttribute("aria-expanded", "false"); } });

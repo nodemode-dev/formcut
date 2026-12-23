@@ -152,7 +152,7 @@ def pexels_search(body: SearchBody) -> dict[str, Any]:
 @router.get("/status")
 def stock_status() -> dict[str, Any]:
     return {
-        "pexels": bool(providers.key_for("pexels")),
+        "pexels": providers.has_key("pexels"),
         "openverse": True,
         "rate": dict(_last_rate),
         "ytdlp": _ytdlp_cmd() is not None,

@@ -2,6 +2,11 @@
 
 Reasoning behind the shell's startup, newest first.
 
+## 2.38.0 · the window's own settings survive a new port (`src/window_store.rs` new; `src/engine_lifecycle.rs` the main window; `src/main.rs`; `build.rs`; `capabilities/default.json`)
+
+- The engine takes a new port at each start and a web view keeps localStorage per port, so the look, the layout and the panel widths started again every time. The family's `window_store.rs` (from FormPath) copies the main window's localStorage to `window-store.json` in the config folder a quarter of a second after a change and puts it back before any script of the page runs, so the first frame already has it. Only the page at the engine's own address is served.
+- No key or token is in it: those are the engine's. Not checked: a packaged app.
+
 ## 2.37.2 · the engine is started again when it stops while the window is open (`src/engine_lifecycle.rs` `restart`, `restarting`, `supervise`; `src/main.rs` `start_engine`, `RunEvent::ExitRequested`)
 
 - **Before.** An engine that stopped while the window was open showed "Open FormCut again to go on", and the shell quit. A Windows user hit this on first run (an access violation in the engine, see the engine log) and was left with nothing open.

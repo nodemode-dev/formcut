@@ -33,16 +33,19 @@ if errorlevel 1 exit /b 1
 set FORMCUT_PLUGHOST=%cd%\native\target\release\formcut-plughost.exe
 python prepare_cv.py
 if errorlevel 1 exit /b 1
-python freeze.py --onefile
+python freeze.py
 if errorlevel 1 exit /b 1
-dist\formcut-engine.exe --selfcheck
+dist\formcut-engine\formcut-engine.exe --selfcheck
+if errorlevel 1 exit /b 1
 call deactivate
 popd
 
 echo == Placing the sidecar ==
 for /f "tokens=2" %%i in ('rustc -Vv ^| findstr /b host:') do set TRIPLE=%%i
 if not exist src-tauri\binaries mkdir src-tauri\binaries
-copy /y backend\dist\formcut-engine.exe "src-tauri\binaries\formcut-engine-%TRIPLE%.exe"
+copy /y backend\dist\formcut-engine\formcut-engine.exe "src-tauri\binaries\formcut-engine-%TRIPLE%.exe" || exit /b 1
+if exist src-tauri\binaries\formcut-engine-files rmdir /s /q src-tauri\binaries\formcut-engine-files
+xcopy /e /i /q /y backend\dist\formcut-engine\formcut-engine-files src-tauri\binaries\formcut-engine-files >nul || exit /b 1
 
 echo == Generating icons ==
 cargo tauri icon src-tauri\icons\icon.png

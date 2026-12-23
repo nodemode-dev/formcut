@@ -38,6 +38,7 @@ The module list and the engine commands are generated from `frontend/src` by
 - `dock/terminal.ts`
 - `dock/tour.ts`
 - `dock-adapter.ts`
+- `dock-tour.ts`
 - `engine/api.ts`
 - `engine/audio-playback.ts`
 - `engine/captions.ts`
@@ -97,6 +98,8 @@ The module list and the engine commands are generated from `frontend/src` by
 - `ui/gpu-frame.ts`
 - `ui/graphics-pane.ts`
 - `ui/help-menu.ts`
+- `ui/home-panel.ts`
+- `ui/home-start.ts`
 - `ui/icons-lucide.ts`
 - `ui/icons.ts`
 - `ui/infer.ts`
@@ -107,6 +110,7 @@ The module list and the engine commands are generated from `frontend/src` by
 - `ui/keymap.ts`
 - `ui/library-view.ts`
 - `ui/media-pane.ts`
+- `ui/menu-bar.ts`
 - `ui/menu-fit.ts`
 - `ui/missing-media.ts`
 - `ui/mixer-pane.ts`
@@ -125,6 +129,7 @@ The module list and the engine commands are generated from `frontend/src` by
 - `ui/scopes.ts`
 - `ui/settings-link.ts`
 - `ui/settings-popout.ts`
+- `ui/settings-wire.ts`
 - `ui/start-screen.ts`
 - `ui/studio-tools.ts`
 - `ui/tiktok-dialog.ts`

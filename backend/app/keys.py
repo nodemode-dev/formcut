@@ -19,7 +19,7 @@ import os
 import threading
 from pathlib import Path
 
-from . import form_secrets
+from . import form_secrets, key_index
 from .durable import read_json, write_json
 from .paths import DATA_DIR
 
@@ -85,25 +85,42 @@ def _store():
 
 
 def get(name: str) -> str | None:
+    _store()
     try:
-        return _store().get(name)
+        return key_index.get(name)
     except form_secrets.SecretsError as exc:
         raise KeyStoreError(f"a saved key cannot be read: {exc}") from None
 
 
 def put(name: str, value: str) -> None:
+    _store()
     try:
-        _store().set(name, value)
+        key_index.put(name, value)
     except form_secrets.SecretsError as exc:
         raise KeyStoreError(f"the key was not saved: {exc}") from None
 
 
 def remove(name: str) -> None:
+    _store()
     try:
-        if name in _store().names():
-            _store().delete(name)
+        key_index.adopt()
+        if key_index.summary(name)[0]:
+            key_index.delete(name)
     except form_secrets.SecretsError as exc:
         raise KeyStoreError(f"the key was not removed: {exc}") from None
+
+
+def saved(name: str) -> tuple[bool, str]:
+    """Whether a key is kept and its last four characters, answered from keys.json without reading a key."""
+    _store()
+    return key_index.summary(name)
+
+
+def look_again() -> None:
+    """For the key settings: lists the keys an earlier formcut saved, should the key store have refused before."""
+    with contextlib.suppress(KeyStoreError, form_secrets.SecretsError, OSError):
+        _store()
+        key_index.adopt()
 
 
 def where() -> str:
@@ -123,6 +140,7 @@ def where() -> str:
 
 
 Field = tuple[str, ...]
+KEPT = "\x00kept"
 
 
 def _name(prefix: str, field: Field) -> str:
@@ -158,8 +176,9 @@ def _strip_backup(path: Path, fields: tuple[Field, ...]) -> None:
             write_json(backup, data, private=True, keep_backup=False)
 
 
-def read_sealed(path: Path, prefix: str, fields: tuple[Field, ...], default: dict | None = None) -> dict:
-    """A JSON store with its secret fields filled from the key store; plain copies in the file are sealed and removed."""
+def read_sealed(path: Path, prefix: str, fields: tuple[Field, ...], default: dict | None = None, look: bool = False) -> dict:
+    """A JSON store with its secret fields filled from the key store; plain copies in the file are sealed and removed.
+    With look, a kept secret reads as KEPT and the key store is not opened: enough to say what is connected."""
     data = read_json(path, default if default is not None else {})
     if not isinstance(data, dict):
         return data
@@ -169,6 +188,7 @@ def read_sealed(path: Path, prefix: str, fields: tuple[Field, ...], default: dic
             for field, value in plain.items():
                 try:
                     _store().migrate_plain(_name(prefix, field), value)
+                    key_index.get(_name(prefix, field))
                 except form_secrets.SecretsError as exc:
                     raise KeyStoreError(
                         f"a key kept in plain text in {path.name} could not be sealed, so it was left there: {exc}"
@@ -176,18 +196,22 @@ def read_sealed(path: Path, prefix: str, fields: tuple[Field, ...], default: dic
             write_json(path, data, private=True, keep_backup=False)
             _strip_backup(path, fields)
     for field in fields:
-        value = get(_name(prefix, field))
+        name = _name(prefix, field)
+        value = (KEPT if saved(name)[0] else None) if look else get(name)
         if value:
             _place(data, field, value)
     return data
 
 
 def write_sealed(path: Path, data: dict, prefix: str, fields: tuple[Field, ...], **options) -> None:
-    """The store written without its secret fields; each is sealed, or removed from the key store when empty."""
+    """The store written without its secret fields; each is sealed, or removed from the key store when empty. A field
+    that reads KEPT came from a look and is left as it is."""
     copy = json.loads(json.dumps(data))
     with _lock:
         for field in fields:
             value = _take(copy, field)
+            if value == KEPT:
+                continue
             if isinstance(value, str) and value:
                 put(_name(prefix, field), value)
             else:

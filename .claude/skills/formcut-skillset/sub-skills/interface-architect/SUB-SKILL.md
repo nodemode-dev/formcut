@@ -40,4 +40,6 @@ Settings and Studio share one anatomy from `settings.css`: `.set-scrim` holds `.
 
 The home surface is `.start-overlay`, and `app.css` still declares `place-items: center` on it for the old centred panel; `containers.css` must override both axes (`place-items: stretch`), because overriding only `align-items` leaves `justify-items: center` in force and the whole main column shrinks to its intrinsic width. That was the v0.53.3 homepage defect.
 
+Its first page is `ui/home-start.ts` with `home-start.css`: greeting, start card, Recent, Demos, Templates. That module only draws; `start-screen.ts` gives the `data-act` buttons their work and fills the lists. Recent holds five cards and container queries hide what does not fit in one row. `formcut:home` returns to it, `formcut:leave-home` closes it, and `formcut:studio` with `{ page: "templates", template }` opens Studio on that template's slots. The language list is in Settings, Appearance.
+
 Effect and filter card previews load eagerly at low fetch priority with async decoding. Lazy images inside hidden cards load only when the section is switched to, which shows blank thumbs that fill a moment later.

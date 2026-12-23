@@ -43,7 +43,7 @@ def _key() -> str:
 
 @router.get("/status")
 def tts_status() -> dict[str, Any]:
-    return {"elevenlabs": bool(providers.key_for("elevenlabs"))}
+    return {"elevenlabs": providers.has_key("elevenlabs")}
 
 
 @router.get("/voices")
