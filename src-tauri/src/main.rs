@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod browser_menu;
 mod close_guard;
 #[cfg(target_os = "linux")]
 mod desktop_entry;

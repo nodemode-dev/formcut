@@ -2,6 +2,12 @@
 
 Reasoning behind the shell's startup, newest first.
 
+## 2.38.1 · no browser menu inside an extension's panel (`src/browser_menu.rs` new; `src/engine_lifecycle.rs` the main window; `src/main.rs`)
+
+- An extension's panel is a sandboxed frame the page cannot reach. `initialization_script_for_all_frames` runs the family's one script in every frame of the window: it hides the browser's menu there except where text is typed, and does nothing in the window's own page, which has `browser-menu.ts`.
+- No sandbox, capability or permission changes, and nothing is written into an extension's files. A right-click menu of the extension's own still opens.
+- Not covered: a frame that may run no scripts, and the web view's own PDF viewer.
+
 ## 2.38.1 · closing the window asks while a recording is not saved (`src/close_guard.rs` new; `src/main.rs`; `src/titlebar.rs` `menu_set`; `build.rs`; `capabilities/default.json`)
 
 - **Why the shell.** The close button, Alt F4 and the window manager close the window without running the page's `beforeunload`. The guard is FormWav's (its issue #48): the page arms it with `close_guard` "ready"; a close is then held, the page hears `formcut-close-requested` and answers "close" or "stay". With nothing recorded it answers "close" at once.

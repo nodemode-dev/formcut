@@ -17,7 +17,7 @@ Reasoning behind interface changes, newest first.
 - **The terminal keeps it.** xterm moves its text box under the pointer, so the menu there is Cut, Copy and Paste.
 - **Android is skipped.** A long press selects text there and no browser menu exists.
 - **Own menus.** The listener is on the document in the bubble phase, so the timeline marker's colour menu and the inspector's own right-click run first and are not affected.
-- **Not covered.** An extension's panel is a sandboxed frame without `allow-same-origin`. The page cannot reach into it, and the sandbox is not loosened for this.
+- **Extension panels.** An extension's panel is a sandboxed frame without `allow-same-origin`, so the page cannot reach into it. The shell's script does it there (`src-tauri/HASHOUT_LOG.md`), and the sandbox is not loosened. In a plain browser, without the shell, such a panel keeps the browser's menu.
 
 ## 2.38.0 · a Start page arranged as the family's (`ui/home-start.ts`, `styles/home-start.css` new; `ui/start-screen.ts`, `settings-popout.ts`, `studio-tools.ts`, `icons.ts`, `containers.css`, `app.css`, the language tables; `tests/test_compact_layout.py`)
 
