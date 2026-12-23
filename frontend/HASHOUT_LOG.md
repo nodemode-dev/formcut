@@ -2,6 +2,15 @@
 
 Reasoning behind interface changes, newest first.
 
+## 2.38.1 · right-click never opens the browser's menu (`ui/browser-menu.ts` new; `main.ts`, `public/splash.html`)
+
+- **Why a module.** Every form app is a web page in a window, so every one showed Back, Refresh, Save as and Print on a right-click. `browser-menu.ts` is the family's one rule for it, the same file in every app. It replaces the listener `main.ts` had, and is installed first, before anything is drawn.
+- **Where the menu stays.** Only where text is typed. `closest("input")`, which the old listener used, also kept it on sliders, checkboxes and colour swatches.
+- **The terminal keeps it.** xterm moves its text box under the pointer, so the menu there is Cut, Copy and Paste.
+- **Android is skipped.** A long press selects text there and no browser menu exists.
+- **Own menus.** The listener is on the document in the bubble phase, so the timeline marker's colour menu and the inspector's own right-click run first and are not affected.
+- **Not covered.** An extension's panel is a sandboxed frame without `allow-same-origin`. The page cannot reach into it, and the sandbox is not loosened for this.
+
 ## 2.38.0 · a Start page arranged as the family's (`ui/home-start.ts`, `styles/home-start.css` new; `ui/start-screen.ts`, `settings-popout.ts`, `studio-tools.ts`, `icons.ts`, `containers.css`, `app.css`, the language tables; `tests/test_compact_layout.py`)
 
 - **Order.** Back row, greeting with one line and two buttons, the start card, Recent projects, Demos, Templates, as FormDeck has it. The card holds New project, Open project file and Use your agent, so the two buttons at the top right are Demo project and Import files and nothing is offered twice. Projects, Media, Templates, Models and Storage are the pages they were; the demos moved from Projects to Start.
