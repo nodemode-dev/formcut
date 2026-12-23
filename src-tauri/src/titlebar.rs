@@ -84,7 +84,8 @@ pub struct MenuSpec {
     items: Vec<MenuItemSpec>,
 }
 
-/// The macOS menu bar from the window's command list. The app menu and Edit's text commands stay the system's own.
+/// The macOS menu bar from the window's command list. The app menu, but for Quit, and Edit's text commands stay the
+/// system's own.
 #[cfg(target_os = "macos")]
 #[tauri::command]
 pub fn menu_set(app: AppHandle, menus: Vec<MenuSpec>) -> Result<(), String> {
@@ -101,7 +102,7 @@ pub fn menu_set(app: AppHandle, menus: Vec<MenuSpec>) -> Result<(), String> {
         .hide_others()
         .show_all()
         .separator()
-        .quit()
+        .item(&crate::close_guard::quit_item(&app).map_err(fail)?)
         .build()
         .map_err(fail)?;
     let mut bar = MenuBuilder::new(&app).item(&app_menu);

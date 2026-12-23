@@ -2,6 +2,7 @@ import { accelerator, addCommands, commands, MENUS, onCommands } from "../comman
 import { t } from "../i18n";
 import { text } from "../i18n/text";
 import { bindCommandMenu } from "./command-menu";
+import { recordingUnsaved } from "./recorder";
 
 // The window's own titlebar on Linux and Windows, the macOS menu bar, and the Window menu (CONTRACTS.md C4). Which
 // titlebar the window has is decided before the first paint (index.html sets html[data-titlebar] from what the
@@ -99,8 +100,53 @@ export async function setDesktopTitlebar(on: boolean, titlebar = document.queryS
   if (told.kind === "own") controls(titlebar); else dropControls(titlebar);
 }
 
+function confirmClose(): Promise<boolean> {
+  if (!recordingUnsaved()) return Promise.resolve(true);
+  return new Promise((resolve) => {
+    const dialog = document.createElement("dialog");
+    dialog.className = "post-dialog";
+    dialog.style.margin = "auto";
+    dialog.innerHTML = `<div class="post-head"><h3></h3></div><p class="post-note"></p><div class="post-foot"><button type="button" class="post-button" data-act="close"></button><button type="button" class="post-button is-primary" data-act="stay" autofocus></button></div>`;
+    const part = (css: string) => dialog.querySelector<HTMLElement>(css)!;
+    part("h3").textContent = t("win.unsavedTake");
+    part(".post-note").textContent = t("win.unsavedTake.hint");
+    part('[data-act="close"]').textContent = t("win.close");
+    part('[data-act="stay"]').textContent = t("export.cancel");
+    dialog.setAttribute("aria-label", t("win.unsavedTake"));
+    part('[data-act="close"]').addEventListener("click", () => dialog.close("close"));
+    part('[data-act="stay"]').addEventListener("click", () => dialog.close());
+    dialog.addEventListener("keydown", (event) => event.stopPropagation());
+    dialog.addEventListener("close", () => {
+      dialog.remove();
+      resolve(dialog.returnValue === "close");
+    });
+    document.body.append(dialog);
+    dialog.showModal();
+    void call("close_guard", { action: "ask" }).catch(() => undefined);
+  });
+}
+
+function guardClose(): void {
+  const internals = (window as unknown as { __TAURI_INTERNALS__?: { transformCallback: (callback: () => void) => number } }).__TAURI_INTERNALS__;
+  if (!internals) return;
+  let asking = false;
+  const handler = internals.transformCallback(() => {
+    if (asking) return;
+    asking = true;
+    void confirmClose()
+      .then((ok) => call("close_guard", { action: ok ? "close" : "stay" }))
+      .catch(() => call("close_guard", { action: "stay" }))
+      .catch(() => undefined)
+      .finally(() => { asking = false; });
+  });
+  void call("plugin:event|listen", { event: "formcut-close-requested", target: { kind: "Any" }, handler })
+    .then(() => call("close_guard", { action: "ready" }))
+    .catch(() => undefined);
+}
+
 export function installWindowChrome(titlebar: HTMLElement, toggleTerminal: () => void, openSettings: () => void): void {
   const desktop = !!shell();
+  guardClose();
   addCommands(
     ...(desktop ? [
       { id: "window.minimize", menu: "window" as const, label: () => t("win.minimize"), run: () => windowCall("minimize") },

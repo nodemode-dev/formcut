@@ -700,6 +700,8 @@
   "win.maximize": "Maximieren",
   "win.restore": "Wiederherstellen",
   "win.close": "Schließen",
+  "win.unsavedTake": "Schließen, ohne die Aufnahme zu speichern?",
+  "win.unsavedTake.hint": "Um sie zu behalten, füge sie zuerst zur Zeitleiste hinzu.",
   "titlebar.group": "Titelleiste",
   "titlebar.hint": "Unter Linux zeichnet formcut eine eigene Titelleiste mit den Menüs darin",
   "titlebar.desktop": "Titelleiste des Desktops verwenden",

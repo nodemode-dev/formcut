@@ -701,6 +701,8 @@
   "win.maximize": "הגדלה",
   "win.restore": "שחזור",
   "win.close": "סגירה",
+  "win.unsavedTake": "לסגור בלי לשמור את ההקלטה?",
+  "win.unsavedTake.hint": "כדי לשמור אותה, יש להוסיף אותה קודם לציר הזמן.",
   "titlebar.group": "שורת כותרת",
   "titlebar.hint": "ב-Linux formcut מצייר שורת כותרת משלו ובה התפריטים",
   "titlebar.desktop": "שימוש בשורת הכותרת של שולחן העבודה",

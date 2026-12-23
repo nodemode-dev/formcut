@@ -2,6 +2,23 @@
 
 Reasoning behind interface changes, newest first.
 
+## 2.38.1 · Refresh, Back and closing no longer end a recording unasked (`ui/reload-guard.ts` new; `ui/recorder.ts`, `ui/window-chrome.ts`, the language tables)
+
+- **What counts.** `recordingUnsaved` reads the state each of the three recorders already keeps: a running recorder, or a take that is neither on the timeline nor discarded. A take is let go once its clip is on the timeline; before, it stayed in memory and would have counted as unsaved for ever.
+- **Keys and reload.** `holdPageWhile` (the family's file) stops Ctrl or Cmd R, F5, Alt Left and a mouse's Back button (at `mouseup`: in Chromium, so in WebView2 too, only that event stops it) and arms `beforeunload` only while that is true. It prevents the default and nothing else, so FormCut's own shortcuts still arrive.
+- **Closing.** `guardClose` answers the shell's `formcut-close-requested` (see `src-tauri/HASHOUT_LOG.md`). The question is a `dialog`, so it lies over any other dialog; Cancel has the focus and Escape means Cancel. Its buttons use words that were already translated; the two new sentences are in all 16 languages.
+- **Centred by hand.** `* { margin: 0 }` in `app.css` puts a native dialog in the top left corner, so this one sets its own margin.
+- **Its keys stay in it.** The editor's one-key shortcuts listen on the document and only give way to `.modal-scrim`, so Space on Cancel would have played the timeline instead of pressing it.
+
+## 2.38.1 · right-click never opens the browser's menu (`ui/browser-menu.ts` new; `main.ts`, `public/splash.html`)
+
+- **Why a module.** Every form app is a web page in a window, so every one showed Back, Refresh, Save as and Print on a right-click. `browser-menu.ts` is the family's one rule for it, the same file in every app. It replaces the listener `main.ts` had, and is installed first, before anything is drawn.
+- **Where the menu stays.** Only where text is typed. `closest("input")`, which the old listener used, also kept it on sliders, checkboxes and colour swatches.
+- **The terminal keeps it.** xterm moves its text box under the pointer, so the menu there is Cut, Copy and Paste.
+- **Android is skipped.** A long press selects text there and no browser menu exists.
+- **Own menus.** The listener is on the document in the bubble phase, so the timeline marker's colour menu and the inspector's own right-click run first and are not affected.
+- **Extension panels.** An extension's panel is a sandboxed frame without `allow-same-origin`, so the page cannot reach into it. The shell's script does it there (`src-tauri/HASHOUT_LOG.md`), and the sandbox is not loosened. In a plain browser, without the shell, such a panel keeps the browser's menu.
+
 ## 2.38.0 · a Start page arranged as the family's (`ui/home-start.ts`, `styles/home-start.css` new; `ui/start-screen.ts`, `settings-popout.ts`, `studio-tools.ts`, `icons.ts`, `containers.css`, `app.css`, the language tables; `tests/test_compact_layout.py`)
 
 - **Order.** Back row, greeting with one line and two buttons, the start card, Recent projects, Demos, Templates, as FormDeck has it. The card holds New project, Open project file and Use your agent, so the two buttons at the top right are Demo project and Import files and nothing is offered twice. Projects, Media, Templates, Models and Storage are the pages they were; the demos moved from Projects to Start.

@@ -701,6 +701,8 @@
   "win.maximize": "تكبير",
   "win.restore": "استعادة",
   "win.close": "إغلاق",
+  "win.unsavedTake": "هل تريد الإغلاق دون حفظ التسجيل؟",
+  "win.unsavedTake.hint": "للاحتفاظ به، أضفه إلى المخطط الزمني أولًا.",
   "titlebar.group": "شريط العنوان",
   "titlebar.hint": "على Linux يرسم formcut شريط عنوانه الخاص وفيه القوائم",
   "titlebar.desktop": "استخدم شريط عنوان سطح المكتب",
