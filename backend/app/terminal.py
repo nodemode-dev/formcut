@@ -23,7 +23,7 @@ import threading
 
 from fastapi import APIRouter, HTTPException, Request, WebSocket, WebSocketDisconnect
 
-from . import agent_access
+from . import agent_access, agent_lookup
 from .agent_connect import server_command
 
 router = APIRouter(prefix="/api/terminal", tags=["terminal"])
@@ -69,7 +69,7 @@ class Session:
 
     def __init__(self, cols: int, rows: int, tab: str = "", argv: list[str] | None = None, env: dict | None = None, cwd: str | None = None):
         argv = argv or _shell()
-        env = _environment(tab) if env is None else env
+        env = agent_lookup.shell_env(_environment(tab)) if env is None else env
         cwd = cwd or os.path.expanduser("~")
         self.cols, self.rows = max(20, min(400, cols)), max(5, min(200, rows))
         self.pid = None

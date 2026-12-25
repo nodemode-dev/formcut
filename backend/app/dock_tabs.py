@@ -460,7 +460,7 @@ class Tab:
             path = found.path
             token = agent_access.open_tab()
             own = TAB_FOLDERS.get(self.kind)
-        env = agent_env(path, token) if path else _child_env(token)
+        env = agent_env(path, token) if path else agent_lookup.shell_env(_child_env(token))
         if self.kind == "ollama":
             env["OLLAMA_HOST"] = ollama_entry()["base_url"].removesuffix("/v1")
         first = ""
