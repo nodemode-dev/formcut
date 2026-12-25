@@ -95,6 +95,7 @@ def get_project(project_id: str) -> dict | None:
 
 
 def save_project(project: dict, expected_revision: int | None = None) -> dict:
+    project = {key: value for key, value in project.items() if key != "fileError"}
     saved = _save_project(project, expected_revision)
     # Opt-in sync: the package follows the save into the project's own sync folder, when it names one.
     document = saved.get("document") or saved
@@ -107,8 +108,8 @@ def save_project(project: dict, expected_revision: int | None = None) -> dict:
     # a project kept in a .fmc file: the file follows the save (project_files.py)
     from .project_files import after_save
 
-    after_save(saved)
-    return saved
+    error = after_save(saved)
+    return {**saved, "fileError": error} if error else saved
 
 
 def _save_project(project: dict, expected_revision: int | None = None) -> dict:

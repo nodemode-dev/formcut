@@ -9,7 +9,8 @@ table: for every media item a clip uses, its name, kind and length, the path of 
 file where it is; for one formcut copied in, that copy), the same path relative to the .fmc's folder (so a project
 folder moved or handed over as a whole still finds its footage), its size, modification time and fingerprint.
 
-Opening a file puts its project in the store (the file is the word on it) and brings its media back under the ids
+Opening a file puts its project in the store (as a second project when the store holds a different one under its
+id, so nothing there is replaced) and brings its media back under the ids
 its clips use: from the library when the file is there; else linked from the path the table gives; else from the
 path relative to the .fmc; what is still not found is returned as missing, for Locate and Search a folder
 (linking.py). The files a project is kept in are remembered (project-files.json, durable), with the recent ones.
@@ -23,6 +24,7 @@ import platform
 import shutil
 import subprocess
 import time
+import uuid
 from pathlib import Path
 
 from fastapi import APIRouter, HTTPException
@@ -48,6 +50,7 @@ def _links() -> dict:
 
 def _remember(project_id: str, path: Path) -> None:
     data = _links()
+    data["files"] = {other: kept for other, kept in data["files"].items() if kept != str(path)}  # one project per file
     data["files"][project_id] = str(path)
     data["recent"] = [str(path), *[p for p in data["recent"] if p != str(path)][:19]]
     write_json(LINKS, data)
@@ -116,12 +119,36 @@ def write_file(project_id: str, path: Path) -> Path:
     return path
 
 
-def after_save(project: dict) -> None:
-    """A project kept in a file: the file follows each save (the Save command and the autosave alike)."""
+def after_save(project: dict) -> str | None:
+    """A project kept in a file: the file follows each save (the Save command and the autosave alike).
+    Returns why the file could not be written, else None."""
     path = file_of(str(project.get("id")))
-    if path is not None:
-        with contextlib.suppress(OSError, HTTPException):
-            write_file(str(project["id"]), path)
+    if path is None:
+        return None
+    if not path.parent.is_dir():
+        return f"{path} was not written: its folder is not there"
+    try:
+        write_file(str(project["id"]), path)
+    except (OSError, HTTPException) as exc:
+        return f"{path} was not written: {getattr(exc, 'strerror', None) or exc}"
+    return None
+
+
+def _content(project: dict) -> dict:
+    return {key: value for key, value in project.items() if key not in ("id", "revision", "updated", "activeTimeline")}
+
+
+def _own_id(project: dict, path: Path) -> str:
+    """The id a file's project is stored under: its own, unless the store holds something else there, which is
+    never replaced; then the copy already made from this file when it still matches, else a new one."""
+    existing = store.get_project(project["id"])
+    if existing is None or _content(existing) == _content(project):
+        return project["id"]
+    for other, kept in _links()["files"].items():
+        copied = store.get_project(other) if kept == str(path) else None
+        if copied is not None and _content(copied) == _content(project):
+            return other
+    return uuid.uuid4().hex
 
 
 def open_file(path: Path) -> dict:
@@ -139,9 +166,10 @@ def open_file(path: Path) -> dict:
         raise HTTPException(400, f"{path.name} holds no project id")
     if not isinstance(project["id"], str) or not store.safe_id(project["id"]):
         raise HTTPException(400, f"{path.name} holds a project id formcut cannot keep")
+    project = {**project, "id": _own_id(project, path)}
     existing = store.get_project(project["id"])
-    project = {**project, "revision": int(existing.get("revision", 0)) if existing else 0}
-    saved = store._save_project(project)  # the file is the word on it; the file itself is not written back yet
+    project["revision"] = int(existing.get("revision", 0)) if existing else 0
+    saved = store._save_project(project)  # the file itself is not written back yet
     missing, linked = [], []
     for media_id, entry in (document.get("media") or {}).items():
         if not media._ID.fullmatch(str(media_id)) or not isinstance(entry, dict):
