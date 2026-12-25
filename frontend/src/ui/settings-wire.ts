@@ -1,5 +1,7 @@
 // The frame around Settings: the line from the chosen tab to the window, moving the pair by the window's head, the
 // folded rail and the keys. Everything is measured from the pair, so moving it redraws nothing.
+import { rootZoom } from "./ui-scale";
+
 const SPOT = "formcut.settings.spot";
 const FOLD = "formcut.settings.fold";
 const kept = (key: string): string | null => { try { return localStorage.getItem(key); } catch { return null; } };
@@ -54,19 +56,20 @@ export function frameSettings(scrim: HTMLElement, foldNames: [string, string], c
   const redraw = (): void => { if (!queued) queued = requestAnimationFrame(draw); };
 
   const move = (x: number, y: number): void => {
-    const box = frame.getBoundingClientRect();
+    const box = frame.getBoundingClientRect(), zoom = rootZoom();
     if (!box.width) return;
-    const left = box.left - offset.x, top = box.top - offset.y;
-    const nx = Math.min(Math.max(x, 48 - box.width - left), window.innerWidth - 48 - left);
-    const ny = Math.min(Math.max(y, -top), window.innerHeight - 44 - top);
+    const left = box.left / zoom - offset.x, top = box.top / zoom - offset.y;
+    const nx = Math.min(Math.max(x, 48 - box.width / zoom - left), window.innerWidth / zoom - 48 - left);
+    const ny = Math.min(Math.max(y, -top), window.innerHeight / zoom - 44 - top);
     offset = { x: nx, y: ny };
     pair.style.translate = nx || ny ? `${nx}px ${ny}px` : "";
   };
   head.addEventListener("pointerdown", (event) => {
-    if (event.button !== 0 || (event.target as Element).closest("button, input, select") || frame.offsetWidth >= window.innerWidth) return;
+    const zoom = rootZoom();
+    if (event.button !== 0 || (event.target as Element).closest("button, input, select") || frame.offsetWidth >= window.innerWidth / zoom) return;
     const start = { ...offset }, x = event.clientX, y = event.clientY;
     head.setPointerCapture(event.pointerId);
-    const drag = (next: PointerEvent): void => move(start.x + next.clientX - x, start.y + next.clientY - y);
+    const drag = (next: PointerEvent): void => move(start.x + (next.clientX - x) / zoom, start.y + (next.clientY - y) / zoom);
     const done = (): void => {
       head.removeEventListener("pointermove", drag);
       head.removeEventListener("pointerup", done);
@@ -118,7 +121,7 @@ export function frameSettings(scrim: HTMLElement, foldNames: [string, string], c
       try { const told = JSON.parse(kept(SPOT) ?? "{}") as { x?: unknown; y?: unknown }; if (typeof told.x === "number" && typeof told.y === "number") spot = { x: told.x, y: told.y }; } catch { /* the middle */ }
       offset = { x: 0, y: 0 };
       pair.style.translate = "";
-      if (frame.offsetWidth < window.innerWidth) move(spot.x, spot.y);
+      if (frame.offsetWidth < window.innerWidth / rootZoom()) move(spot.x, spot.y);
       draw();
     },
     redraw,
