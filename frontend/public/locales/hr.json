@@ -202,6 +202,7 @@
   "save.conflict": "Ovaj se projekt promijenio negdje drugdje",
   "save.reload": "Ponovno učitaj",
   "save.keep": "Zadrži moju kopiju",
+  "save.keep.hint": "Spremi verziju ovog prozora preko vanjske promjene",
   "save.recover": "Pronađene su nespremljene promjene",
   "save.restore": "Vrati",
   "save.discard": "Odbaci",
