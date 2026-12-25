@@ -75,6 +75,7 @@ export function assistantPane(): DockChatPane {
           waiting.remove();
           line("note", error instanceof Error ? error.message : String(error));
           turns.pop();
+          return false;
         } finally {
           busy = false;
         }

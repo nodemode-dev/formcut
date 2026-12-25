@@ -1,5 +1,6 @@
 import type { ConsentChoice, ConsentRequest, DockAdapter, DockAgentStatus, DockChannel, DockErrorKind, DockProgramStatus, DockTerminal, PtyKind, StoredChoice, StoredChoiceState } from "./dock/adapter";
 import { Dock } from "./dock/dock";
+import { dockIcon } from "./dock/icons";
 import "./dock/dock.css";
 import "./styles/dock-tokens.css";
 import { socketTicket, windowKey, WINDOW_KEY_HEADER } from "./engine/window-key";
@@ -187,7 +188,7 @@ const adapter: DockAdapter<Extra> = {
   isDockChord: (event) => event.code === "KeyJ" && (event.metaKey || event.ctrlKey) && !event.shiftKey && !event.altKey && available(),
   chordLabel: () => keyLabel("mod+j"),
   tabs: () => ({ builtin: ["shell", "claude", "codex", "cursor", "antigravity", "grok", "opencode", "ollama"].filter(() => !onAndroid()).concat(assistantOn() ? ["chat"] : []) as Array<Kind | "chat">,
-    own: onAndroid() ? [{ id: "termux", label: t("termux.title"), icon: "terminal", mount: termuxTab }] : [],
+    own: onAndroid() ? [{ id: "termux", label: t("termux.title"), icon: dockIcon("termux", 14), mount: termuxTab }] : [],
   }),
   firstRun: startDockTour,
   strings: {
