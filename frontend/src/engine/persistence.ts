@@ -4,14 +4,17 @@ import { blankProject, type ProjectFormat } from "./seed";
 
 const API = "/api/projects";
 export const SAVE_CONFLICT = "formcut:save-conflict";
+export const SAVE_FILE_ERROR = "formcut:save-file-error";
 
 export interface ProjectSummary {
   id: string;
   title: string;
+  fileError?: string;
 }
 
 interface ProjectRecord {
   revision?: number;
+  fileError?: string;
   id: string;
   title: string;
   width: number;
@@ -56,10 +59,11 @@ export async function saveProject(engine: ProjectEngine): Promise<ProjectSummary
       const current = engine.snapshot;
       const unchanged = signature === JSON.stringify([current.title, engine.baseFormat, current.timelines, current.activeTimeline]);
       engine.dispatch("project.saved", { id: record.id, revision: record.revision, unchanged });
+      window.dispatchEvent(new CustomEvent(SAVE_FILE_ERROR, { detail: record.fileError ?? "" }));
       void clearJournal(key);
       if (journalKey(engine) !== key) void clearJournal(journalKey(engine));
     }
-    return { id: record.id, title: record.title };
+    return { id: record.id, title: record.title, fileError: record.fileError };
   } catch {
     return null;
   }
@@ -251,6 +255,7 @@ export async function saveProjectChecked(engine: ProjectEngine, over?: number): 
       const current = engine.snapshot;
       const unchanged = signature === JSON.stringify([current.title, engine.baseFormat, current.timelines, current.activeTimeline]);
       engine.dispatch("project.saved", { id: record.id, revision: record.revision, unchanged });
+      window.dispatchEvent(new CustomEvent(SAVE_FILE_ERROR, { detail: record.fileError ?? "" }));
     }
     return "saved";
   } catch {

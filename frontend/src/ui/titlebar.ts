@@ -4,7 +4,7 @@ import { barMenu } from "./menu-bar";
 import { text } from "../i18n/text";
 import { escapeHtml } from "./safe-text";
 import type { ProjectEngine } from "../engine/project";
-import { listProjects, newProject, openProject, saveProject, installAutosave, keepMyCopy, SAVE_CONFLICT } from "../engine/persistence";
+import { listProjects, newProject, openProject, saveProject, installAutosave, keepMyCopy, SAVE_CONFLICT, SAVE_FILE_ERROR } from "../engine/persistence";
 import { exportProject } from "./export-job";
 import { api } from "../engine/api";
 import { icon } from "./icons";
@@ -168,6 +168,15 @@ export function buildTitlebar(engine: ProjectEngine, actions?: AppActions): HTML
     showToast(detail.message, detail.action);
     hideToastSoon(detail.action ? 12000 : 4000);
   });
+  // the project file that could not be written: said once, and kept on the save state until a write works
+  window.addEventListener(SAVE_FILE_ERROR, (event) => {
+    const message = (event as CustomEvent<string>).detail;
+    if (saved.title === message) return;
+    saved.title = message;
+    if (!message) return;
+    showToast(message);
+    hideToastSoon(8000);
+  });
 
   const fileBtn = el.querySelector<HTMLElement>('[data-ref="file"]')!;
   const menu = document.createElement("div");
@@ -197,6 +206,7 @@ export function buildTitlebar(engine: ProjectEngine, actions?: AppActions): HTML
       const chosen = await api<{ paths: string[] }>("/api/system/choose", { kind: "save", title: t("file.saveAs"), defaultName: `${saved.title || "Untitled"}.fmc` });
       if (!chosen.paths.length) return;
       const written = await api<{ path: string }>("/api/project-files/save", { projectId: saved.id, path: chosen.paths[0] });
+      saved.title = "";
       showToast(`${t("file.savedTo")} ${written.path}`);
     } catch (error) {
       showToast(error instanceof Error ? error.message : t("toast.savefail"));
@@ -224,8 +234,8 @@ export function buildTitlebar(engine: ProjectEngine, actions?: AppActions): HTML
         if (dialogs.available) { await saveAs(); return; }
       }
     }
-    showToast(result ? t("toast.saved") : t("toast.savefail"));
-    hideToastSoon(2500);
+    showToast(result ? result.fileError || t("toast.saved") : t("toast.savefail"));
+    hideToastSoon(result?.fileError ? 8000 : 2500);
   };
   if (actions) {
     actions.save = () => void doSave();
