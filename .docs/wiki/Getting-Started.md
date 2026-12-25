@@ -8,7 +8,7 @@ The Android app is `formcut-<version>-android-arm64.apk` on the same release, wh
 
 ## Requirements for running from source
 
-Node 18 or newer, Python 3.11 or newer, git, and `ffmpeg` and `ffprobe`. FormCut uses the ones on PATH; when it finds none, it downloads its own checked LGPL build on first run (`FORMCUT_FFMPEG_AUTO=0` turns that off). Rust (https://rustup.rs) is optional for development: with it, the boot builds the native kernels once (`setup/build_native_gpu`); without it the engine runs its slower Python path. Building the desktop app needs Rust and the Tauri 2 system packages.
+Node 18 or newer, Python 3.11 to 3.13, git, and `ffmpeg` and `ffprobe`. FormCut uses the ones on PATH; when it finds none, it downloads its own checked LGPL build on first run (`FORMCUT_FFMPEG_AUTO=0` turns that off). Rust (https://rustup.rs) is optional for development: with it, the boot builds the native kernels once (`setup/build_native_gpu`); without it the engine runs its slower Python path. Building the desktop app needs Rust and the Tauri 2 system packages.
 
 ## Run in development
 
