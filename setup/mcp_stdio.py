@@ -14,10 +14,10 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
-import tempfile
 import time
 import urllib.request
 from pathlib import Path
+from typing import BinaryIO
 
 ROOT = Path(__file__).resolve().parent.parent
 BACKEND = ROOT / "backend"
@@ -28,7 +28,6 @@ CANDIDATES = (
     ROOT / "mcp" / ".venv" / "Scripts" / "python.exe",
 )
 SOURCE_RUN = "http://127.0.0.1:8040"
-LOG = Path(tempfile.gettempdir()) / "formcut-engine-mcp.log"
 
 
 def say(text: str) -> None:
@@ -62,6 +61,17 @@ def answers(base: str) -> bool:
         return False
 
 
+def start_log() -> BinaryIO:
+    try:
+        from app.paths import data_root
+
+        folder = data_root() / "Logs"
+        folder.mkdir(parents=True, exist_ok=True)
+        return open(folder / "mcp-start.log", "ab")
+    except OSError:
+        return open(os.devnull, "ab")
+
+
 def start_engine() -> None:
     python = next((p for p in CANDIDATES[:2] if p.exists()), None)
     if python is None:
@@ -74,8 +84,9 @@ def start_engine() -> None:
             key, sep, value = line.strip().partition("=")
             if sep and key and not key.startswith("#"):
                 env.setdefault(key.strip(), value.strip().strip("\"'"))
-    say(f"starting the engine on {SOURCE_RUN} (log: {LOG})")
-    with open(LOG, "ab") as log:
+    with start_log() as log:
+        where = log.name
+        say(f"starting the engine on {SOURCE_RUN} (log: {where})")
         subprocess.Popen(
             [str(python), "-m", "uvicorn", "app.main:app", "--host", "127.0.0.1", "--port", "8040"],
             cwd=BACKEND,
@@ -90,7 +101,7 @@ def start_engine() -> None:
             say("engine ready")
             return
         time.sleep(0.5)
-    say(f"the engine did not answer within two minutes; see {LOG}")
+    say(f"the engine did not answer within two minutes; see {where}")
 
 
 def main() -> None:
