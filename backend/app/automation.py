@@ -25,6 +25,18 @@ _history = {}
 _redo = {}
 
 
+def _stored(project: dict) -> dict:
+    """The document as it is kept: checked, with the project's own frame format, not the open sequence's."""
+    checked = validate_document(project)
+    for field in ("width", "height", "fps"):
+        if checked["timelines"][checked["activeTimeline"]].get(field):
+            if field in project:
+                checked[field] = project[field]
+            else:
+                checked.pop(field)
+    return checked
+
+
 def _partner(timeline: dict, clip: dict) -> tuple[dict, dict] | None:
     """A picture's detached sound or a sound's picture, while they are linked and the partner's track is not locked."""
     for track in timeline["tracks"]:
@@ -315,7 +327,10 @@ def apply_edit(project: dict, command: dict):
         from .media import _find
 
         clip = located[1]
-        canvas = (float(project.get("width") or 1920), float(project.get("height") or 1080))
+        canvas = (
+            float(timeline.get("width") or project.get("width") or 1920),
+            float(timeline.get("height") or project.get("height") or 1080),
+        )
         if clip.get("kind") == "device":
             seed = command.get("seed")
             made = compose_camera(
@@ -942,6 +957,15 @@ def apply_edit(project: dict, command: dict):
             from . import rates
 
             patch["fps"] = rates.number(rates.exact(patch["fps"]))
+        if "activeTimeline" in patch:
+            project["activeTimeline"] = patch["activeTimeline"]
+            timeline = project["timelines"][int(command.get("timeline", patch["activeTimeline"]))]
+        for field in ("width", "height", "fps"):
+            # with several sequences the format is the open one's own, as in the window
+            if field in patch and len(project["timelines"]) > 1:
+                timeline[field] = patch.pop(field)
+            elif field in patch:
+                timeline.pop(field, None)
         project.update(patch)
     else:
         raise ValueError("Unknown editing command")
@@ -1089,8 +1113,8 @@ def dispatch(method: str, params: dict):
         project = store.get_project(project_id)
         if not project:
             raise ValueError("Project not found")
-        rate = float(params.get("rate") or project["fps"])
         timeline = project["timelines"][int(project.get("activeTimeline", 0))]
+        rate = float(params.get("rate") or timeline.get("fps") or project["fps"])
         clips = [c for track in timeline["tracks"] for c in track["clips"] if c.get("kind") == "video" and c.get("mediaId")]
         maps = {m: cached(m) for m in {c["mediaId"] for c in clips}}  # a map that does not read back whole is measured again
         missing = sorted(m for m, found in maps.items() if found is None)
@@ -1483,7 +1507,7 @@ def dispatch(method: str, params: dict):
                 {"id": uuid.uuid4().hex, "name": "Timeline 1", "tracks": [{"id": uuid.uuid4().hex, "name": "Video", "clips": []}]}
             ],
         }
-        project = validate_document(project)
+        project = _stored(project)
         project.update(id=uuid.uuid4().hex, revision=1)
         return store.save_project(project)
     if method in ("job.status", "job.cancel"):
@@ -1544,16 +1568,22 @@ def dispatch(method: str, params: dict):
                         if spot["start"] != cursor:
                             spot["start"] = round(cursor * 100) / 100
                         cursor = spot["start"] + spot["duration"]
-            project = validate_document(project)
-            _history.setdefault(project_id, []).append(before)
+            project = _stored(project)
+            _history.setdefault(project_id, []).append((version + 1, before))
             _history[project_id] = _history[project_id][-50:]
             _redo[project_id] = []
         elif method in ("project.undo", "project.redo"):
             source, target = (_history, _redo) if method == "project.undo" else (_redo, _history)
             if not source.get(project_id):
                 raise ValueError("No history in this engine session")
-            target.setdefault(project_id, []).append(before)
-            project = source[project_id].pop()
+            made, project = source[project_id][-1]
+            if made != version:
+                raise ValueError("The project changed after that edit; read it and edit again")
+            source[project_id].pop()
+            target.setdefault(project_id, []).append((version + 1, before))
+            # the step below made the document just restored: it now stands at the new revision
+            if source[project_id] and source[project_id][-1][0] == int(project.get("revision", 0)):
+                source[project_id][-1] = (version + 1, source[project_id][-1][1])
         else:
             raise ValueError("Unknown API method")
         project["revision"] = version + 1
