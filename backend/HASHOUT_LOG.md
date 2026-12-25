@@ -2,6 +2,15 @@
 
 Reasoning behind engine changes, newest first.
 
+## 2.38.2 · saving, project files, agent edits, export and sound (`automation.py`, `project_files.py`, `project_packages.py`, `store.py`, `render_api.py`, `audio_render.py`, `alpha_export.py`, `media.py`, `subtitles.py`, `terminal.py`, `form_secrets.py`, `agent_lookup.py`)
+
+- **Project files.** A `.fmc` whose document differs from the stored project of its id opens as a second project; one file belongs to one project. A project already rewritten with a sequence's format keeps it.
+- **Sync folders.** Packages are named `<title> <id>.fc`; an older `<title>.fc` stays and is no longer updated.
+- **Export.** Workers take turns at short blocks in a bounded queue (one span per worker would run them one after another). The resume cache stops at 1 GB or when the disk is nearly full.
+- **Reverse.** It reads the original, not the proxy (the proxy stand-in in `reverse_media` is gone). Copies made before are rebuilt at the next Reverse.
+- **Cuts.** Moves and cuts land on the frame grid (48 kHz for sound). `timeline.nest` keeps its old rounding.
+- **Not covered.** A cloud sign-in browser still ends with the app on Windows.
+
 ## 2.38.0 · which keys are saved is answered without opening the keychain (`key_index.py` new; `keys.py`; `providers.py`, `tiktok.py`, `instagram.py`, `cloud.py`, `generate.py`, `stock.py`, `tts.py`; `window_notes.py` new)
 
 - **Before.** Every status (the provider list, the language models, what is connected) read the keys themselves, so opening Settings could make macOS ask for the keychain password, and saving one key read and wrote all of them.

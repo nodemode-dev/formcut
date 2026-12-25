@@ -2,6 +2,12 @@
 
 Reasoning behind the shell's startup, newest first.
 
+## 2.38.2 · quitting stops FFmpeg, settings survive a reload (`src/main.rs`, `src/window_store.rs`, `src/win_job.rs`, `src/desktop_entry.rs`)
+
+- On macOS and Linux the shell ends the FFmpeg and ffprobe processes under the engine as it quits; the engine itself is still killed, not asked to stop.
+- The Windows job allows breakaway; no opener asks for it yet.
+- Not built here (no WebKit), not run on macOS or Windows.
+
 ## 2.38.1 · no browser menu inside an extension's panel (`src/browser_menu.rs` new; `src/engine_lifecycle.rs` the main window; `src/main.rs`)
 
 - An extension's panel is a sandboxed frame the page cannot reach. `initialization_script_for_all_frames` runs the family's one script in every frame of the window: it hides the browser's menu there except where text is typed, and does nothing in the window's own page, which has `browser-menu.ts`.

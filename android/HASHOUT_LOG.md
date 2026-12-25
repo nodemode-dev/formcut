@@ -2,6 +2,10 @@
 
 Reasoning behind the Android app, newest first.
 
+## 2.38.2 · a shared file is imported once and keeps its name (`MainActivity.kt`, `Files.kt`, `Engine.kt`)
+
+- The share is not imported again after the process is restored, names keep letters of any alphabet (up to 240 bytes), and a failed engine start is not remembered. The retry happens when the window is next created, not from `onStart`. Read only; Android was not built.
+
 ## 2.37.1 · the FFmpeg record names 7.1.5-3, which has the Android build
 
 - **Why.** formai-binaries published `ffmpeg-7.1.5-3`: the four desktop archives of 7.1.5-2 byte for byte under new names, plus `aarch64-linux-android`. The record named 7.1.5-2, which has no Android archive, so `setup/android_binaries.py` stopped unless `FORMAI_ANDROID_FFMPEG_RELEASE` pointed elsewhere.
