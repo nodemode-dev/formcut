@@ -10,6 +10,7 @@ non-normal blend mode over nothing has no transparent meaning and comes out as i
 
 import math
 import subprocess
+import wave
 import zipfile
 from pathlib import Path
 
@@ -70,6 +71,22 @@ def _resized(picture: np.ndarray, width: int, height: int) -> np.ndarray:
     return np.clip(np.round(colour), 0, 255).astype(np.uint8)
 
 
+def _pack_sound(archive: zipfile.ZipFile, mix: Path, gain_of) -> bool:
+    """The mix into the zip as audio.wav, at the loudness asked for; a silent one is left out."""
+    with wave.open(str(mix), "rb") as source:
+        shape = source.getparams()
+        samples = np.frombuffer(source.readframes(shape.nframes), "<i2")
+    if not samples.any():
+        return False
+    gain = gain_of(mix) if gain_of else None
+    if gain is not None:
+        samples = np.clip(np.round(samples * 10 ** (gain / 20)), -32768, 32767).astype("<i2")
+    with archive.open("audio.wav", "w", force_zip64=True) as entry, wave.open(entry, "wb") as out:
+        out.setparams(shape)
+        out.writeframes(samples.tobytes())
+    return True
+
+
 def export_transparent(
     project: dict,
     job_id: str,
@@ -82,8 +99,8 @@ def export_transparent(
     audio_kbps: int | None = None,
     gain_of=None,
 ) -> dict:
-    """Renders the project with no background into a format that carries alpha; returns the job's result. A png zip
-    holds pictures only; mov and webm carry the mix."""
+    """Renders the project with no background into a format that carries alpha; returns the job's result. Mov and webm
+    carry the mix; a png zip holds it as audio.wav beside the frames, when there is anything to hear."""
     spec = FORMATS.get(fmt)
     if spec is None:
         raise ValueError("A transparent export is mov (ProRes 4444), webm (VP9 with alpha) or png (a zip of frames)")
@@ -100,7 +117,11 @@ def export_transparent(
         outputs.mkdir(parents=True, exist_ok=True)
         archive = zipfile.ZipFile(final, "w", zipfile.ZIP_STORED) if fmt == "png" else None
         out_w, out_h = size or (width, height)
-        if archive is None:
+        heard = False
+        if archive is not None:
+            render_audio(project, audio, cancelled)
+            heard = _pack_sound(archive, audio, gain_of)
+        else:
             render_audio(project, audio, cancelled)
             sound = ["-c:a", "pcm_s16le" if fmt == "mov" else "libopus"]
             if audio_kbps:
@@ -152,6 +173,7 @@ def export_transparent(
             "fps": fps,
             "frames": count,
             "transparent": True,
+            **({"soundFile": "audio.wav"} if heard else {}),
         }
     except BaseException:
         if process and process.poll() is None:
