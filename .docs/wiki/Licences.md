@@ -34,6 +34,7 @@ The full licence text of everything that ships (the Python runtime and packages,
 | tauri, tauri-build | MIT OR Apache-2.0 | shell | ship |
 | tauri-plugin-shell | MIT OR Apache-2.0 | sidecar spawn | ship |
 | tauri-plugin-dialog | MIT OR Apache-2.0 | failure dialog | ship |
+| tauri-plugin-single-instance | MIT OR Apache-2.0 | a second start brings the running window forward | ship |
 | regex (crate) | MIT OR Apache-2.0 | port line matching | ship |
 | cssparser, selectors, dtoa-short, option-ext (crates) | MPL-2.0 | Tauri's HTML handling (tauri-utils), linked unedited, source at crates.io | ship |
 | r-efi (crate) | MIT OR Apache-2.0 OR LGPL-2.1-or-later | used under MIT | ship |

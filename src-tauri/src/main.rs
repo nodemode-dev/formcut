@@ -76,6 +76,10 @@ fn kill_backend(handle: &tauri::AppHandle) {
         win_job::end();
         #[cfg(unix)]
         let media = media_processes(child.pid());
+        #[cfg(unix)]
+        if stop_gently(child.pid()) {
+            return;
+        }
         let _ = child.kill();
         #[cfg(unix)]
         if !media.is_empty() {
@@ -85,6 +89,27 @@ fn kill_backend(handle: &tauri::AppHandle) {
                 .status();
         }
     }
+}
+
+#[cfg(unix)]
+fn stop_gently(engine: u32) -> bool {
+    let signal = |name: &str| {
+        std::process::Command::new("kill")
+            .args([name, &engine.to_string()])
+            .stderr(std::process::Stdio::null())
+            .status()
+            .is_ok_and(|status| status.success())
+    };
+    if !signal("-TERM") {
+        return false;
+    }
+    for _ in 0..60 {
+        std::thread::sleep(std::time::Duration::from_millis(50));
+        if !signal("-0") {
+            return true;
+        }
+    }
+    false
 }
 
 #[cfg(unix)]
@@ -151,6 +176,9 @@ fn main() {
     #[cfg(target_os = "linux")]
     let builder = builder.manage(desktop_entry::DesktopEntry::default());
     let app = builder
+        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
+            reveal::bring_forward(app)
+        }))
         .invoke_handler(tauri::generate_handler![
             reveal::app_ready,
             desktop_entry_status,
