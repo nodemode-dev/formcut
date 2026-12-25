@@ -5,7 +5,7 @@ import wave
 import numpy as np
 
 from .catalogue import AUDIO_CHAINS, audio_chain
-from .media import MEDIA_DIR, _ffprobe, reversed_path
+from .media import MEDIA_DIR, _ffprobe, picture_start, reversed_path
 from .processes import communicate
 from .render_document import flatten, nested_project
 from .timing import fade_at, source_delta, source_time, volume_at
@@ -209,6 +209,7 @@ def mix_audio(project: dict, cancelled=lambda: False, meters: dict | None = None
             if nested is None:
                 continue
             samples = mix_audio(nested, cancelled)[round(float(clip.get("sourceIn", 0)) * RATE) :]
+            samples = time_stretch(samples, clip, int(duration * RATE), cancelled)
         else:
             if clip["kind"] not in ("video", "audio") or not clip.get("mediaId"):
                 continue
@@ -268,7 +269,7 @@ def processed_clip_audio(clip: dict, path, cancelled=lambda: False) -> np.ndarra
             "-ss",
             # fixed-point: str() writes a source In under 0.0001 s (a few samples) as 2.08e-05, which ffmpeg refuses,
             # so the clip played silent
-            f"{float(clip.get('sourceIn') or 0):.9f}",
+            f"{picture_start(path) + float(clip.get('sourceIn') or 0):.9f}",
             "-i",
             str(path),
             # X8: a screen recording keeps the microphone and the desktop
@@ -280,6 +281,8 @@ def processed_clip_audio(clip: dict, path, cancelled=lambda: False) -> np.ndarra
             "-t",
             f"{span:.9f}",
             "-vn",
+            "-af",
+            "aresample=first_pts=0",
             "-f",
             "f32le",
             "-ar",

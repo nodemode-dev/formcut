@@ -38,7 +38,7 @@ from .frame_cache import FrameCache, ReadAhead
 from .matte_cache import matte_key, sample_times
 from .matte_cache import progress as matte_progress
 from .matte_cache import store as matte_store
-from .media import MEDIA_DIR, reversed_path
+from .media import MEDIA_DIR, reversed_path, reversed_ready
 from .media import has_audio as media_has_audio
 from .paths import DATA_DIR
 from .render_document import validate_document
@@ -1260,7 +1260,9 @@ def clip_audio(body: ClipAudioInput):
                     "audioFx",
                     "audioStream",
                 )
-            },
+            }
+            # raised when the way the sound is read changes, so a buffer cached the old way is not served
+            | {"read": 2, "rebuilt": bool(clip.get("reversed")) and reversed_ready(media_id)},
             sort_keys=True,
             default=str,
         ).encode(),
