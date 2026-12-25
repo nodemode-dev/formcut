@@ -62,6 +62,8 @@ python -m pytest tests -q
 
 Only the maintainer pushes to `main`. Everyone else forks the repository and opens a pull request into `main`, which the pull request template walks through. A pull request merges when all seven checks pass on an up-to-date branch and the maintainer has approved it after its last push. Other branches run no checks until they are proposed for `main`.
 
+So that GitHub credits the work to you, read the organization's [contributing page](https://github.com/nodemode-dev/.github/blob/main/CONTRIBUTING.md) before you commit.
+
 ## Releases
 
 A release is a version, and only the maintainer makes one: after the version is bumped on
