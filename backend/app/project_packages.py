@@ -48,8 +48,12 @@ def _clips(document: dict):
 
 
 def _media_uses(document: dict):
-    """(clip, media id) for every media a clip uses: its own, and a device clip's screen sources (which a device-only
-    project would otherwise leave out of its package, and whose ids a package restore would leave pointing nowhere)."""
+    """(holder, media id) for every media the project uses: its background picture, a clip's own, and a device clip's
+    screen sources (which a device-only project would otherwise leave out of its package, and whose ids a package
+    restore would leave pointing nowhere)."""
+    background = document.get("background")
+    if isinstance(background, dict) and background.get("mediaId"):
+        yield background, background["mediaId"]
     for clip in _clips(document):
         if clip.get("mediaId"):
             yield clip, clip["mediaId"]
@@ -158,9 +162,15 @@ def sync_after_save(project: dict) -> Path | None:
     if folder is None:
         return None
     built = build(project["id"])
-    target = folder / f"{_safe_name(document.get('title') or project.get('title') or 'project')}.fc"
-    shutil.copyfile(built, target)
-    built.unlink(missing_ok=True)
+    # the id keeps two projects of one title apart
+    target = folder / f"{_safe_name(document.get('title') or project.get('title') or 'project')} {project['id'][:8]}.fc"
+    partial = folder / f".{uuid.uuid4().hex}.part"
+    try:
+        shutil.copyfile(built, partial)
+        partial.replace(target)
+    finally:
+        partial.unlink(missing_ok=True)
+        built.unlink(missing_ok=True)
     return target
 
 
@@ -316,7 +326,11 @@ def unpack_document(path: Path) -> tuple[dict, dict, dict, dict]:
 
 
 def rewrite_references(document: dict, replacements: dict) -> None:
-    """Every media, LUT, shader and font id the clips name, replaced where `replacements` maps it (in place)."""
+    """Every media, LUT, shader and font id the clips and the background name, replaced where `replacements` maps it
+    (in place)."""
+    background = document.get("background")
+    if isinstance(background, dict) and background.get("mediaId") in replacements:
+        background["mediaId"] = replacements[background["mediaId"]]
     for clip in _clips(document):
         for holder, field in [(clip, "lutId"), (clip, "shaderId"), (clip, "mediaId"), (clip.get("textStyle") or {}, "fontId")]:
             if holder.get(field) in replacements:
