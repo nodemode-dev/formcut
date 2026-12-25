@@ -253,8 +253,7 @@ def apply_edit(project: dict, command: dict):
     located = next(((t, c) for t in timeline["tracks"] for c in t["clips"] if c["id"] == command.get("clipId")), None)
     # a locked track keeps its clips, and takes none
     if operation.startswith("clip.") and (
-        (located and located[0].get("locked"))
-        or (operation in ("clip.add", "clip.move") and timeline["tracks"][track_index].get("locked"))
+        (located and located[0].get("locked")) or (operation in ("clip.add", "clip.move") and timeline["tracks"][track_index].get("locked"))
     ):
         raise ValueError("The clip's track is locked")
     if operation == "clip.add":
