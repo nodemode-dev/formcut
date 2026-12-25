@@ -284,7 +284,7 @@ def reveal(path: Path) -> dict:
     command = (
         ["open", "-R", str(path)]
         if system == "Darwin"
-        else ["explorer", f"/select,{path}"]
+        else ["explorer", "/select,", str(path)]
         if system == "Windows"
         else ["xdg-open", str(path.parent)]
     )

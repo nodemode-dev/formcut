@@ -1055,7 +1055,7 @@ def reveal_media(media_id: str) -> dict:
     if sys.platform == "darwin":
         command = ["open", "-R", str(path)]
     elif sys.platform == "win32":
-        command = ["explorer", f"/select,{path}"]
+        command = ["explorer", "/select,", str(path)]
     else:
         command = ["xdg-open", str(path.parent)]
     try:
