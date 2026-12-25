@@ -1,5 +1,6 @@
 import copy
 import itertools
+import math
 import shutil
 import tempfile
 import threading
@@ -9,7 +10,7 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.concurrency import run_in_threadpool
 
-from . import agent_access, jobs, store
+from . import agent_access, jobs, rates, store
 from .catalogue import catalogue
 from .media import ingest_path, list_media
 from .orchestration import SessionInput, note_operation, open_session
@@ -57,13 +58,38 @@ MIXER_BUS = {"name", "gain", "pan", "inserts", "muted"}
 MIXER_MASTER = {"gain", "pan", "inserts"}
 
 
+def _grid(seconds: float, clip: dict, timeline: dict, project: dict) -> float:
+    """A time on the frame grid, or on the sample grid for sound: where the window puts cuts and moves."""
+    step = 48000 if clip.get("kind") == "audio" else float(rates.exact(timeline.get("fps") or project.get("fps") or 30))
+    return math.floor(seconds * step + 0.5) / step
+
+
+def _drop_animation(clip: dict, slot: str) -> None:
+    if clip.get("animations"):
+        kept = {name: value for name, value in clip["animations"].items() if name != slot}
+        if kept:
+            clip["animations"] = kept
+        else:
+            clip.pop("animations")
+
+
+def _cut_start(clip: dict) -> None:
+    """What belonged to the old head does not follow a new one."""
+    clip["fadeIn"] = 0
+    clip.pop("transitionIn", None)
+    _drop_animation(clip, "in")
+
+
+def _cut_end(clip: dict) -> None:
+    clip["fadeOut"] = 0
+    _drop_animation(clip, "out")
+
+
 def _tail(clip: dict, offset: float) -> dict:
     """The part of a clip from `offset` (clip seconds) on, as clip.split makes it, with a new id."""
     tail = copy.deepcopy(clip)
-    tail.update(
-        id=uuid.uuid4().hex, start=clip["start"] + offset, duration=clip["duration"] - offset, sourceIn=source_time(clip, offset), fadeIn=0
-    )
-    tail.pop("transitionIn", None)
+    tail.update(id=uuid.uuid4().hex, start=clip["start"] + offset, duration=clip["duration"] - offset, sourceIn=source_time(clip, offset))
+    _cut_start(tail)
     if clip.get("speedCurve"):
         tail["speedCurve"] = [{"t": 0, "speed": speed_at(clip, offset)}] + [
             {"t": p["t"] - offset, "speed": p["speed"]} for p in clip["speedCurve"] if p["t"] > offset
@@ -85,6 +111,7 @@ def _carve(track: dict, start: float, end: float) -> None:
             if clip_end > end + 1e-6:
                 kept.append(_tail(clip, end - clip["start"]))
             clip["duration"] = start - clip["start"]
+            _cut_end(clip)
             kept.append(clip)
         else:
             tail = _tail(clip, end - clip["start"])
@@ -137,6 +164,7 @@ def _place(project: dict, timeline: dict, command: dict) -> dict:
                     tail = _tail(each, at - each["start"])
                     tail["start"] = round((at + length) * 1000) / 1000
                     each["duration"] = at - each["start"]
+                    _cut_end(each)
                     moved.extend([each, tail])
             track["clips"] = moved
     for track, placed in places:
@@ -223,6 +251,12 @@ def apply_edit(project: dict, command: dict):
     timeline = project["timelines"][int(command.get("timeline", project.get("activeTimeline", 0)))]
     track_index = int(command.get("track", 0))
     located = next(((t, c) for t in timeline["tracks"] for c in t["clips"] if c["id"] == command.get("clipId")), None)
+    if operation.startswith("clip."):
+        # a locked track keeps its clips, and takes none
+        if (located and located[0].get("locked")) or (
+            operation in ("clip.add", "clip.move") and timeline["tracks"][track_index].get("locked")
+        ):
+            raise ValueError("The clip's track is locked")
     if operation == "clip.add":
         clip = copy.deepcopy(command["clip"])
         clip.setdefault("id", uuid.uuid4().hex)
@@ -379,37 +413,28 @@ def apply_edit(project: dict, command: dict):
         if not fits_track(located[1], timeline["tracks"][track_index]):
             raise ValueError("Audio goes on an audio track and pictures on a video track")
         partner = _partner(timeline, located[1]) if command.get("follow") else None
+        start = _grid(float(command["start"]), located[1], timeline, project)
         if partner:
-            partner[1]["start"] = round(max(0.0, partner[1]["start"] + float(command["start"]) - located[1]["start"]) * 100) / 100
+            moved = max(0.0, partner[1]["start"] + start - located[1]["start"])
+            partner[1]["start"] = _grid(moved, partner[1], timeline, project)
         located[0]["clips"].remove(located[1])
-        located[1]["start"] = float(command["start"])
+        located[1]["start"] = start
         timeline["tracks"][track_index]["clips"].append(located[1])
     elif operation == "clip.split":
         if not located:
             raise ValueError("Clip not found")
         clip = located[1]
-        offset = float(command["time"]) - clip["start"]
+        at = _grid(float(command["time"]), clip, timeline, project)
+        offset = at - clip["start"]
         if not 0 < offset < clip["duration"]:
             raise ValueError("Split must be inside the clip")
-        tail = copy.deepcopy(clip)
-        tail.update(
-            id=uuid.uuid4().hex,
-            start=clip["start"] + offset,
-            duration=clip["duration"] - offset,
-            sourceIn=source_time(clip, offset),
-            fadeIn=0,
-        )
-        tail.pop("transitionIn", None)
-        if clip.get("speedCurve"):
-            tail["speedCurve"] = [{"t": 0, "speed": speed_at(clip, offset)}] + [
-                {"t": p["t"] - offset, "speed": p["speed"]} for p in clip["speedCurve"] if p["t"] > offset
-            ]
-        tail["keyframes"] = [{**k, "t": k["t"] - offset} for k in clip.get("keyframes", [])]
+        tail = _tail(clip, offset)
+        tail["start"] = at
         partner = _partner(timeline, clip) if command.get("follow") else None
         clip["duration"] = offset
-        clip["fadeOut"] = 0
+        _cut_end(clip)
         located[0]["clips"].append(tail)
-        if partner and 0 < float(command["time"]) - partner[1]["start"] < partner[1]["duration"]:
+        if partner and 0 < _grid(float(command["time"]), partner[1], timeline, project) - partner[1]["start"] < partner[1]["duration"]:
             inner = {"op": "clip.split", "clipId": partner[1]["id"], "time": command["time"]}
             apply_edit(project, inner | ({"timeline": command["timeline"]} if "timeline" in command else {}))
             other = partner[0]["clips"][-1]
@@ -437,13 +462,13 @@ def apply_edit(project: dict, command: dict):
         for _, _, clip in members if command.get("follow") else []:
             partner = _partner(timeline, clip)
             if partner and all(partner[1] is not other for other in moving) and partner[1]["start"] + delta >= 0:
-                partner[1]["start"] = round((partner[1]["start"] + delta) * 100) / 100
+                partner[1]["start"] = _grid(partner[1]["start"] + delta, partner[1], timeline, project)
                 moving.append(partner[1])
         for index, track, clip in members:
             if d_track:
                 track["clips"].remove(clip)
                 tracks[index + d_track]["clips"].append(clip)
-            clip["start"] = max(0.0, round((clip["start"] + delta) * 100) / 100)
+            clip["start"] = max(0.0, _grid(clip["start"] + delta, clip, timeline, project))
     elif operation == "clips.remove":
         tracks = timeline["tracks"]
         for wanted in command["clipIds"]:
@@ -480,32 +505,20 @@ def apply_edit(project: dict, command: dict):
         return {"clipIds": made}
     elif operation == "clips.split":
         tracks = timeline["tracks"]
-        at = float(command["time"])
         made = []
         for wanted in command["clipIds"]:
             spot = next(((t, c) for t in tracks if not t.get("locked") for c in t["clips"] if c["id"] == wanted), None)
             if not spot:
                 continue
             track, clip = spot
+            at = _grid(float(command["time"]), clip, timeline, project)
             offset = at - clip["start"]
             if not 0.1 <= offset <= clip["duration"] - 0.1:
                 continue
-            tail = copy.deepcopy(clip)
-            tail.update(
-                id=uuid.uuid4().hex,
-                start=clip["start"] + offset,
-                duration=clip["duration"] - offset,
-                sourceIn=source_time(clip, offset),
-                fadeIn=0,
-            )
-            tail.pop("transitionIn", None)
-            if clip.get("speedCurve"):
-                tail["speedCurve"] = [{"t": 0, "speed": speed_at(clip, offset)}] + [
-                    {"t": p["t"] - offset, "speed": p["speed"]} for p in clip["speedCurve"] if p["t"] > offset
-                ]
-            tail["keyframes"] = [{**k, "t": k["t"] - offset} for k in clip.get("keyframes", [])]
+            tail = _tail(clip, offset)
+            tail["start"] = at
             clip["duration"] = offset
-            clip["fadeOut"] = 0
+            _cut_end(clip)
             track["clips"].append(tail)
             made.append(tail["id"])
         return {"clipIds": made}
@@ -543,7 +556,7 @@ def apply_edit(project: dict, command: dict):
         for piece in ordered[1:]:
             merged.extend({**copy.deepcopy(k), "t": k["t"] + at} for k in piece.get("keyframes") or [])
             at += piece["duration"]
-        first["duration"] = round((last["start"] + last["duration"] - first["start"]) * 100) / 100
+        first["duration"] = last["start"] + last["duration"] - first["start"]
         if merged:
             first["keyframes"] = sorted(merged, key=lambda k: k["t"])
         else:
@@ -556,30 +569,18 @@ def apply_edit(project: dict, command: dict):
             raise ValueError("Clip not found")
         track, clip = located
         hold = max(0.1, float(command.get("hold", 3)))
-        at = float(command["time"])
-        offset = at - clip["start"]
+        cut = _grid(float(command["time"]), clip, timeline, project)
+        offset = cut - clip["start"]
         if not 0.1 <= offset <= clip["duration"] - 0.1:
             raise ValueError("Place the time inside the clip")
-        tail = copy.deepcopy(clip)
-        tail.update(
-            id=uuid.uuid4().hex,
-            start=clip["start"] + offset + hold,
-            duration=clip["duration"] - offset,
-            sourceIn=source_time(clip, offset),
-            fadeIn=0,
-        )
-        tail.pop("transitionIn", None)
-        if clip.get("speedCurve"):
-            tail["speedCurve"] = [{"t": 0, "speed": speed_at(clip, offset)}] + [
-                {"t": p["t"] - offset, "speed": p["speed"]} for p in clip["speedCurve"] if p["t"] > offset
-            ]
-        tail["keyframes"] = [{**k, "t": k["t"] - offset} for k in clip.get("keyframes", [])]
+        tail = _tail(clip, offset)
+        tail["start"] = _grid(cut + hold, clip, timeline, project)
+        hold = tail["start"] - cut
         clip["duration"] = offset
-        clip["fadeOut"] = 0
-        cut = clip["start"] + clip["duration"]
+        _cut_end(clip)
         for other in track["clips"]:
             if other is not clip and other["start"] >= cut - 0.005:
-                other["start"] = round((other["start"] + hold) * 100) / 100
+                other["start"] = _grid(other["start"] + hold, other, timeline, project)
         still = {
             "id": uuid.uuid4().hex,
             "kind": "image",
@@ -621,11 +622,13 @@ def apply_edit(project: dict, command: dict):
             raise ValueError("Clip not found")
         track, clip = located
         span = clip["duration"]
-        at = clip["start"]
-        track["clips"].remove(clip)
-        for other in track["clips"]:
-            if other["start"] >= at:
-                other["start"] = round(max(0.0, other["start"] - span) * 100) / 100
+        partner = _partner(timeline, clip) if command.get("follow") else None
+        for held, gone in [(track, clip)] + ([partner] if partner else []):
+            at = gone["start"]
+            held["clips"].remove(gone)
+            for other in held["clips"]:
+                if other["start"] >= at:
+                    other["start"] = _grid(max(0.0, other["start"] - span), other, timeline, project)
     elif operation == "timeline.sync-angles":
         # Multicam sync by sound: the named timeline's tracks are lined up
         # against its first track by their sound; the offsets come back.
@@ -641,40 +644,32 @@ def apply_edit(project: dict, command: dict):
         # Extract over RPC: a span leaves every track, clips inside
         # it go, clips straddling it are cut into a head and a tail, and what
         # follows moves back by the length, the interface's own command.
-        start = min(float(command["start"]), float(command["end"]))
-        length = abs(float(command["end"]) - float(command["start"]))
+        start, end = (_grid(float(edge), {}, timeline, project) for edge in sorted((command["start"], command["end"]), key=float))
+        length = end - start
         if length <= 0.01:
             raise ValueError("A cut range needs a length")
-        end = start + length
         for track in timeline["tracks"]:
+            if track.get("locked"):
+                continue
             kept = []
             for clip in track["clips"]:
                 clip_end = clip["start"] + clip["duration"]
                 if clip_end <= start + 1e-6:
                     kept.append(clip)
                 elif clip["start"] >= end - 1e-6:
-                    clip["start"] = round((clip["start"] - length) * 1000) / 1000
+                    clip["start"] = _grid(clip["start"] - length, clip, timeline, project)
                     kept.append(clip)
                 elif clip["start"] >= start - 1e-6 and clip_end <= end + 1e-6:
                     continue
                 elif clip["start"] < start and clip_end > end:
-                    offset = end - clip["start"]
-                    tail = {
-                        **clip,
-                        "id": uuid.uuid4().hex,
-                        "start": start,
-                        "duration": max(0.05, clip_end - end),
-                        "sourceIn": source_time(clip, offset),
-                        "keyframes": [{**k, "t": k["t"] - offset} for k in clip.get("keyframes", [])],
-                    }
-                    if clip.get("speedCurve"):
-                        tail["speedCurve"] = [{"t": 0, "speed": speed_at(clip, offset)}] + [
-                            {"t": p["t"] - offset, "speed": p["speed"]} for p in clip["speedCurve"] if p["t"] > offset
-                        ]
+                    tail = _tail(clip, end - clip["start"])
+                    tail.update(start=start, duration=max(0.05, clip_end - end))
                     clip["duration"] = max(0.05, start - clip["start"])
+                    _cut_end(clip)
                     kept += [clip, tail]
                 elif clip["start"] < start:
                     clip["duration"] = max(0.05, start - clip["start"])
+                    _cut_end(clip)
                     kept.append(clip)
                 else:
                     offset = end - clip["start"]
@@ -686,6 +681,7 @@ def apply_edit(project: dict, command: dict):
                         ]
                     clip["duration"] = max(0.05, clip_end - end)
                     clip["start"] = start
+                    _cut_start(clip)
                     kept.append(clip)
             track["clips"] = kept
     elif operation == "clip.speed-curve":
@@ -954,8 +950,6 @@ def apply_edit(project: dict, command: dict):
             raise ValueError("Unknown project setting")
         patch = dict(command["patch"])
         if "fps" in patch:
-            from . import rates
-
             patch["fps"] = rates.number(rates.exact(patch["fps"]))
         if "activeTimeline" in patch:
             project["activeTimeline"] = patch["activeTimeline"]
@@ -967,6 +961,14 @@ def apply_edit(project: dict, command: dict):
             elif field in patch:
                 timeline.pop(field, None)
         project.update(patch)
+    elif operation == "project.background":
+        fill = command.get("background")
+        if not fill:
+            project.pop("background", None)
+        elif isinstance(fill, dict) and fill.get("type") in ("colour", "gradient", "image", "blur"):
+            project["background"] = copy.deepcopy(fill)
+        else:
+            raise ValueError("A background type is colour, gradient, image or blur")
     else:
         raise ValueError("Unknown editing command")
 
@@ -1443,7 +1445,6 @@ def dispatch(method: str, params: dict):
                 "clip.speed-curve",
                 "clip.animations",
                 "clip.pin-corner",
-                "clip.scenes",
                 "track.add",
                 "track.update",
                 "track.remove",
@@ -1566,7 +1567,7 @@ def dispatch(method: str, params: dict):
                     cursor = 0.0
                     for spot in track["clips"]:
                         if spot["start"] != cursor:
-                            spot["start"] = round(cursor * 100) / 100
+                            spot["start"] = _grid(cursor, spot, timeline, project)
                         cursor = spot["start"] + spot["duration"]
             project = _stored(project)
             _history.setdefault(project_id, []).append((version + 1, before))
