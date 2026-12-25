@@ -12,7 +12,7 @@ import java.net.URL
 object Files {
     const val MOST_BYTES = 4L * 1024 * 1024 * 1024
     private const val NAME_MAX = 120
-    private val unsafe = Regex("[^A-Za-z0-9 ._()-]")
+    private val unsafe = Regex("[^\\p{L}\\p{M}\\p{N} ._()-]")
 
     class TooLarge : IOException("too large")
 
@@ -35,7 +35,8 @@ object Files {
         if (uri.scheme != "content") throw IOException("only content: addresses are taken")
         if ((size(context, uri) ?: 0L) > MOST_BYTES) throw TooLarge()
         val given = displayName(context, uri)?.let { unsafe.replace(it, "_").trim('.', ' ') }.orEmpty()
-        val name = given.ifEmpty { "Shared file" }.take(NAME_MAX)
+        var name = given.ifEmpty { "Shared file" }.take(NAME_MAX)
+        while (name.toByteArray().size > 240) name = name.dropLast(1)
         val inbox = File(home(context), "Inbox").apply { mkdirs() }
         var target = File(inbox, name)
         var n = 2
