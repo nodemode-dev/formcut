@@ -16,7 +16,7 @@ from fastapi import APIRouter, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-from . import jobs, proxies, scenes, stabilise
+from . import jobs, outside, proxies, scenes, stabilise
 from .paths import DATA_DIR
 
 MEDIA_DIR = DATA_DIR / "media"
@@ -1095,7 +1095,7 @@ def reveal_media(media_id: str) -> dict:
     else:
         command = ["xdg-open", str(path.parent)]
     try:
-        subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        outside.start(command)
     except (OSError, subprocess.SubprocessError):
         return {"opened": False, "path": str(path), "detail": "No file manager is available on this machine; the path is above."}
     return {"opened": True, "path": str(path)}

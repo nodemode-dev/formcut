@@ -22,7 +22,6 @@ import contextlib
 import os
 import platform
 import shutil
-import subprocess
 import time
 import uuid
 from pathlib import Path
@@ -30,7 +29,7 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel
 
-from . import linking, media, store
+from . import linking, media, outside, store
 from .durable import read_json, write_json
 from .paths import DATA_DIR
 
@@ -289,7 +288,7 @@ def reveal(path: Path) -> dict:
         else ["xdg-open", str(path.parent)]
     )
     try:
-        subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        outside.start(command)
     except OSError as exc:
         return {"opened": False, "path": str(path), "detail": str(exc)}
     return {"opened": True, "path": str(path)}

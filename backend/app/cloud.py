@@ -28,7 +28,6 @@ import secrets
 import tempfile
 import threading
 import time
-import webbrowser
 from pathlib import Path
 from urllib.parse import urlencode
 
@@ -37,7 +36,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 
-from . import jobs, media
+from . import jobs, media, outside
 from .keys import read_sealed, write_sealed
 from .paths import DATA_DIR
 
@@ -367,7 +366,7 @@ def start(name: str, request: Request, body: StartInput | None = None) -> dict:
         key = "dropbox"  # the pasted code carries no state, so one Dropbox sign-in is pending at a time
     with _lock:
         _pending[key] = pending
-    return {"url": url, "opened": bool(body and body.open and webbrowser.open(url)), "paste": name == "dropbox"}
+    return {"url": url, "opened": bool(body and body.open and outside.open_url(url)), "paste": name == "dropbox"}
 
 
 @router.get("/google/callback", response_class=HTMLResponse)

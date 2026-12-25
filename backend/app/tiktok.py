@@ -24,7 +24,6 @@ import os
 import secrets
 import threading
 import time
-import webbrowser
 from pathlib import Path
 from urllib.parse import urlencode
 
@@ -33,7 +32,7 @@ from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import HTMLResponse
 from pydantic import BaseModel
 
-from . import jobs, media
+from . import jobs, media, outside
 from .keys import environment, read_sealed, write_sealed
 from .paths import DATA_DIR
 
@@ -284,7 +283,7 @@ def start(request: Request, body: StartInput | None = None) -> dict:
     query = {"client_key": app["clientKey"], "response_type": "code", "scope": SCOPES, "redirect_uri": redirect, "state": token}
     query.update(code_challenge=challenge(verifier), code_challenge_method="S256")
     url = f"{_authorize()}?{urlencode(query)}"
-    return {"url": url, "opened": bool(body and body.open and webbrowser.open(url))}
+    return {"url": url, "opened": bool(body and body.open and outside.open_url(url))}
 
 
 @router.get("/api/connect/tiktok/callback/", response_class=HTMLResponse)
