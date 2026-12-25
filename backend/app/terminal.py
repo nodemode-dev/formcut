@@ -117,7 +117,7 @@ class Session:
                 if POSIX and self.fd is not None:
                     view = memoryview(data)
                     while view and not self.closed:
-                        view = view[os.write(self.fd, view):]
+                        view = view[os.write(self.fd, view) :]
                 elif self.process and self.process.stdin:
                     self.process.stdin.write(data)
                     self.process.stdin.flush()

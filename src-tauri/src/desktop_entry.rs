@@ -73,7 +73,10 @@ fn quoted(path: &Path) -> String {
         .replace('`', "\\`")
         .replace('$', "\\$");
     let through = if text.contains('%') { "env " } else { "" };
-    format!("{through}\"{}\"", exec.replace('\\', "\\\\").replace('%', "%%"))
+    format!(
+        "{through}\"{}\"",
+        exec.replace('\\', "\\\\").replace('%', "%%")
+    )
 }
 
 fn value(path: &Path) -> String {
