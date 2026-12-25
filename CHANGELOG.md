@@ -2,6 +2,35 @@
 
 FormCut's releases from 2.37.0 on. Earlier releases are described on the Releases page, in their release commits and in the hashout logs.
 
+## 2.38.2
+
+A fix release for saving, cuts, export, sound and agent edits.
+
+### Changed
+
+- A project file that differs from the project FormCut already stores now opens as a second project, so an older file no longer replaces your newer work.
+- Clips you reversed before this version are rebuilt at full quality by themselves when FormCut starts, as long as the original footage is still there.
+- Project packages in a sync folder now carry a short id in their name, so two projects with the same title stay apart. The old package stays there and is no longer updated.
+- A transparent PNG export now includes the sound as audio.wav beside the frames.
+- Starting FormCut while it is open brings its window forward.
+
+### Fixed
+
+- After a project is changed from outside, Keep my copy saves your version and saving carries on. Undo during a save no longer makes a second copy of the project.
+- FormCut now tells you when the project file could not be written, also on the home screen, and the bar about an outside change says when it happened. An agent's undo no longer rolls back work you saved, and agents leave locked tracks and your frame size alone.
+- Splits, trims, inserts and moves land on frames, cut pieces no longer copy fades or transitions to the cut, and Ripple delete takes the linked sound with it.
+- Sound from phone and screen recordings stays in step, speed changes on nested clips change their sound, and Reverse keeps full quality and sound.
+- Long exports use far less memory and disk and say when the disk is full. Transparent MOV and WebM exports include sound and use the size you pick.
+- Caption files from Windows tools import with their accents, and symbols and blank lines survive export and import.
+- Project backgrounds travel with packages, can be undone and can be set by an agent. A failing sync folder no longer fills your disk with copies.
+- Agent questions, terminals, installs and chat hold up after a failure. Long pastes no longer freeze the app, and a refused keychain question no longer brings back an older key.
+- Quitting on macOS or Linux stops video processing and leaves no half-built copies or temporary folders behind, and an export cut off by a quit goes on at the next start.
+- On Windows, a browser opened for sign-in stays open after you quit, and Show in Explorer works with spaces in paths.
+- A reload keeps your settings, and the desktop app no longer stores another copy of them at every start.
+- Right-clicking selected text offers the system menu again. In a browser at other interface sizes, menus open where you click.
+- In the installed Linux app, shell tabs use your own libraries and search path.
+- On Android a shared file is imported once and keeps its name, a failed save says so, and a failed start is tried again when you reopen the app. Installing from source picks a supported Python.
+
 ## 2.38.1
 
 A small fix release: right-click and recordings.

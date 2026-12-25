@@ -2,7 +2,7 @@
   "format": "form-functions",
   "format_version": 1,
   "app": "formcut",
-  "app_version": "2.38.1",
+  "app_version": "2.38.2",
   "functions": [
     {
       "id": "transcribe",
