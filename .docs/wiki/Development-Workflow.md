@@ -21,7 +21,7 @@ How changes to formcut are made, checked and merged. The branch model and the pu
 
 ## What CI runs
 
-`.github/workflows/checks.yml` runs on pull requests into main and on pushes to main and `compile_v*`. A push to main that touches only documentation skips the run; pull requests always run, because the ruleset requires these checks.
+`.github/workflows/checks.yml` runs on pull requests into main and on pushes to main and `compile_v*`. A push that touches only documentation runs too, so the newest commit always has a result for a release.
 
 | Job | What it checks |
 | --- | --- |
