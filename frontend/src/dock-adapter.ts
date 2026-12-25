@@ -235,8 +235,12 @@ const adapter: DockAdapter<Extra> = {
       for (const later of [13000, 27000]) window.setTimeout(read, later);
     },
     answer: async (id: string, choice: ConsentChoice) => {
+      try {
+        await call(`/api/extensions/agent/${encodeURIComponent(id)}`, "POST", { result: choice });
+      } catch (err) {
+        if (!(err instanceof EngineError && err.status === 404)) throw err;
+      }
       open.delete(id);
-      await call(`/api/extensions/agent/${encodeURIComponent(id)}`, "POST", { result: choice });
     },
   },
   storedChoice: {

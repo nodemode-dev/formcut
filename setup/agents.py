@@ -41,7 +41,7 @@ DOCK = {
     "tabs": ["shell", "claude", "codex", "cursor", "antigravity", "grok", "opencode", "ollama"],
 }
 DOCK_DIR = ROOT / "frontend" / "src" / "dock"
-DOCK_VERSION = "2.3.1"
+DOCK_VERSION = "2.3.2"
 
 
 def dock_problems(folder: Path = DOCK_DIR) -> list[str]:
