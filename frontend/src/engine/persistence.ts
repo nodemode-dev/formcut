@@ -12,7 +12,33 @@ export interface ProjectSummary {
   fileError?: string;
 }
 
+/** Which projects' files could not be written at their last save, kept here so the home screen can say so. */
+const FILE_ERRORS = "formcut.file-errors";
+export function fileErrors(): Record<string, string> {
+  try { return JSON.parse(localStorage.getItem(FILE_ERRORS) ?? "{}") as Record<string, string>; } catch { return {}; }
+}
+export function noteFileError(id: string, message = ""): void {
+  const all = fileErrors();
+  if ((all[id] ?? "") === message) return;
+  if (message) all[id] = message;
+  else delete all[id];
+  try { localStorage.setItem(FILE_ERRORS, JSON.stringify(all)); } catch { return; }
+}
+
+/** The title and time of the stored copy, for saying what changed outside. */
+export async function storedCopy(id: string): Promise<{ title: string; updated: number } | null> {
+  try {
+    const res = await fetch(`${API}/${id}`);
+    if (!res.ok) return null;
+    const record = (await res.json()) as ProjectRecord;
+    return { title: record.title, updated: Number(record.updated) || 0 };
+  } catch {
+    return null;
+  }
+}
+
 interface ProjectRecord {
+  updated?: number;
   revision?: number;
   fileError?: string;
   id: string;
@@ -55,6 +81,7 @@ export async function saveProject(engine: ProjectEngine): Promise<ProjectSummary
     if (res.status === 409) window.dispatchEvent(new Event(SAVE_CONFLICT));
     if (!res.ok) return null;
     const record = (await res.json()) as ProjectRecord;
+    noteFileError(record.id, record.fileError);
     if (engine.snapshot.projectId === openId && engine.loadCount === opened) {
       const current = engine.snapshot;
       const unchanged = signature === JSON.stringify([current.title, engine.baseFormat, current.timelines, current.activeTimeline]);
@@ -251,6 +278,7 @@ export async function saveProjectChecked(engine: ProjectEngine, over?: number): 
     if (res.status === 409) return "conflict";
     if (!res.ok) return "failed";
     const record = (await res.json()) as ProjectRecord;
+    noteFileError(record.id, record.fileError);
     if (engine.snapshot.projectId === openId && engine.loadCount === opened) {
       const current = engine.snapshot;
       const unchanged = signature === JSON.stringify([current.title, engine.baseFormat, current.timelines, current.activeTimeline]);
