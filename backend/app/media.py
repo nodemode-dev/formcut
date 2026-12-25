@@ -548,7 +548,16 @@ def _rebuild_old_reversed_in_background() -> None:
     threading.Thread(target=rebuild_old_reversed, name="rebuild-reversed", daemon=True).start()
 
 
+_reversing: dict[str, threading.Lock] = {}
+
+
 def build_reversed(media_id: str, source: Path, report, cancelled) -> Path:
+    """One build per clip at a time: a Reverse pressed during the rebuild at start waits for it and takes its copy."""
+    with _reversing.setdefault(media_id, threading.Lock()):
+        return _build_reversed(media_id, source, report, cancelled)
+
+
+def _build_reversed(media_id: str, source: Path, report, cancelled) -> Path:
     """Segment the source, reverse each piece, and concatenate the pieces backwards.
 
     Reversing whole files buffers every frame in memory; half-second chunks bound
@@ -597,7 +606,7 @@ def build_reversed(media_id: str, source: Path, report, cancelled) -> Path:
         if not parts:
             raise ValueError("The source produced no segments")
         for index, part in enumerate(parts):
-            if cancelled():
+            if cancelled() or jobs.closing():
                 raise InterruptedError("Cancelled")
             report(index / len(parts))
             rev = subprocess.run(
