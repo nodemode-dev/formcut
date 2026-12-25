@@ -158,11 +158,11 @@ def _place(project: dict, timeline: dict, command: dict) -> dict:
                 if each_end <= at + 1e-6:
                     moved.append(each)
                 elif each["start"] >= at - 1e-6:
-                    each["start"] = round((each["start"] + length) * 1000) / 1000
+                    each["start"] = _grid(each["start"] + length, each, timeline, project)
                     moved.append(each)
                 else:
                     tail = _tail(each, at - each["start"])
-                    tail["start"] = round((at + length) * 1000) / 1000
+                    tail["start"] = _grid(at + length, each, timeline, project)
                     each["duration"] = at - each["start"]
                     _cut_end(each)
                     moved.extend([each, tail])
@@ -513,7 +513,7 @@ def apply_edit(project: dict, command: dict):
             track, clip = spot
             at = _grid(float(command["time"]), clip, timeline, project)
             offset = at - clip["start"]
-            if not 0.1 <= offset <= clip["duration"] - 0.1:
+            if not 0.1 - 1e-6 <= offset <= clip["duration"] - 0.1 + 1e-6:
                 continue
             tail = _tail(clip, offset)
             tail["start"] = at
@@ -571,7 +571,7 @@ def apply_edit(project: dict, command: dict):
         hold = max(0.1, float(command.get("hold", 3)))
         cut = _grid(float(command["time"]), clip, timeline, project)
         offset = cut - clip["start"]
-        if not 0.1 <= offset <= clip["duration"] - 0.1:
+        if not 0.1 - 1e-6 <= offset <= clip["duration"] - 0.1 + 1e-6:
             raise ValueError("Place the time inside the clip")
         tail = _tail(clip, offset)
         tail["start"] = _grid(cut + hold, clip, timeline, project)
