@@ -1,5 +1,6 @@
 import contextlib
 import json
+import logging
 import mimetypes
 import os
 import re
@@ -7,6 +8,7 @@ import shutil
 import subprocess
 import sys
 import threading
+import time
 import uuid
 from pathlib import Path
 
@@ -512,6 +514,36 @@ def picture_start(path: Path) -> float:
     return max(0.0, picture[0] - min(starts)) if picture else 0.0
 
 
+def rebuild_old_reversed() -> list[str]:
+    """Copies made before the .v2 mark are built again from their originals, one after another. Without the original
+    the old copy stays, and a copy that cannot be built is not tried at every start."""
+    for left in REVERSED_DIR.glob("build-*"):
+        with contextlib.suppress(OSError):
+            if time.time() - left.stat().st_mtime > 86400:
+                shutil.rmtree(left, ignore_errors=True)
+    rebuilt = []
+    for copy in sorted(REVERSED_DIR.glob("*.mp4")):
+        media_id = copy.stem
+        tried = REVERSED_DIR / f"{media_id}.tried"
+        original = next((path for path in MEDIA_DIR.glob(f"{media_id}.*") if path.is_file()), None)
+        if original is None or tried.exists() or reversed_ready(media_id):
+            continue
+        try:
+            build_reversed(media_id, original, lambda *_: None, lambda: False)
+        except (ValueError, OSError, subprocess.SubprocessError) as exc:
+            logging.getLogger(__name__).warning("The reversed copy of %s was not rebuilt: %s", media_id, exc)
+            if isinstance(exc, ValueError):
+                tried.touch()
+            continue
+        rebuilt.append(media_id)
+    return rebuilt
+
+
+@router.on_event("startup")
+def _rebuild_old_reversed_in_background() -> None:
+    threading.Thread(target=rebuild_old_reversed, name="rebuild-reversed", daemon=True).start()
+
+
 def build_reversed(media_id: str, source: Path, report, cancelled) -> Path:
     """Segment the source, reverse each piece, and concatenate the pieces backwards.
 
@@ -527,7 +559,7 @@ def build_reversed(media_id: str, source: Path, report, cancelled) -> Path:
     final = reversed_path(media_id)
     if reversed_ready(media_id):
         return final
-    with tempfile.TemporaryDirectory(dir=REVERSED_DIR) as folder:
+    with tempfile.TemporaryDirectory(dir=REVERSED_DIR, prefix="build-") as folder:
         work = Path(folder)
         seg = subprocess.run(
             [
@@ -601,7 +633,7 @@ def build_reversed(media_id: str, source: Path, report, cancelled) -> Path:
             raise ValueError("Could not join the reversed segments: " + cat.stderr[-300:])
         if any(s.get("codec_type") == "audio" for s in _ffprobe(source).get("streams", [])):
             joined = _add_reversed_sound(source, joined, work)
-        shutil.move(str(joined), str(final))
+        os.replace(joined, final)  # one step, so an export never reads half a copy
         _reversed_mark(media_id).touch()
     return final
 
