@@ -1237,7 +1237,9 @@ def _export_operation(body: RenderInput, project: dict):
         if body.transparent:
             num, den = RATE_PRESETS.get(body.rate or "", (0, 0))
             fps = num / den if num else float(project["fps"])
-            return alpha_export.export_transparent(project, job_id, report, cancelled, body.format, fps, OUTPUTS)
+            gain_of = None if body.loudness is None else lambda wav: loudness_gain(wav, body.loudness, body.truePeak)
+            picture = {"size": resize_for(project, body.size), "audio_kbps": body.audioBitrate, "gain_of": gain_of}
+            return alpha_export.export_transparent(project, job_id, report, cancelled, body.format, fps, OUTPUTS, **picture)
         sound = {"audio_kbps": body.audioBitrate, "loudness": body.loudness, "true_peak": body.truePeak}
         picture = (body.format, body.quality, body.codec, body.tenBit, body.size, body.rate, body.exact)
         result = export_media(project, job_id, report, cancelled, *picture, **sound)

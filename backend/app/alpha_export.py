@@ -17,6 +17,7 @@ import cv2
 import numpy as np
 
 from . import rates
+from .audio_render import render_audio
 from .renderer import FrameRenderer
 
 FORMATS = {
@@ -61,8 +62,28 @@ def unmatte(black: np.ndarray, white: np.ndarray) -> np.ndarray:
     return out
 
 
-def export_transparent(project: dict, job_id: str, report, cancelled, fmt: str, fps: float, outputs: Path) -> dict:
-    """Renders the project with no background into a format that carries alpha; returns the job's result."""
+def _resized(picture: np.ndarray, width: int, height: int) -> np.ndarray:
+    colour = picture.astype(np.float32)
+    colour[:, :, :3] *= colour[:, :, 3:] / 255
+    colour = cv2.resize(colour, (width, height), interpolation=cv2.INTER_AREA if width < picture.shape[1] else cv2.INTER_LINEAR)
+    colour[:, :, :3] *= 255 / np.maximum(colour[:, :, 3:], 1)
+    return np.clip(np.round(colour), 0, 255).astype(np.uint8)
+
+
+def export_transparent(
+    project: dict,
+    job_id: str,
+    report,
+    cancelled,
+    fmt: str,
+    fps: float,
+    outputs: Path,
+    size: tuple[int, int] | None = None,
+    audio_kbps: int | None = None,
+    gain_of=None,
+) -> dict:
+    """Renders the project with no background into a format that carries alpha; returns the job's result. A png zip
+    holds pictures only; mov and webm carry the mix."""
     spec = FORMATS.get(fmt)
     if spec is None:
         raise ValueError("A transparent export is mov (ProRes 4444), webm (VP9 with alpha) or png (a zip of frames)")
@@ -70,6 +91,7 @@ def export_transparent(project: dict, job_id: str, report, cancelled, fmt: str, 
     over_white = FrameRenderer({**project, "background": "#ffffff"})
     process = None
     final = outputs / f"{job_id}.{spec['ext']}"
+    audio = outputs / f"{job_id}.wav"
     try:
         if over_black.deep:
             raise ValueError("A transparent export is SDR; this project's timeline is HDR")
@@ -77,10 +99,23 @@ def export_transparent(project: dict, job_id: str, report, cancelled, fmt: str, 
         count = max(1, math.ceil(float(project["duration"]) * fps))
         outputs.mkdir(parents=True, exist_ok=True)
         archive = zipfile.ZipFile(final, "w", zipfile.ZIP_STORED) if fmt == "png" else None
+        out_w, out_h = size or (width, height)
         if archive is None:
+            render_audio(project, audio, cancelled)
+            sound = ["-c:a", "pcm_s16le" if fmt == "mov" else "libopus"]
+            if audio_kbps:
+                sound += ["-b:a", f"{int(audio_kbps)}k"]
+            gain = gain_of(audio) if gain_of else None
+            if gain is not None:
+                sound += ["-af", f"volume={gain:.2f}dB"]
+            # premultiplied while it is resized, so the colour of empty pixels does not fringe the edges
+            resize = f"premultiply=inplace=1,scale={out_w}:{out_h},unpremultiply=inplace=1"
             command = [
                 "ffmpeg", "-y", "-loglevel", "error", "-f", "rawvideo", "-pix_fmt", "rgba", "-s", f"{width}x{height}",
-                "-r", rates.text(rates.exact(fps)), "-i", "-", "-c:v", spec["encoder"], *spec["args"], "-pix_fmt", spec["pix"], str(final),
+                "-r", rates.text(rates.exact(fps)), "-i", "-", "-i", str(audio), "-map", "0:v", "-map", "1:a",
+                *(["-vf", resize] if (out_w, out_h) != (width, height) else []),
+                "-c:v", spec["encoder"], *spec["args"], "-pix_fmt", spec["pix"], *sound,
+                "-t", str(project["duration"]), str(final),
             ]  # fmt: skip
             process = subprocess.Popen(command, stdin=subprocess.PIPE, stderr=subprocess.PIPE)
         report(0.02)
@@ -90,6 +125,8 @@ def export_transparent(project: dict, job_id: str, report, cancelled, fmt: str, 
             at = index / fps
             picture = unmatte(over_black.frame(at), over_white.frame(at))
             if archive is not None:
+                if (out_w, out_h) != (width, height):
+                    picture = _resized(picture, out_w, out_h)
                 ok, png = cv2.imencode(".png", cv2.cvtColor(picture, cv2.COLOR_RGBA2BGRA))
                 if not ok:
                     raise RuntimeError("A frame could not be written as PNG")
@@ -110,8 +147,8 @@ def export_transparent(project: dict, job_id: str, report, cancelled, fmt: str, 
             "codec": spec["codec"],
             "encoder": spec["encoder"],
             "pixelFormat": spec["pix"],
-            "width": width,
-            "height": height,
+            "width": out_w,
+            "height": out_h,
             "fps": fps,
             "frames": count,
             "transparent": True,
@@ -125,3 +162,4 @@ def export_transparent(project: dict, job_id: str, report, cancelled, fmt: str, 
     finally:
         over_black.close()
         over_white.close()
+        audio.unlink(missing_ok=True)
