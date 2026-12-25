@@ -1,7 +1,20 @@
 #!/usr/bin/env bash
 set -e
 cd "$(dirname "$0")"
-python3 -m venv venv
+fits='import sys; raise SystemExit(0 if (3, 11) <= sys.version_info[:2] <= (3, 13) else 1)'
+py=""
+for c in python3 python3.13 python3.12 python3.11; do
+  if command -v "$c" >/dev/null 2>&1 && "$c" -c "$fits" 2>/dev/null; then py="$c"; break; fi
+done
+if [ -z "$py" ]; then
+  echo "formcut needs Python 3.11, 3.12 or 3.13. Install one of them and run this again." >&2
+  exit 1
+fi
+if [ -x venv/bin/python ] && ! venv/bin/python -c "$fits" 2>/dev/null; then
+  "$py" -m venv --clear venv
+else
+  "$py" -m venv venv
+fi
 . venv/bin/activate
 pip install --upgrade pip
 if [ "$(uname)" = "Darwin" ]; then

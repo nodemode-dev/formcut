@@ -147,7 +147,7 @@ Settings, AI providers, Language models offers OpenCode, OpenCode Go, Anthropic,
 
 Prefer it in your browser, or want to contribute? Run the web UI straight from this repo.
 
-**Requires:** Node 18+, Python 3.11+, and `ffmpeg` and `ffprobe`. FormCut uses the ones on PATH; when it finds none, it downloads its own checked LGPL build on first run (`FORMCUT_FFMPEG_AUTO=0` turns that off).
+**Requires:** Node 18+, Python 3.11 to 3.13, and `ffmpeg` and `ffprobe`. FormCut uses the ones on PATH; when it finds none, it downloads its own checked LGPL build on first run (`FORMCUT_FFMPEG_AUTO=0` turns that off).
 
 ```sh
 git clone git@github.com:nodemode-dev/formcut.git
