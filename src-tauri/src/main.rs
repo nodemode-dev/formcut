@@ -338,7 +338,10 @@ fn main() {
         } if engine_lifecycle::restarting() => {
             api.prevent_exit();
         }
-        RunEvent::Exit => kill_backend(handle),
+        RunEvent::Exit => {
+            engine_lifecycle::quitting();
+            kill_backend(handle);
+        }
         _ => {}
     });
 }
