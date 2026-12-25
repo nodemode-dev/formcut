@@ -158,6 +158,8 @@ def watch_shell(record: Path, shell: int) -> None:
         logging.getLogger("formcut").info("the app that started this engine is gone (process %s), stopping", shell)
         withdraw()
         give_up(record)
+        with contextlib.suppress(Exception):
+            startup.close_media()
         os._exit(0)
 
     startup.watch(shell, leave)
@@ -220,6 +222,7 @@ def serve() -> int:
                 logging.getLogger("uvicorn.error").info("Uvicorn running on %s (Press CTRL+C to quit)", url)
 
         async def shutdown(self, sockets=None):
+            startup.close_media()
             await super().shutdown(sockets=sockets)
             withdraw()
             give_up(record)
@@ -231,7 +234,7 @@ def serve() -> int:
         sys.stdout.flush()
     publish(url, APP_VERSION)
     starting.set()
-    Server(uvicorn.Config(fastapi_app, host="127.0.0.1", port=port, log_level="info", timeout_graceful_shutdown=3)).run(sockets=[listener])
+    Server(uvicorn.Config(fastapi_app, host="127.0.0.1", port=port, log_level="info", timeout_graceful_shutdown=1)).run(sockets=[listener])
     return 0
 
 

@@ -528,9 +528,13 @@ def rebuild_old_reversed() -> list[str]:
         original = next((path for path in MEDIA_DIR.glob(f"{media_id}.*") if path.is_file()), None)
         if original is None or tried.exists() or reversed_ready(media_id):
             continue
+        if jobs.closing():
+            break
         try:
             build_reversed(media_id, original, lambda *_: None, lambda: False)
         except (ValueError, OSError, subprocess.SubprocessError) as exc:
+            if jobs.closing():
+                break
             logging.getLogger(__name__).warning("The reversed copy of %s was not rebuilt: %s", media_id, exc)
             if isinstance(exc, ValueError):
                 tried.touch()

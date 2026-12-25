@@ -34,6 +34,8 @@ _resumed = False  # until resume_pending has run, the ledger on disk holds jobs 
 def _write_ledger() -> None:
     from .durable import read_json, write_json
 
+    if _closing.is_set():
+        return
     with _lock:
         rows = {key: {k: v for k, v in job.items() if k in _KEPT} for key, job in _jobs.items()}
         if not _resumed:  # a job submitted at start-up before the resume ran must not wipe the jobs still on disk
@@ -44,6 +46,17 @@ def _write_ledger() -> None:
 
 
 _claim = None
+_closing = threading.Event()
+
+
+def closing(on: bool | None = None) -> bool:
+    """While the engine closes, the ledger keeps what it says, so a job cut off now is still resumed at the next start."""
+    if on is not None:
+        if on:
+            _closing.set()
+        else:
+            _closing.clear()
+    return _closing.is_set()
 
 
 def claim_data_dir() -> bool:
@@ -140,6 +153,8 @@ def submit(kind: str, operation, recipe: dict | None = None, job_id: str | None 
     _write_ledger()
 
     def run():
+        if _closing.is_set():
+            return
         try:
             with _lock:
                 job = _jobs[job_id]

@@ -1198,7 +1198,8 @@ def export_media(
         renderer.close()
         audio.unlink(missing_ok=True)
         log.unlink(missing_ok=True)
-        shutil.rmtree(frames_cache, ignore_errors=True)
+        if not jobs.closing():
+            shutil.rmtree(frames_cache, ignore_errors=True)
 
 
 @router.post("/export", status_code=202)
