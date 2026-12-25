@@ -201,6 +201,7 @@
   "save.conflict": "This project changed elsewhere",
   "save.reload": "Reload",
   "save.keep": "Keep my copy",
+  "save.keep.hint": "Save this window's version over the outside change",
   "save.recover": "Unsaved changes found",
   "save.restore": "Restore",
   "save.discard": "Discard",

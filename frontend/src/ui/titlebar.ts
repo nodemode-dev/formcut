@@ -4,7 +4,7 @@ import { barMenu } from "./menu-bar";
 import { text } from "../i18n/text";
 import { escapeHtml } from "./safe-text";
 import type { ProjectEngine } from "../engine/project";
-import { listProjects, newProject, openProject, saveProject, installAutosave } from "../engine/persistence";
+import { listProjects, newProject, openProject, saveProject, installAutosave, keepMyCopy, SAVE_CONFLICT } from "../engine/persistence";
 import { exportProject } from "./export-job";
 import { api } from "../engine/api";
 import { icon } from "./icons";
@@ -97,7 +97,13 @@ export function buildTitlebar(engine: ProjectEngine, actions?: AppActions): HTML
     const id = engine.snapshot.projectId;
     if (id) void openProject(engine, id);
   });
-  conflictBar.querySelector('[data-ref="conflict-keep"]')!.addEventListener("click", () => { conflictBar.hidden = true; });
+  const keep = conflictBar.querySelector<HTMLButtonElement>('[data-ref="conflict-keep"]')!;
+  keep.title = t("save.keep.hint");
+  keep.addEventListener("click", () => {
+    conflictBar.hidden = true;
+    void keepMyCopy(engine).then((saved) => { if (!saved) conflictBar.hidden = false; });
+  });
+  window.addEventListener(SAVE_CONFLICT, () => { if (conflictBar.hidden) conflictBar.hidden = false; });
   installAutosave(engine, (state) => {
     if (state === "conflict") { if (conflictBar.hidden) conflictBar.hidden = false; return; }
     if (state === "saving") { const label = text("Saving"); if (saved.textContent !== label) saved.textContent = label; }

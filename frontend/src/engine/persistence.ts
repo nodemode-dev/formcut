@@ -3,6 +3,7 @@ import type { ProjectState, Timeline } from "./types";
 import { blankProject, type ProjectFormat } from "./seed";
 
 const API = "/api/projects";
+export const SAVE_CONFLICT = "formcut:save-conflict";
 
 export interface ProjectSummary {
   id: string;
@@ -25,7 +26,8 @@ interface ProjectRecord {
 
 export async function saveProject(engine: ProjectEngine): Promise<ProjectSummary | null> {
   const s = engine.snapshot;
-  const origin = s.timelines;
+  const openId = s.projectId;
+  const opened = engine.loadCount;
   const key = journalKey(engine);
   const signature = JSON.stringify([s.title, engine.baseFormat, s.timelines, s.activeTimeline]);
   const body = JSON.stringify({
@@ -47,9 +49,10 @@ export async function saveProject(engine: ProjectEngine): Promise<ProjectSummary
       headers: { "Content-Type": "application/json" },
       body,
     });
+    if (res.status === 409) window.dispatchEvent(new Event(SAVE_CONFLICT));
     if (!res.ok) return null;
     const record = (await res.json()) as ProjectRecord;
-    if (engine.snapshot.timelines === origin) {
+    if (engine.snapshot.projectId === openId && engine.loadCount === opened) {
       const current = engine.snapshot;
       const unchanged = signature === JSON.stringify([current.title, engine.baseFormat, current.timelines, current.activeTimeline]);
       engine.dispatch("project.saved", { id: record.id, revision: record.revision, unchanged });
@@ -228,13 +231,14 @@ export function installAutosave(engine: ProjectEngine, onState: (state: "idle" |
 }
 
 /** The save path with the conflict made visible: "saved", "conflict" (local copy kept) or "failed". */
-export async function saveProjectChecked(engine: ProjectEngine): Promise<"saved" | "conflict" | "failed"> {
+export async function saveProjectChecked(engine: ProjectEngine, over?: number): Promise<"saved" | "conflict" | "failed"> {
   const s = engine.snapshot;
-  const origin = s.timelines;
+  const openId = s.projectId;
+  const opened = engine.loadCount;
   const signature = JSON.stringify([s.title, engine.baseFormat, s.timelines, s.activeTimeline]);
   const body = JSON.stringify({
     title: s.title, width: engine.baseFormat.width, height: engine.baseFormat.height, fps: engine.baseFormat.fps,
-    timelines: s.timelines, activeTimeline: s.activeTimeline, revision: s.revision ?? 0,
+    timelines: s.timelines, activeTimeline: s.activeTimeline, revision: over ?? s.revision ?? 0,
     background: (s as unknown as Record<string, unknown>).background, syncFolder: s.syncFolder, outputColour: s.outputColour,
   });
   const url = s.projectId ? `${API}/${s.projectId}` : API;
@@ -243,7 +247,7 @@ export async function saveProjectChecked(engine: ProjectEngine): Promise<"saved"
     if (res.status === 409) return "conflict";
     if (!res.ok) return "failed";
     const record = (await res.json()) as ProjectRecord;
-    if (engine.snapshot.timelines === origin) {
+    if (engine.snapshot.projectId === openId && engine.loadCount === opened) {
       const current = engine.snapshot;
       const unchanged = signature === JSON.stringify([current.title, engine.baseFormat, current.timelines, current.activeTimeline]);
       engine.dispatch("project.saved", { id: record.id, revision: record.revision, unchanged });
@@ -251,5 +255,21 @@ export async function saveProjectChecked(engine: ProjectEngine): Promise<"saved"
     return "saved";
   } catch {
     return "failed";
+  }
+}
+
+/** Saves the window's document over the stored one, whatever revision the store has reached. */
+export async function keepMyCopy(engine: ProjectEngine): Promise<boolean> {
+  const id = engine.snapshot.projectId;
+  if (!id) return false;
+  try {
+    const res = await fetch(`${API}/${id}`);
+    if (!res.ok || engine.snapshot.projectId !== id) return false;
+    const theirs = (await res.json()) as ProjectRecord;
+    if ((await saveProjectChecked(engine, theirs.revision ?? 0)) !== "saved") return false;
+    void clearJournal(id);
+    return true;
+  } catch {
+    return false;
   }
 }

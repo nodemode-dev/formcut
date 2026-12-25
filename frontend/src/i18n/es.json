@@ -201,6 +201,7 @@
   "save.conflict": "Este proyecto cambió en otro lugar",
   "save.reload": "Recargar",
   "save.keep": "Conservar mi copia",
+  "save.keep.hint": "Guardar la versión de esta ventana sobre el cambio externo",
   "save.recover": "Cambios sin guardar encontrados",
   "save.restore": "Restaurar",
   "save.discard": "Descartar",
