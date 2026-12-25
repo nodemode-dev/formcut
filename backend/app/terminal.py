@@ -14,6 +14,7 @@ import asyncio
 import contextlib
 import json
 import os
+import queue
 import shlex
 import signal
 import struct
@@ -42,6 +43,13 @@ def _environment(tab: str = "") -> dict:
         env[agent_access.TAB_ENV] = tab
     env.setdefault("TERM", "xterm-256color")
     env["COLORTERM"] = "truecolor"
+    if getattr(sys, "frozen", False):
+        for key in ("LD_LIBRARY_PATH", "DYLD_LIBRARY_PATH"):
+            original = env.get(key + "_ORIG")
+            if original is None:
+                env.pop(key, None)
+            else:
+                env[key] = original
     return env
 
 
@@ -87,6 +95,9 @@ class Session:
                 env=env,
                 cwd=cwd,
             )
+        self.inbox: queue.SimpleQueue = queue.SimpleQueue()
+        self.closed = False
+        threading.Thread(target=self._feed, daemon=True).start()
 
     def resize(self, cols: int, rows: int) -> None:
         self.cols, self.rows = max(20, min(400, cols)), max(5, min(200, rows))
@@ -97,11 +108,19 @@ class Session:
             fcntl.ioctl(self.fd, termios.TIOCSWINSZ, struct.pack("HHHH", self.rows, self.cols, 0, 0))
 
     def write(self, data: bytes) -> None:
-        if POSIX and self.fd is not None:
-            os.write(self.fd, data)
-        elif self.process and self.process.stdin:
-            self.process.stdin.write(data)
-            self.process.stdin.flush()
+        if not self.closed:
+            self.inbox.put(data)
+
+    def _feed(self) -> None:
+        while (data := self.inbox.get()) is not None:
+            with contextlib.suppress(OSError, ValueError):
+                if POSIX and self.fd is not None:
+                    view = memoryview(data)
+                    while view and not self.closed:
+                        view = view[os.write(self.fd, view):]
+                elif self.process and self.process.stdin:
+                    self.process.stdin.write(data)
+                    self.process.stdin.flush()
 
     def read(self) -> bytes:
         if POSIX and self.fd is not None:
@@ -111,6 +130,8 @@ class Session:
         return b""
 
     def close(self) -> None:
+        self.closed = True
+        self.inbox.put(None)
         if POSIX and self.pid:
             with contextlib.suppress(OSError):
                 os.kill(self.pid, signal.SIGHUP)
