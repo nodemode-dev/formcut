@@ -74,8 +74,52 @@ fn kill_backend(handle: &tauri::AppHandle) {
     if let Some(child) = handle.state::<Backend>().0.lock().unwrap().take() {
         #[cfg(windows)]
         win_job::end();
+        #[cfg(unix)]
+        let media = media_processes(child.pid());
         let _ = child.kill();
+        #[cfg(unix)]
+        if !media.is_empty() {
+            let _ = std::process::Command::new("kill")
+                .arg("-9")
+                .args(&media)
+                .status();
+        }
     }
+}
+
+#[cfg(unix)]
+fn media_processes(engine: u32) -> Vec<String> {
+    let Ok(listed) = std::process::Command::new("ps")
+        .args(["-A", "-o", "pid=,ppid=,comm="])
+        .output()
+    else {
+        return Vec::new();
+    };
+    let listed = String::from_utf8_lossy(&listed.stdout);
+    let rows: Vec<(u32, u32, &str)> = listed
+        .lines()
+        .filter_map(|line| {
+            let (pid, rest) = line.trim_start().split_once(' ')?;
+            let (parent, command) = rest.trim_start().split_once(' ')?;
+            Some((pid.parse().ok()?, parent.parse().ok()?, command.trim()))
+        })
+        .collect();
+    let mut tree = vec![engine];
+    let mut found = Vec::new();
+    let mut next = 0;
+    while next < tree.len() {
+        for &(pid, parent, command) in &rows {
+            if parent == tree[next] && !tree.contains(&pid) {
+                tree.push(pid);
+                let name = command.rsplit('/').next().unwrap_or(command);
+                if name.starts_with("ffmpeg") || name.starts_with("ffprobe") {
+                    found.push(pid.to_string());
+                }
+            }
+        }
+        next += 1;
+    }
+    found
 }
 
 fn start_engine(
