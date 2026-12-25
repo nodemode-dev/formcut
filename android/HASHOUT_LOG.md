@@ -4,7 +4,7 @@ Reasoning behind the Android app, newest first.
 
 ## 2.38.2 · a shared file is imported once and keeps its name (`MainActivity.kt`, `Files.kt`, `Engine.kt`)
 
-- The share is not imported again after the process is restored, names keep letters of any alphabet (up to 240 bytes), and a failed engine start is not remembered. The retry happens when the window is next created, not from `onStart`. Read only; Android was not built.
+- The share is not imported again after the process is restored, names keep letters of any alphabet (up to 240 bytes), and a failed engine start is not remembered: it is tried again when the app is next opened (`onStart`). A failed save says so and removes the empty or cut file; a save answered after Android ended the app is finished from the new engine. Kotlin type-checked; no APK built, no device.
 
 ## 2.37.1 · the FFmpeg record names 7.1.5-3, which has the Android build
 

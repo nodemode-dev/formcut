@@ -7,9 +7,12 @@ Reasoning behind engine changes, newest first.
 - **Project files.** A `.fmc` whose document differs from the stored project of its id opens as a second project; one file belongs to one project. A project already rewritten with a sequence's format keeps it.
 - **Sync folders.** Packages are named `<title> <id>.fc`; an older `<title>.fc` stays and is no longer updated.
 - **Export.** Workers take turns at short blocks in a bounded queue (one span per worker would run them one after another). The resume cache stops at 1 GB or when the disk is nearly full.
-- **Reverse.** It reads the original, not the proxy (the proxy stand-in in `reverse_media` is gone). Copies made before are rebuilt at the next Reverse.
+- **Reverse.** It reads the original, not the proxy (the proxy stand-in in `reverse_media` is gone). Copies made before (no `.v2` mark) are rebuilt in the background at engine start, one at a time; without the original the old copy stays, and a copy FFmpeg cannot build is marked `.tried`. A lock per clip keeps Reverse from building beside that rebuild.
 - **Cuts.** Moves and cuts land on the frame grid (48 kHz for sound). `timeline.nest` keeps its old rounding.
-- **Not covered.** A cloud sign-in browser still ends with the app on Windows.
+- **Quitting.** On SIGTERM, a lost shell or server shutdown the engine ends its FFmpeg children and removes partial proxies and reversed work folders. The job ledger and an export's frame cache are left as they were, so the export resumes at the next start.
+- **Outside programs** (`outside.py`) are started outside the Windows job. An address goes to `rundll32 url.dll,FileProtocolHandler`, since Explorer opens a folder for some addresses with a query.
+- **Window port.** The last start's port is taken again when free and at least 1024, else any free one, so the web view keeps one store.
+- **Transparent PNG.** The zip carries the mix as `audio.wav` when it is not silent.
 
 ## 2.38.0 · which keys are saved is answered without opening the keychain (`key_index.py` new; `keys.py`; `providers.py`, `tiktok.py`, `instagram.py`, `cloud.py`, `generate.py`, `stock.py`, `tts.py`; `window_notes.py` new)
 

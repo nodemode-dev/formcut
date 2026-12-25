@@ -4,11 +4,13 @@ Reasoning behind interface changes, newest first.
 
 ## 2.38.2 · saving recovers, cuts land on the frame, the dock holds up (`engine/persistence.ts`, `engine/project.ts`, `engine/creator-commands.ts`, `engine/timing.ts`, `ui/titlebar.ts`, `dock/`)
 
-- **Keep my copy** overwrites the outside edit; the bar does not list what the other side changed.
-- **A missed `.fmc` write** is shown once and stays on the save state until a write works.
+- **Keep my copy** overwrites the outside edit; the bar says when the change was made and the title there if it differs, not which clips changed.
+- **A missed `.fmc` write** is shown once, stays on the save state until a write works, and is kept per project for the home card.
+- **Zoomed browser tab.** Menu positions, drag distances and window sizes are divided by the page zoom once (`rootZoom`).
 - **Cuts and moves** use the frame grid (48 kHz for sound) in place of hundredth and millisecond rounding. A trim leaves an edge it did not move where it was.
 - **Undo** now covers the project format, background and output colour.
-- **Dock** 2.3.2, copied whole; an agent's request is dropped only once the answer arrived or the request ended.
+- **Selected text** outside a field gets the system's right-click menu.
+- **Dock** 2.4.2, copied whole; an agent's request is dropped only once the answer arrived or the request ended.
 
 ## 2.38.1 · Refresh, Back and closing no longer end a recording unasked (`ui/reload-guard.ts` new; `ui/recorder.ts`, `ui/window-chrome.ts`, the language tables)
 

@@ -4,9 +4,11 @@ Reasoning behind the shell's startup, newest first.
 
 ## 2.38.2 · quitting stops FFmpeg, settings survive a reload (`src/main.rs`, `src/window_store.rs`, `src/win_job.rs`, `src/desktop_entry.rs`)
 
-- On macOS and Linux the shell ends the FFmpeg and ffprobe processes under the engine as it quits; the engine itself is still killed, not asked to stop.
-- The Windows job allows breakaway; no opener asks for it yet.
-- Not built here (no WebKit), not run on macOS or Windows.
+- On macOS and Linux the shell asks the engine to stop (SIGTERM), waits 3 seconds, then kills it and any FFmpeg or ffprobe left under it.
+- A quit is marked before that wait, so the watcher that restarts a dead engine does not start a second one while the app is closing.
+- The Windows job allows breakaway, and the engine's openers of outside programs ask for it.
+- A second start brings the running window forward. FormCut has no file associations, so no arguments are passed on.
+- Compile-checked for Linux, Windows and macOS; the built app was not run.
 
 ## 2.38.1 · no browser menu inside an extension's panel (`src/browser_menu.rs` new; `src/engine_lifecycle.rs` the main window; `src/main.rs`)
 
