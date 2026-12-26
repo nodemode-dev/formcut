@@ -2269,6 +2269,7 @@
   "sync.col.drift": "Odstupanje",
   "sync.corrected": "ispravljeno",
   "sync.check": "provjeriti sluhom",
+  "sync.unsure": "Nije pomaknuto, provjerite sluhom: možda pripada {s} s odavde",
   "sync.noMatch": "Nema podudaranja",
   "sync.silent": "Nema zvuka",
   "sync.cannot": "Njegov zvuk nije se mogao usporediti",

@@ -1828,6 +1828,7 @@
   "sync.col.drift": "Deriva",
   "sync.corrected": "corregida",
   "sync.check": "comprobar de oído",
+  "sync.unsure": "No se movió, compruébalo de oído: quizá va a {s} s de aquí",
   "sync.noMatch": "Sin coincidencia",
   "sync.silent": "Sin sonido",
   "sync.cannot": "No se pudo comparar su sonido",

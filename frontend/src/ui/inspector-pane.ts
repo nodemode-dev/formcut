@@ -606,7 +606,7 @@ export function buildInspectorPane(engine: ProjectEngine, bin: MediaBin): HTMLEl
     try {
       const saved = await saveProject(engine);
       if (!saved) throw new Error(text("The project could not be saved first"));
-      const reply = await api<{ error?: { message: string } }>("/api/rpc", {
+      const reply = await api<{ error?: { message: string }; result?: { answers?: ({ angles?: { name: string; reason: string | null }[] } | null)[] } }>("/api/rpc", {
         jsonrpc: "2.0",
         id: Date.now(),
         method: "project.edit",
@@ -616,7 +616,9 @@ export function buildInspectorPane(engine: ProjectEngine, bin: MediaBin): HTMLEl
       await openProject(engine, saved.id);
       const after = engine.snapshot.timelines.find((tl) => tl.id === timelineId)?.tracks ?? [];
       const moved = after.map((track) => ({ name: track.name, shift: (track.clips[0]?.start ?? 0) - (before.get(track.id) ?? 0) })).filter((m) => Math.abs(m.shift) >= 0.01);
-      syncNote.textContent = moved.length ? moved.map((m) => `${m.name} ${m.shift > 0 ? "+" : ""}${m.shift.toFixed(2)} s`).join(" · ") : text("Already lined up, or too weak a match to move");
+      const doubtful = (reply.result?.answers?.[0]?.angles ?? []).filter((angle) => angle.reason === "check by ear");
+      const told = [...moved.map((m) => `${m.name} ${m.shift > 0 ? "+" : ""}${m.shift.toFixed(2)} s`), ...doubtful.map((angle) => `${angle.name}: ${t("sync.check")}`)];
+      syncNote.textContent = told.length ? told.join(" · ") : text("Already lined up, or too weak a match to move");
     } catch (error) {
       syncNote.textContent = error instanceof Error ? error.message : String(error);
     }

@@ -29,6 +29,8 @@ OPERATIONS = ("timeline.sync-clips", "timeline.sync-angles")
 SAMPLES = 48000
 STILL = 5e-5
 DRIFT_HEARD = 0.002
+SURE = 0.65
+UNSURE = ("loudness-only", "repeats", "through")
 CHANGED = "The clips changed while they were being compared; start again"
 REASONS = {
     "no-sound": "Its media has no sound",
@@ -38,6 +40,7 @@ REASONS = {
     "locked": "It, or the clip linked to it, is on a locked track",
     "magnetic": "It, or the clip linked to it, is on a track that closes its own gaps",
     "before-start": "It belongs before the start, and a locked or gapless track keeps the rest from moving later",
+    "repeats": "The sound repeats, and that is the nearest of several equal places",
 }
 
 
@@ -54,6 +57,11 @@ def engine():
 
 def reason_text(reason: str) -> str:
     return REASONS.get(reason) or engine().REASONS.get(reason, reason)
+
+
+def _doubtful(match) -> bool:
+    """A match that may be another playing of the same sound: it moves nothing and is left to be checked by ear."""
+    return match.matched and (match.confidence < SURE or match.reason in UNSURE)
 
 
 @dataclass
@@ -428,7 +436,7 @@ def _place_clips(plan: Plan, found: Found, command: dict) -> dict:
         match = found.matches.get(unit.heard["id"])
         reason = found.deaf.get(unit.heard["id"]) or (match.reason if match else "no-match")
         row = {"matched": bool(match and match.matched), "offset": 0.0, "confidence": 0.0, "driftPpm": None, "corrected": False}
-        row["reason"] = reason
+        row |= {"reason": reason, "doubtful": bool(match and _doubtful(match)), "suggested": None}
         if match:
             row["confidence"], row["driftPpm"] = match.confidence, match.drift_ppm
         for name in unit.ids:
@@ -437,7 +445,10 @@ def _place_clips(plan: Plan, found: Found, command: dict) -> dict:
             row["reason"] = unit.held()
         elif row["matched"]:
             starts, offset, rate = _starts(unit, match, _drift(command))
-            moves.append((unit, row, starts, offset, rate))
+            if not row["doubtful"]:
+                moves.append((unit, row, starts, offset, rate))
+            elif abs(offset) >= STILL:
+                row["suggested"] = offset
     earliest = min((min(starts) for _u, _r, starts, _o, _s in moves), default=0.0)
     shift = 0.0
     if earliest < -1e-6:
@@ -482,13 +493,14 @@ def _place_angles(plan: Plan, found: Found) -> dict:
         heard = [unit.heard["id"] for unit in plan.units if unit.group == track["id"]]
         matches = [found.matches[name] for name in heard if name in found.matches]
         best = max(matches, key=lambda item: item.confidence, default=None)
-        applied = bool(best and best.matched and abs(best.offset) >= STILL)
+        apart = bool(best and best.matched and abs(best.offset) >= STILL)
+        applied = apart and not _doubtful(best)
         if applied:
             offsets[index] = float(best.offset)
         reason = None
         if not applied:
             silent = best is None or best.reason in ("silent", "unreadable")
-            reason = "no sound" if silent else "already aligned" if best.matched else "weak match"
+            reason = "no sound" if silent else "check by ear" if apart else "already aligned" if best.matched else "weak match"
         report.append(
             {
                 "track": index,

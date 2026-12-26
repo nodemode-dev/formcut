@@ -18,6 +18,10 @@ interface SyncItem {
   driftPpm: number | null;
   corrected: boolean;
   reason: string | null;
+  /** The match may be another playing of the same sound: to be checked by ear. */
+  doubtful: boolean;
+  /** How far a doubtful match would have moved the clip, which was left where it is. */
+  suggested: number | null;
 }
 
 interface SyncResult {
@@ -77,9 +81,8 @@ async function syncStatus(jobId: string): Promise<SyncStatus> {
 const HELD = new Set(["locked", "magnetic", "before-start"]);
 const DEAF = new Set(["missing", "unreadable", "reversed", "live", "too-short"]);
 const QUIET = new Set(["silent", "no-sound", "no sound"]);
-const UNSURE = new Set(["loudness-only", "repeats", "through"]);
-const moved = (item: SyncItem) => item.matched && !HELD.has(item.reason ?? "");
-const unsure = (item: SyncItem) => item.confidence < 0.65 || UNSURE.has(item.reason ?? "");
+const stayed = (item: SyncItem) => item.suggested !== null && item.suggested !== undefined;
+const moved = (item: SyncItem) => item.matched && !stayed(item) && !HELD.has(item.reason ?? "");
 const why = (item: SyncItem) => {
   const reason = item.reason ?? "";
   if (item.matched) return t("sync.held");
@@ -280,11 +283,11 @@ export function openSyncDialog(engine: ProjectEngine): void {
     const spot = spots.find((entry) => entry.clip.id === item.clipId);
     const name = `<span class="sync-name" data-no-i18n title="${escapeHtml(spot?.clip.label ?? "")}"><span dir="auto">${escapeHtml(spot?.clip.label ?? item.clipId)}</span><small>${escapeHtml(spot?.where ?? "")}</small></span>`;
     if (!moved(item)) {
-      const reason = why(item);
-      return `<button type="button" class="sync-row is-unmatched" data-row="${escapeHtml(item.clipId)}">${name}<span class="sync-reason">${escapeHtml(reason)}</span></button>`;
+      const reason = stayed(item) ? escapeHtml(t("sync.unsure")).replace("{s}", `<bdi dir="ltr">${signed(item.suggested!, 3)}</bdi>`) : escapeHtml(why(item));
+      return `<button type="button" class="sync-row is-unmatched" data-row="${escapeHtml(item.clipId)}">${name}<span class="sync-reason">${reason}</span></button>`;
     }
     const drift = item.driftPpm === null || item.driftPpm === undefined ? "" : `<bdi dir="ltr">${signed(item.driftPpm, 1)} ppm</bdi>${item.corrected ? `<small>${escapeHtml(t("sync.corrected"))}</small>` : ""}`;
-    return `<button type="button" class="sync-row" data-row="${escapeHtml(item.clipId)}">${name}<span class="sync-value"><bdi dir="ltr">${signed(item.offset, 3)} s</bdi></span><span class="sync-value"><bdi dir="ltr">${Math.round(Math.min(1, Math.max(0, item.confidence || 0)) * 100)}%</bdi>${unsure(item) ? `<small>${escapeHtml(t("sync.check"))}</small>` : ""}</span><span class="sync-value">${drift}</span></button>`;
+    return `<button type="button" class="sync-row" data-row="${escapeHtml(item.clipId)}">${name}<span class="sync-value"><bdi dir="ltr">${signed(item.offset, 3)} s</bdi></span><span class="sync-value"><bdi dir="ltr">${Math.round(Math.min(1, Math.max(0, item.confidence || 0)) * 100)}%</bdi>${item.doubtful ?`<small>${escapeHtml(t("sync.check"))}</small>` : ""}</span><span class="sync-value">${drift}</span></button>`;
   };
 
   const markRows = () => {
@@ -306,7 +309,8 @@ export function openSyncDialog(engine: ProjectEngine): void {
     ref("results").hidden = false;
     go.hidden = true;
     cancel.textContent = t("btn.close");
-    note(matched ? `${fill(t("sync.some"), { n: matched, total: items.length })}${later} ${t("sync.undo")}` : t("sync.none"));
+    const some = fill(t("sync.some"), { n: matched, total: items.length });
+    note(matched ? `${some}${later} ${t("sync.undo")}` : items.some(stayed) ? some : t("sync.none"));
     refresh();
     markRows();
     unsubscribe = engine.subscribe((_state, changed) => { if (changed === "clip-selection" || changed === "clips") markRows(); });

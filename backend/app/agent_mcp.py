@@ -1962,7 +1962,8 @@ def formcut_trim(
         "the match is, how fast or slow its clock ran, and why a clip was not moved. Linked picture and sound move "
         "together, pictures land on frames, and it is one undo step. When a clip belongs before the start of the "
         "timeline, everything goes later. A clip that matches nothing stays where it is, or goes to a track of its own "
-        "with unmatched track. Stop the job with formcut_cancel_render. For the angles of a multicam timeline use "
+        "with unmatched track. A clip whose match may be the wrong place (the same sound played twice) also stays, "
+        "marked check by ear, with how far it may belong from there. Stop the job with formcut_cancel_render. For the angles of a multicam timeline use "
         "formcut_edit with timeline.sync-angles."
     ),
     annotations={
@@ -2010,6 +2011,10 @@ def _sync_told(state: dict) -> str:
         lines.append(f"everything on the timeline also went {result['shift']:.4f} s later, so that no clip starts before zero")
     for item in result.get("items") or []:
         line = f"{item['clipId']}: moved {item['offset']:+.4f} s" if item["matched"] else f"{item['clipId']}: not matched"
+        if item.get("suggested") is not None:
+            line = f"{item['clipId']}: left where it is, check by ear: it may belong {item['suggested']:+.4f} s from there"
+        elif item.get("doubtful"):
+            line += ", check by ear"
         line += f", confidence {item['confidence']:.2f}, {reason_text(item['reason'])}"
         if item.get("driftPpm") is not None:
             line += f", its clock ran {item['driftPpm']:+.1f} parts in a million{' (corrected)' if item['corrected'] else ''}"

@@ -1793,6 +1793,7 @@ Match|Accord|Affinità|一致度|일치도|Coincidência|Совпадение|E�
 Drift|Dérive|Deriva|ずれの進行|드리프트|Deriva|Уход|Kayma|漂移|漂移
 corrected|corrigée|corretta|補正済み|보정됨|corrigida|исправлен|düzeltildi|已校正|已校正
 check by ear|à vérifier à l'oreille|da verificare a orecchio|耳で確認|귀로 확인|conferir de ouvido|проверьте на слух|dinleyerek denetle|请听辨确认|請聽辨確認
+Not moved, check by ear: it may belong {s} s from here|Non déplacé, à vérifier à l'oreille : sa place est peut-être à {s} s d'ici|Non spostata, da verificare a orecchio: forse va a {s} s da qui|動かしていません。耳で確認してください：ここから {s} 秒の位置かもしれません|옮기지 않음, 귀로 확인하세요: 여기서 {s}초 위치일 수 있습니다|Não movido, confira de ouvido: talvez o lugar seja a {s} s daqui|Не сдвинут, проверьте на слух: возможно, его место в {s} с отсюда|Taşınmadı, dinleyerek denetleyin: yeri buradan {s} sn ötede olabilir|未移动，请听辨确认：可能应在距此 {s} 秒处|未移動，請聽辨確認：可能應在距此 {s} 秒處
 No match|Pas de correspondance|Nessuna corrispondenza|一致なし|일치 없음|Sem coincidência|Нет совпадения|Eşleşme yok|无匹配|無相符
 No sound|Pas de son|Nessun suono|音なし|소리 없음|Sem som|Нет звука|Ses yok|无声音|無聲音
 Its sound could not be compared|Son audio n'a pas pu être comparé|Impossibile confrontare il suo suono|音を比較できませんでした|소리를 비교하지 못했습니다|Não foi possível comparar o som dele|Не удалось сравнить его звук|Sesi karşılaştırılamadı|无法比较其声音|無法比較其聲音

@@ -2269,6 +2269,7 @@
   "sync.col.drift": "الانحراف",
   "sync.corrected": "صُحّح",
   "sync.check": "تحقّق بالسمع",
+  "sync.unsure": "لم يُحرَّك، تحقّق بالسمع: ربما موضعه على بعد {s} ث من هنا",
   "sync.noMatch": "لا تطابق",
   "sync.silent": "لا صوت",
   "sync.cannot": "تعذرت مقارنة صوته",

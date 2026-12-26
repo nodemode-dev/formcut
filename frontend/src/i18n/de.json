@@ -1828,6 +1828,7 @@
   "sync.col.drift": "Drift",
   "sync.corrected": "ausgeglichen",
   "sync.check": "nachhören",
+  "sync.unsure": "Nicht verschoben, bitte nachhören: gehört vielleicht {s} s von hier",
   "sync.noMatch": "Keine Übereinstimmung",
   "sync.silent": "Kein Ton",
   "sync.cannot": "Sein Ton ließ sich nicht vergleichen",

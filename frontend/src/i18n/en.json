@@ -1828,6 +1828,7 @@
   "sync.col.drift": "Drift",
   "sync.corrected": "corrected",
   "sync.check": "check by ear",
+  "sync.unsure": "Not moved, check by ear: it may belong {s} s from here",
   "sync.noMatch": "No match",
   "sync.silent": "No sound",
   "sync.cannot": "Its sound could not be compared",
