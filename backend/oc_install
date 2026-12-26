@@ -9,3 +9,4 @@ if [ "$(uname)" = "Darwin" ]; then
 else
   pip install -r requirements.txt
 fi
+python ../setup/formsync.py || echo "WARNING: formsync is not installed; everything but lining clips up by their sound works. Run python3 setup/formsync.py later."

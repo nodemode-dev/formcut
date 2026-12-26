@@ -203,6 +203,15 @@ def python_sections(closure: dict[str, md.Distribution]) -> list[Section]:
     return sections
 
 
+def formsync_section() -> Section:
+    with open(os.path.join(REPO, "backend", "formsync.json"), encoding="utf-8") as handle:
+        pin = json.load(handle)
+    text = os.path.join(REPO, "backend", "vendor", "formsync", "LICENSE")
+    files = [("LICENSE", _read(text))] if os.path.isfile(text) else []
+    note = "The sync engine formcut shares with formwav, the same owner's, frozen into the engine; setup/formsync.py installs it."
+    return Section("python", "formsync", pin["version"], pin["licence"], pin["url"], files, note)
+
+
 def runtime_section() -> Section:
     path = os.path.join(sysconfig.get_paths()["stdlib"], "LICENSE.txt")
     files = [("LICENSE.txt", _read(path))] if os.path.isfile(path) else []
@@ -525,7 +534,7 @@ def generate(offline: bool, wheels: list[str] | None = None) -> list[Section]:
     for name in sorted(missing - {section.name for section in from_wheels}):
         print(f"required on some platform but not installed here: {name}", file=sys.stderr)
     previous = _previous()
-    done = set(closure) | {section.name for section in from_wheels}
+    done = set(closure) | {section.name for section in from_wheels} | {"formsync"}
     previously = [s for s in previous if s.kind == "python" and s.name not in done]
     kept = [*from_wheels, *previously]
     for section in previously:
@@ -534,6 +543,7 @@ def generate(offline: bool, wheels: list[str] | None = None) -> list[Section]:
         runtime_section(),
         bootloader_section(previous),
         *python_sections(closure),
+        formsync_section(),
         *kept,
         *npm_sections(),
         *crate_sections(offline),
@@ -563,6 +573,9 @@ def check(path: str = OUT) -> list[str]:
         if not s.files and s.note in (*CRATE_NOTES.values(), NPM_MISSING)
     ]
     problems = [p for p in problems if CRATE_NOTES["no-files"] not in p] + notices_vendored.problems(previous)
+    shared = formsync_section()
+    if python.get(shared.name) != shared.version:
+        problems.append(f"python {shared.name} {shared.version} ships but has no notice")
     roots = requirement_roots()
     for name, requirement in roots.items():
         if name not in python:

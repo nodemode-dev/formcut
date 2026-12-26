@@ -146,6 +146,18 @@ Trigger: "roll that cut a few frames later", "slip the B-roll half a second", "s
 4. `formcut_timeline_export` (read-only) with `format` `otio`, `edl` (one track, `track`), `fcp7` or `fcpxml` returns the file's text and what the format could not carry; save it yourself.
 5. `formcut_timeline_import` with the file's text, `format` and the revision adds it as a new, opened timeline; media is matched by name in the library, so `formcut_import_media` the footage first. Read the report it returns.
 
+## Workflow 14: line up cameras and sound recorders by their sound
+
+Trigger: "sync the two cameras", "line the recorder up with the video", "match the lavalier to the interview", "the sound drifts out by the end".
+
+1. `formcut_add_clip` each recording whole, roughly anywhere, best with each device on its own track. `formcut_tracks` and `formcut_get_project` give the track and clip ids.
+2. Choose the reference: the recording that ran longest and hears everything, usually the main camera or the mixer's recording. Ask the person when it is not clear.
+3. `formcut_sync_clips` with `project_id`, `revision` and `reference` (a list of clip or track ids) starts the job. Leave `clip_ids` out to move everything else. `reach` limits how far a clip may move, which helps when the same music plays again and again. Leave `drift` on. `unmatched` `track` puts what matches nothing on a track of its own.
+4. The same tool with the `job_id` until `state: done`. It takes some seconds for each few minutes of material. Report each clip that was not matched with its reason, and any confidence under 0.5 for the person to check by ear.
+5. Mute the camera sound that is no longer wanted with `clips.mute`. To take the whole thing back, tell the person to undo once.
+
+A clip that matched but was not moved says why: a locked track, or a magnetic one, which closes its own gaps. Unlock it or switch that off with `track.update`, then run it again. For the angles of a multicam timeline, use `formcut_edit` with `{"op": "timeline.sync-angles", "timelineId": "..."}`.
+
 ## When something goes wrong
 
 - **Stale revision.** The edit is refused and the reply carries the current revision. Call `formcut_get_project`, rebuild the command against what the project now contains (someone, or another agent, changed it), and retry once. Never retry with a guessed revision.

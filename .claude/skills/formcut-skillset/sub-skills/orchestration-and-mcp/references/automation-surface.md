@@ -9,7 +9,7 @@ local program (`backend/app/read_methods.py`):
 - capabilities, catalogue, devices.list, extensions.list
 - media.list, media.scenes, media.music, media.qc, media.cutdowns
 - project.get, project.list
-- job.result
+- job.result, sync.status
 - speech.range, timeline.cuts
 
 Every other method is a write at `POST /api/rpc`: it needs the window key and, for an
@@ -20,6 +20,8 @@ outside agent, the person's Allow in the window first.
 - captions.import (SRT or WebVTT text in, cues out), captions.export (a project's track out as SRT or WebVTT)
 - project.create, project.edit, project.undo, project.redo, project.export, project.export_audio
 - job.status, job.cancel
+- sync.start, sync.cancel (clips lined up by their sound, a job; the edits timeline.sync-clips and timeline.sync-angles
+  do it inside project.edit, which then answers `answers` beside the project)
 - timeline.frames
 - extensions.command
 
@@ -51,7 +53,7 @@ the event type.
 
 ## MCP tools
 
-The server declares 48 tools. Their exact names, parameters, limits and effects are in the
+The server declares 49 tools. Their exact names, parameters, limits and effects are in the
 formcut-mcp pack, `.claude/skills/formcut-mcp/sub-skills/mcp-workflows/references/tools.md`,
 generated from the server by `setup/mcp_tool_reference.py`; this map does not keep its own copy.
 

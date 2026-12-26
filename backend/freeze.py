@@ -29,6 +29,10 @@ if importlib.util.find_spec("av") is not None:
     if not av_ok:
         last = av_detail.splitlines()[-1] if av_detail else "no output"
         raise SystemExit(f"Refusing to freeze: PyAV does not import ({last}). Run setup/build_lgpl_av first.")
+if subprocess.run([sys.executable, str(root.parent / "setup" / "formsync.py")]).returncode:
+    raise SystemExit("Refusing to freeze without formsync. Run setup/formsync.py first.")
+os.environ["PYTHONPATH"] = os.pathsep.join(filter(None, [str(root / "vendor"), os.environ.get("PYTHONPATH")]))
+sys.path.insert(0, str(root / "vendor"))
 os.chdir(root)
 # The first-run demo (app/demo.py) reads these from examples/demo inside the frozen engine.
 # Their credits are in NOTICE and examples/demo/README.md.
@@ -50,6 +54,7 @@ arguments = [
     '--collect-binaries', 'wgpu', '--collect-data', 'wgpu',
     '--hidden-import', 'wgpu.backends.wgpu_native', '--hidden-import', 'wgpu.utils.compute',
     '--collect-binaries', 'onnxruntime', '--collect-data', 'onnxruntime',
+    '--paths', str(root / 'vendor'), '--collect-submodules', 'formsync',
     '--collect-submodules', 'app', '--hidden-import', 'PIL.ImageFont',
     '--hidden-import', 'PIL.ImageDraw', '--hidden-import', 'PIL.ImageFilter',
     '--hidden-import', 'cv2', '--hidden-import', 'grpc',

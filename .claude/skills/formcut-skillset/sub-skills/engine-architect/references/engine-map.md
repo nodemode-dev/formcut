@@ -106,6 +106,7 @@ the automation transports.
 - `cadence.py`
 - `camera_log.py`
 - `cli.py`
+- `clip_sync.py`
 - `color_grade.py`
 - `content_filter.py`
 - `cutdown.py`
@@ -139,7 +140,6 @@ the automation transports.
 - `lora_audit.py`
 - `matte_cache.py`
 - `mflux_worker.py`
-- `multicam_sync.py`
 - `music.py`
 - `openh264.py`
 - `package_registry.py`

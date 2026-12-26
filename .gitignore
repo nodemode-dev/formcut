@@ -18,6 +18,7 @@ backend/.venv-package/
 backend/.venv-package-*/
 backend/.lgpl-ffmpeg/
 backend/native-dist/
+backend/vendor/
 backend/*.spec
 
 # local data, secrets and caches
