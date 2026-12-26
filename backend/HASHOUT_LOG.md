@@ -2,7 +2,7 @@
 
 Reasoning behind engine changes, newest first.
 
-## Next release · clips lined up one by one by their sound, and their clocks corrected (`clip_sync.py` new, `multicam_sync.py` gone; `automation.py` `_sync_start`, `_sync_edit`, `_edited`, `_keep`; `audio_render.py` `_shifted`; `agent_mcp.py` `formcut_sync_clips`; `formsync.json` new; `setup/formsync.py` new; `freeze.py`, `oc_install`, `boot_backend`, `setup/build_android`, `setup/notices.py`)
+## 2.39.0 · clips lined up one by one by their sound, and their clocks corrected (`clip_sync.py` new, `multicam_sync.py` gone; `automation.py` `_sync_start`, `_sync_edit`, `_edited`, `_keep`; `audio_render.py` `_shifted`; `agent_mcp.py` `formcut_sync_clips`; `formsync.json` new; `setup/formsync.py` new; `freeze.py`, `oc_install`, `boot_backend`, `setup/build_android`, `setup/notices.py`)
 
 - **Before.** `timeline.sync-angles` moved whole tracks, heard two minutes, worked to 10 ms and took a clock that ran fast for an offset. It ran inside `project.edit` under the RPC's lock and on the event loop, so the engine answered nothing meanwhile, and its offsets never reached the caller.
 - **Now.** formsync, shared with formwav, does the listening. `find` reads the document and changes nothing; `place` writes the result and is quick. The lock is held only for `place`. A job places its result on the document as it then is, if the clips it heard are as they were (`_seen`), so moving a title meanwhile does not lose minutes of listening.

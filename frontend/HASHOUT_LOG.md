@@ -2,7 +2,7 @@
 
 Reasoning behind interface changes, newest first.
 
-## Unreleased · Line up by sound (`ui/sync-dialog.ts`, `ui/clip-menu.ts`, `styles/sync-dialog.css` new; `engine/project.ts`, `engine/persistence.ts`, `ui/editor-actions.ts`, `ui/timeline-pane.ts`, `ui/inspector-pane.ts`, the language tables)
+## 2.39.0 · Line up by sound (`ui/sync-dialog.ts`, `ui/clip-menu.ts`, `styles/sync-dialog.css` new; `engine/project.ts`, `engine/persistence.ts`, `ui/editor-actions.ts`, `ui/timeline-pane.ts`, `ui/inspector-pane.ts`, the language tables)
 
 - **One command.** `edit.sync-sound` is in the command list, so the Edit menu, the macOS menu bar and the Assistant have it. The clip's right-click menu is new and draws rows of the same list by id; a right press selects and no longer starts a drag or a blade cut.
 - **What is sent.** `clipIds` always names the clips, the reference's among them, even for the whole timeline: clips on a locked or magnetic track are left out and the dialog says so, because a magnetic track packs its clips again and would undo the move.

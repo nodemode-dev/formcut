@@ -2,6 +2,34 @@
 
 FormCut's releases from 2.37.0 on. Earlier releases are described on the Releases page, in their release commits and in the hashout logs.
 
+## 2.39.0
+
+FormCut lines up separately recorded cameras and sound recorders by what they heard.
+
+### New
+
+- Edit > Line up by sound moves clips to where their sound matches a clip or track you choose, however far apart they are. Take the selected clips or the whole timeline. It shows its progress, can be cancelled, and is one undo step.
+- A recorder whose clock ran a little fast or slow no longer slides out of step by the end: its clip plays at a very slightly corrected speed. "Correct drift" turns this off. It needs about two minutes of shared sound to measure the error.
+- The results list each clip with how far it moved, how strong the match is and its drift. Click a row to select the clip. Clips that match nothing stay, or go to a track of their own.
+- A clip whose match may be the wrong place is not moved. Its row says to check it by ear and how far away it may belong.
+- Right-click a clip on the timeline for its own menu.
+- Agents: `formcut_sync_clips` lines clips up and reports each one.
+
+### Improved
+
+- "Sync angles by sound" on a multicam clip listens to the whole recordings, where it heard the first two minutes, and works to the sample instead of a hundredth of a second. An angle with a doubtful match stays and is named.
+
+### Fixed
+
+- A clip played at almost normal speed, such as 1.00008, keeps its sound in step. It slipped by 16 ms over 200 seconds.
+- Pressing the right mouse button on a clip no longer starts a drag.
+- "Sync angles by sound" says what went wrong when it fails. It said "Already lined up".
+
+### Known issues
+
+- Sound that was played twice, such as a song or a recording played back again, can match the wrong playing, and not every such match is marked as doubtful. Listen to the result; one Undo puts everything back.
+- A clip that only another clip hears, or that matches by its loudness alone, counts as doubtful and is moved by hand.
+
 ## 2.38.1
 
 A small fix release: right-click and recordings.
