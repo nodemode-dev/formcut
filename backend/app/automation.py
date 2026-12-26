@@ -9,7 +9,7 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.concurrency import run_in_threadpool
 
-from . import agent_access, jobs, store
+from . import agent_access, clip_sync, jobs, store
 from .catalogue import catalogue
 from .media import ingest_path, list_media
 from .orchestration import SessionInput, note_operation, open_session
@@ -611,17 +611,8 @@ def apply_edit(project: dict, command: dict):
         for other in track["clips"]:
             if other["start"] >= at:
                 other["start"] = round(max(0.0, other["start"] - span) * 100) / 100
-    elif operation == "timeline.sync-angles":
-        # Multicam sync by sound: the named timeline's tracks are lined up
-        # against its first track by their sound; the offsets come back.
-        from .multicam_sync import sync_tracks
-
-        target = timeline
-        if command.get("timelineId"):
-            target = next((tl for tl in project.get("timelines") or [] if tl.get("id") == command["timelineId"]), None)
-            if target is None:
-                raise ValueError("No timeline by that id")
-        return {"angles": sync_tracks(target, float(command.get("seconds", 120)))}
+    elif operation in clip_sync.OPERATIONS:
+        return clip_sync.run(project, command)
     elif operation == "timeline.cut-range":
         # Extract over RPC: a span leaves every track, clips inside
         # it go, clips straddling it are cut into a head and a tail, and what
@@ -1355,6 +1346,9 @@ def dispatch(method: str, params: dict):
                 "job.result",
                 "job.status",
                 "job.cancel",
+                "sync.start",
+                "sync.status",
+                "sync.cancel",
                 "extensions.list",
                 "extensions.command",
             ],
@@ -1415,6 +1409,7 @@ def dispatch(method: str, params: dict):
                 "clip.detach",
                 "clip.ripple-delete",
                 "timeline.cut-range",
+                "timeline.sync-clips",
                 "timeline.sync-angles",
                 "clip.speed-curve",
                 "clip.animations",
@@ -1491,6 +1486,16 @@ def dispatch(method: str, params: dict):
         if not job_id:
             raise ValueError("Supply a job id as id or job_id")
         return jobs.status(job_id) if method == "job.status" else jobs.cancel(job_id)
+    if method == "sync.start":
+        return _sync_start(params)
+    if method in ("sync.status", "sync.cancel"):
+        job_id = str(params.get("id") or params.get("job_id") or "")
+        state = jobs.status(job_id)
+        if state["kind"] != "sync":
+            raise ValueError("That job is not a sync")
+        return state if method == "sync.status" else jobs.cancel(job_id)
+    if method == "project.edit" and _syncs(params):
+        return _sync_edit(params)
     if method not in (
         "project.get",
         "project.export",
@@ -1529,22 +1534,7 @@ def dispatch(method: str, params: dict):
             raise ValueError("Project changed; read the current revision before editing")
         before = copy.deepcopy(project)
         if method == "project.edit":
-            commands = params["commands"]
-            if not isinstance(commands, list) or not 1 <= len(commands) <= 1000:
-                raise ValueError("Supply between 1 and 1000 commands")
-            for command in commands:
-                apply_edit(project, command)
-            for timeline in project.get("timelines", []):
-                for track in timeline.get("tracks", []):
-                    if not track.get("magnetic"):
-                        continue
-                    track["clips"].sort(key=lambda c: c["start"])
-                    cursor = 0.0
-                    for spot in track["clips"]:
-                        if spot["start"] != cursor:
-                            spot["start"] = round(cursor * 100) / 100
-                        cursor = spot["start"] + spot["duration"]
-            project = validate_document(project)
+            project, _answers = _edited(project, params["commands"])
             _history.setdefault(project_id, []).append(before)
             _history[project_id] = _history[project_id][-50:]
             _redo[project_id] = []
@@ -1558,6 +1548,88 @@ def dispatch(method: str, params: dict):
             raise ValueError("Unknown API method")
         project["revision"] = version + 1
         return store.save_project(project, expected_revision=version)
+
+
+def _edited(project: dict, commands) -> tuple[dict, list]:
+    """The document after the commands, checked, and what each command answered."""
+    if not isinstance(commands, list) or not 1 <= len(commands) <= 1000:
+        raise ValueError("Supply between 1 and 1000 commands")
+    answers = [apply_edit(project, command) for command in commands]
+    for timeline in project.get("timelines", []):
+        for track in timeline.get("tracks", []):
+            if not track.get("magnetic"):
+                continue
+            track["clips"].sort(key=lambda c: c["start"])
+            cursor = 0.0
+            for spot in track["clips"]:
+                if spot["start"] != cursor:
+                    spot["start"] = round(cursor * 100) / 100
+                cursor = spot["start"] + spot["duration"]
+    return validate_document(project), answers
+
+
+def _syncs(params: dict) -> bool:
+    commands = params.get("commands")
+    return isinstance(commands, list) and any(isinstance(c, dict) and c.get("op") in clip_sync.OPERATIONS for c in commands)
+
+
+def _current(params: dict) -> dict:
+    project_id = params.get("id")
+    if not project_id:
+        raise ValueError("Supply a project id")
+    project = store.get_project(project_id)
+    if not project:
+        raise ValueError("Project not found")
+    if "revision" in params and params["revision"] != int(project.get("revision", 0)):
+        raise ValueError("Project changed; read the current revision before editing")
+    return project
+
+
+def _keep(before: dict, project: dict) -> dict:
+    """Saves the edited document as one undo step, unless it changed since `before` was read."""
+    project_id, version = before["id"], int(before.get("revision", 0))
+    with _lock:
+        saved = store.save_project({**project, "revision": version + 1}, expected_revision=version)
+        _history[project_id] = [*_history.get(project_id, []), before][-50:]
+        _redo[project_id] = []
+    return saved
+
+
+def _sync_edit(params: dict) -> dict:
+    """project.edit with a sync in it: listening takes a while, so the document is not locked meanwhile, and the
+    edit is refused when it changed. `answers` holds what each command answered."""
+    before = _current(params)
+    project, answers = _edited(copy.deepcopy(before), params.get("commands"))
+    return {**_keep(before, project), "answers": answers}
+
+
+def _sync_start(params: dict) -> dict:
+    """timeline.sync-clips as a job. An edit made while it listens does no harm unless it touched the clips heard."""
+    project = _current(params)
+    command = {key: params[key] for key in ("clipIds", "reference", "reach", "drift", "unmatched") if params.get(key) is not None}
+    command["op"] = "timeline.sync-clips"
+    where = {key: params[key] for key in ("timelineId", "timeline") if params.get(key) is not None}
+    command["timelineId"] = clip_sync.checked(project, command | where)
+
+    def work(job_id, report, cancelled):
+        found = clip_sync.find(project, command, report, cancelled)
+        for last in (False, False, True):
+            if cancelled():
+                raise InterruptedError("Cancelled")
+            with _lock:
+                before = _current({"id": project["id"]})
+                changed = copy.deepcopy(before)
+                answer = clip_sync.place(changed, command, found)
+                if changed == before:
+                    return {**answer, "revision": before.get("revision")}
+                try:
+                    return {**answer, "revision": _keep(before, validate_document(changed))["revision"]}
+                except ValueError:
+                    if last:
+                        raise
+        return {}
+
+    return jobs.submit("sync", work)
 
 
 # A pass kept past its fifteen minutes only by jobs it started reaches those jobs and nothing else.
@@ -1591,11 +1663,19 @@ def rpc(message):
 OFF_LOOP = ("extensions.", "media.qc", "media.import", "media.scenes", "media.music", "media.beats", "media.ducking", "speech.range")
 
 
+def _off_loop(message) -> bool:
+    if not isinstance(message, dict):
+        return isinstance(message, list) and any(_off_loop(item) for item in message)
+    params = message.get("params")
+    slow_edit = message.get("method") == "project.edit" and isinstance(params, dict) and _syncs(params)
+    return slow_edit or str(message.get("method", "")).startswith(OFF_LOOP)
+
+
 @router.post("")
 async def http_rpc(request: Request):
     try:
         message = await request.json()
-        if isinstance(message, dict) and str(message.get("method", "")).startswith(OFF_LOOP):
+        if _off_loop(message):
             return await run_in_threadpool(rpc, message)
         return rpc(message)
     except (ValueError, UnicodeError):
@@ -1636,7 +1716,7 @@ async def websocket_rpc(socket: WebSocket):
             except (ValueError, KeyError):
                 await socket.send_json({"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "Invalid JSON"}})
                 continue
-            if isinstance(message, dict) and str(message.get("method", "")).startswith(OFF_LOOP):
+            if _off_loop(message):
                 response = await run_in_threadpool(rpc, message)
             else:
                 response = rpc(message)
