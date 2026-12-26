@@ -13,7 +13,8 @@ import { installWorkArea } from "./work-area";
 import { activeProfile, onInterfaceMode } from "./interface-mode";
 import { openUnder } from "./menu-fit";
 import { AudioPlayback } from "../engine/audio-playback";
-import { chord } from "./editor-actions";
+import { chord, MAC } from "./editor-actions";
+import { installClipMenu } from "./clip-menu";
 import { transitionName } from "./transition-name";
 
 let PX_PER_SEC = 90;
@@ -758,6 +759,7 @@ export function buildTimelinePane(engine: ProjectEngine, bin: MediaBin): HTMLEle
       else if (target.closest(".lane")) engine.dispatch("clip.select", null);
       return;
     }
+    if (ev.button === 2 || (MAC && ev.ctrlKey)) return;
     const clipId = node.dataset.clip!;
     const found = engine.findClip(clipId);
     if (!found) return;
@@ -1142,5 +1144,6 @@ export function buildTimelinePane(engine: ProjectEngine, bin: MediaBin): HTMLEle
   paintRange();
   installTrackKeyframes(el, engine, lanes);
   installWorkArea(el, engine, rulerEl);
+  installClipMenu(scroller, engine);
   return el;
 }

@@ -606,12 +606,13 @@ export function buildInspectorPane(engine: ProjectEngine, bin: MediaBin): HTMLEl
     try {
       const saved = await saveProject(engine);
       if (!saved) throw new Error(text("The project could not be saved first"));
-      await api("/api/rpc", {
+      const reply = await api<{ error?: { message: string } }>("/api/rpc", {
         jsonrpc: "2.0",
         id: Date.now(),
         method: "project.edit",
         params: { id: saved.id, commands: [{ op: "timeline.sync-angles", timelineId }] },
       });
+      if (reply.error) throw new Error(reply.error.message);
       await openProject(engine, saved.id);
       const after = engine.snapshot.timelines.find((tl) => tl.id === timelineId)?.tracks ?? [];
       const moved = after.map((track) => ({ name: track.name, shift: (track.clips[0]?.start ?? 0) - (before.get(track.id) ?? 0) })).filter((m) => Math.abs(m.shift) >= 0.01);

@@ -127,6 +127,31 @@ export const setAutosaveEnabled = (on: boolean): void => {
   try { localStorage.setItem(AUTOSAVE_STORE, on ? "on" : "off"); } catch { return; }
 };
 
+const autosave = { held: 0, running: null as Promise<void> | null, resume: () => undefined as void };
+
+/** Holds autosave while a job edits the saved project, after waiting for a save on its way; the returned call lets it go on. */
+export async function holdAutosave(): Promise<() => void> {
+  autosave.held += 1;
+  await autosave.running;
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    autosave.held -= 1;
+    if (!autosave.held) autosave.resume();
+  };
+}
+
+/** Takes the project as a finished job left it on disk, as one undo step; nothing changes when the job saved nothing. */
+export async function adoptProject(engine: ProjectEngine): Promise<void> {
+  const id = engine.snapshot.projectId;
+  const res = await fetch(`${API}/${id}`);
+  if (!res.ok) throw new Error(`Request failed (${res.status})`);
+  const record = (await res.json()) as ProjectRecord;
+  if (engine.snapshot.projectId !== id || (record.revision ?? 0) === (engine.snapshot.revision ?? 0)) return;
+  engine.dispatch("project.adopt", { timelines: record.timelines, revision: record.revision ?? 0 });
+}
+
 export interface JournalSummary { key: string; written: number; revision: number; title: string }
 
 const journalKey = (engine: ProjectEngine) => engine.snapshot.projectId ?? "unsaved";
@@ -193,6 +218,7 @@ export function installAutosave(engine: ProjectEngine, onState: (state: "idle" |
   const run = async () => {
     debounce = 0;
     oldest = 0;
+    if (autosave.held) return;
     if (saving) { dirtyWhileSaving = true; return; }
     saving = true;
     onState("saving");
@@ -216,8 +242,12 @@ export function installAutosave(engine: ProjectEngine, onState: (state: "idle" |
     if (!oldest) oldest = now;
     window.clearTimeout(debounce);
     const wait = Math.min(AUTOSAVE_DEBOUNCE_MS, Math.max(0, oldest + AUTOSAVE_MAX_WAIT_MS - now));
-    debounce = window.setTimeout(() => void run(), wait);
+    debounce = window.setTimeout(() => {
+      const turn = run();
+      if (saving && autosave.running === null) autosave.running = turn.finally(() => { autosave.running = null; });
+    }, wait);
   };
+  autosave.resume = () => { if (!engine.snapshot.saved) schedule(); };
 
   engine.subscribe((state, changed) => {
     if (changed !== "clips" && changed !== "timeline" && changed !== "project") return;
