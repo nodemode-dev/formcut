@@ -82,7 +82,7 @@ def sections(site: str, python_version: str) -> list[notices.Section]:
         for name, version, licence, source, folder, note in RUNTIME
     ]
     binaries = [section for section in notices.binary_sections() if section.name in SHIPPED_BINARIES]
-    return [_python_runtime(python_version), *runtime, *notices.python_sections(found), *binaries, *notices.npm_sections()]
+    return [_python_runtime(python_version), *runtime, *notices.python_sections(found), notices.formsync_section(), *binaries, *notices.npm_sections()]
 
 
 def main() -> int:

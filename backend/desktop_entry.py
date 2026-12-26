@@ -53,6 +53,12 @@ def selfcheck() -> int:
     except ImportError as exc:
         info["pyav"] = False
         info["pyav_error"] = f"{type(exc).__name__}: {exc}"
+    from app import clip_sync
+
+    try:
+        info["formsync"] = clip_sync.engine().FORMSYNC_VERSION
+    except ValueError as exc:
+        info["formsync"] = f"{'missing' if getattr(sys, 'frozen', False) else 'not installed'}: {exc}"
     print(json.dumps(info))
     return 1 if any(str(value).startswith("missing:") for value in info.values()) or (getattr(sys, "frozen", False) and not info["dist_bundled"]) else 0
 

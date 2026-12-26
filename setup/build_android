@@ -64,6 +64,8 @@ say "3 of 6: FFmpeg and ffprobe from formai-binaries, as native libraries"
 
 say "4 of 6: the engine and the window, staged for Chaquopy"
 tar -C backend --exclude='__pycache__' --exclude='*.pyc' --exclude='app/native' -cf - app android_shims formcut_android.py | tar -C "$STAGE/python" -xf -
+python3 setup/formsync.py
+tar -C backend/vendor --exclude='__pycache__' --exclude='*.pyc' -cf - formsync | tar -C "$STAGE/python" -xf -
 mkdir -p "$STAGE/python/formcut_dist"
 tar -C frontend/dist --exclude='*.map' -cf - . | tar -C "$STAGE/python/formcut_dist" -xf -
 
