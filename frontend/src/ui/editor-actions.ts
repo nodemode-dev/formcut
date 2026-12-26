@@ -12,11 +12,12 @@ import { installKeymap } from "./keymap";
 import { addCommands } from "../commands";
 import { text } from "../i18n/text";
 import { bindCommandMenu } from "./command-menu";
+import { openSyncDialog } from "./sync-dialog";
 import { scaleChord, zoomIn, zoomOut, zoomReset } from "./ui-scale";
 
 export const editorVerbs: Record<string, () => void> = {};
 
-const MAC = /mac|iphone|ipad/i.test(navigator.platform || navigator.userAgent);
+export const MAC =/mac|iphone|ipad/i.test(navigator.platform || navigator.userAgent);
 const KEY_NAMES: Record<string, [string, string]> = {
   mod: ["⌘", "Ctrl"], shift: ["⇧", "Shift"], alt: ["⌥", "Alt"], delete: ["⌫", "Delete"],
   space: ["Space", "Space"], home: ["Home", "Home"], end: ["End", "End"],
@@ -115,6 +116,7 @@ export function installEditorActions(engine: ProjectEngine, bin: MediaBin): void
       const paired = found.clip.detachedFrom ? clips.some((c) => c.id === found.clip.detachedFrom) : clips.some((c) => c.detachedFrom === found.clip.id);
       return paired ? null : t("reattach.no-partner");
     } },
+    { id: "edit.sync-sound", menu: "edit", label: () => t("sync.title"), run: () => openSyncDialog(engine) },
     { id: "edit.delete", menu: "edit", label: () => text("Delete clip"), keys: "delete", run: () => { const ids = selectedSet(); if (ids.length > 1) engine.dispatch("clips.remove", ids); else if (ids[0]) engine.dispatch("clip.remove", ids[0]); } },
     { id: "view.zoom-in", menu: "view", label: () => t("scale.in"), keys: "mod+=", native: true, run: () => zoomIn() },
     { id: "view.zoom-out", menu: "view", label: () => t("scale.out"), keys: "mod+-", native: true, run: () => zoomOut() },

@@ -78,6 +78,7 @@ The module list and the engine commands are generated from `frontend/src` by
 - `ui/browser-menu.ts`
 - `ui/browser-view.ts`
 - `ui/category-icons.ts`
+- `ui/clip-menu.ts`
 - `ui/clip-visuals.ts`
 - `ui/cloud.ts`
 - `ui/color-section.ts`
@@ -134,6 +135,7 @@ The module list and the engine commands are generated from `frontend/src` by
 - `ui/settings-wire.ts`
 - `ui/start-screen.ts`
 - `ui/studio-tools.ts`
+- `ui/sync-dialog.ts`
 - `ui/tiktok-dialog.ts`
 - `ui/tiktok-settings.ts`
 - `ui/timeline-pane.ts`
@@ -219,6 +221,7 @@ and a UI module that mutates state directly is a defect.
 - `history.undo`
 - `media.relink`
 - `media.replace`
+- `project.adopt`
 - `project.background`
 - `project.load`
 - `project.rename`

@@ -1099,6 +1099,23 @@ export class ProjectEngine {
         this.emit("project");
         break;
       }
+      case "project.adopt": {
+        const p = payload as Pick<ProjectState, "timelines" | "revision">;
+        this.pause();
+        this.pushHistory();
+        s.timelines = structuredClone(p.timelines);
+        s.revision = p.revision;
+        if (!s.timelines[s.activeTimeline]) s.activeTimeline = 0;
+        const kept = new Set(s.timelines[s.activeTimeline].tracks.flatMap((track) => track.clips.map((clip) => clip.id)));
+        s.selection = s.selection.filter((id) => kept.has(id));
+        if (s.selectedClipId && !kept.has(s.selectedClipId)) s.selectedClipId = s.selection[s.selection.length - 1] ?? null;
+        s.saved = true;
+        this.emit("clips");
+        this.emit("timeline");
+        this.emit("clip-selection");
+        this.emit("project");
+        break;
+      }
       case "clip.timing": {
         const p = payload as { clipId: string; speed?: number; fadeIn?: number; fadeOut?: number };
         const found = this.findClip(p.clipId);
