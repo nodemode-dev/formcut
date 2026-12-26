@@ -44,7 +44,7 @@ REASONS = {
 def engine():
     """formsync, from the frozen engine or from backend/vendor."""
     if VENDOR.is_dir() and str(VENDOR) not in sys.path:
-        sys.path.append(str(VENDOR))
+        sys.path.insert(0, str(VENDOR))
     try:
         import formsync
     except ImportError as error:

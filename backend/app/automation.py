@@ -1629,7 +1629,8 @@ def _sync_start(params: dict) -> dict:
                         raise
         return {}
 
-    return jobs.submit("sync", work)
+    started = jobs.submit("sync", work)
+    return {**started, "jobId": started["job_id"]}
 
 
 # A pass kept past its fifteen minutes only by jobs it started reaches those jobs and nothing else.
