@@ -11,6 +11,7 @@ Reasoning behind interface changes, newest first.
 - **Modal, then not.** The question and the progress are modal, so nothing is edited under the job. The results are not: a row selects its clip, and the clip must be seen. The dialog keeps its place near the top, clear of the timeline.
 - **Closing while it runs** cancels the job and waits for the engine's word. After any end the project is read again, so a job that saved just before a cancel is not missed.
 - **Multicam's button** showed "already lined up" when the engine refused, because the reply's `error` was never read. It is read now.
+- **Check by ear.** A match under 65 %, or one by loudness only, by way of another clip, or of sound that repeats, says so under its percentage. In a made-up shoot where the same recordings were played several times, a 14 second clip, a clip of something else that held one of the songs, and two takes the reference never heard were put on another playing at 26, 42, 34 and 53 %, and the row looked like any other. Right matches of whole takes were at 84 % or more there.
 
 ## 2.38.1 · Refresh, Back and closing no longer end a recording unasked (`ui/reload-guard.ts` new; `ui/recorder.ts`, `ui/window-chrome.ts`, the language tables)
 

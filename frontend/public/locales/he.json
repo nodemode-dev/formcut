@@ -2268,6 +2268,7 @@
   "sync.col.match": "מידת התאמה",
   "sync.col.drift": "סחיפה",
   "sync.corrected": "תוקנה",
+  "sync.check": "לבדוק בשמיעה",
   "sync.noMatch": "אין התאמה",
   "sync.silent": "אין צליל",
   "sync.cannot": "לא ניתן היה להשוות את הצליל שלו",

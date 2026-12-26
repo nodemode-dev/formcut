@@ -1827,6 +1827,7 @@
   "sync.col.match": "Match",
   "sync.col.drift": "Drift",
   "sync.corrected": "corrected",
+  "sync.check": "check by ear",
   "sync.noMatch": "No match",
   "sync.silent": "No sound",
   "sync.cannot": "Its sound could not be compared",

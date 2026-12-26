@@ -2268,6 +2268,7 @@
   "sync.col.match": "قوة التطابق",
   "sync.col.drift": "الانحراف",
   "sync.corrected": "صُحّح",
+  "sync.check": "تحقّق بالسمع",
   "sync.noMatch": "لا تطابق",
   "sync.silent": "لا صوت",
   "sync.cannot": "تعذرت مقارنة صوته",

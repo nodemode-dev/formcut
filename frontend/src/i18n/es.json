@@ -1827,6 +1827,7 @@
   "sync.col.match": "Coincidencia",
   "sync.col.drift": "Deriva",
   "sync.corrected": "corregida",
+  "sync.check": "comprobar de oído",
   "sync.noMatch": "Sin coincidencia",
   "sync.silent": "Sin sonido",
   "sync.cannot": "No se pudo comparar su sonido",

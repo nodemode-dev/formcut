@@ -2268,6 +2268,7 @@
   "sync.col.match": "Podudarnost",
   "sync.col.drift": "Odstupanje",
   "sync.corrected": "ispravljeno",
+  "sync.check": "provjeriti sluhom",
   "sync.noMatch": "Nema podudaranja",
   "sync.silent": "Nema zvuka",
   "sync.cannot": "Njegov zvuk nije se mogao usporediti",

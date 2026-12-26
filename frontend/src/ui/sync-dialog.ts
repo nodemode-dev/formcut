@@ -77,7 +77,9 @@ async function syncStatus(jobId: string): Promise<SyncStatus> {
 const HELD = new Set(["locked", "magnetic", "before-start"]);
 const DEAF = new Set(["missing", "unreadable", "reversed", "live", "too-short"]);
 const QUIET = new Set(["silent", "no-sound", "no sound"]);
+const UNSURE = new Set(["loudness-only", "repeats", "through"]);
 const moved = (item: SyncItem) => item.matched && !HELD.has(item.reason ?? "");
+const unsure = (item: SyncItem) => item.confidence < 0.65 || UNSURE.has(item.reason ?? "");
 const why = (item: SyncItem) => {
   const reason = item.reason ?? "";
   if (item.matched) return t("sync.held");
@@ -282,7 +284,7 @@ export function openSyncDialog(engine: ProjectEngine): void {
       return `<button type="button" class="sync-row is-unmatched" data-row="${escapeHtml(item.clipId)}">${name}<span class="sync-reason">${escapeHtml(reason)}</span></button>`;
     }
     const drift = item.driftPpm === null || item.driftPpm === undefined ? "" : `<bdi dir="ltr">${signed(item.driftPpm, 1)} ppm</bdi>${item.corrected ? `<small>${escapeHtml(t("sync.corrected"))}</small>` : ""}`;
-    return `<button type="button" class="sync-row" data-row="${escapeHtml(item.clipId)}">${name}<span class="sync-value"><bdi dir="ltr">${signed(item.offset, 3)} s</bdi></span><span class="sync-value"><bdi dir="ltr">${Math.round(Math.min(1, Math.max(0, item.confidence || 0)) * 100)}%</bdi></span><span class="sync-value">${drift}</span></button>`;
+    return `<button type="button" class="sync-row" data-row="${escapeHtml(item.clipId)}">${name}<span class="sync-value"><bdi dir="ltr">${signed(item.offset, 3)} s</bdi></span><span class="sync-value"><bdi dir="ltr">${Math.round(Math.min(1, Math.max(0, item.confidence || 0)) * 100)}%</bdi>${unsure(item) ? `<small>${escapeHtml(t("sync.check"))}</small>` : ""}</span><span class="sync-value">${drift}</span></button>`;
   };
 
   const markRows = () => {

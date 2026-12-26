@@ -1792,6 +1792,7 @@ Shift|Décalage|Spostamento|移動量|이동|Deslocamento|Сдвиг|Kayma mikta
 Match|Accord|Affinità|一致度|일치도|Coincidência|Совпадение|Eşleşme gücü|匹配度|相符程度
 Drift|Dérive|Deriva|ずれの進行|드리프트|Deriva|Уход|Kayma|漂移|漂移
 corrected|corrigée|corretta|補正済み|보정됨|corrigida|исправлен|düzeltildi|已校正|已校正
+check by ear|à vérifier à l'oreille|da verificare a orecchio|耳で確認|귀로 확인|conferir de ouvido|проверьте на слух|dinleyerek denetle|请听辨确认|請聽辨確認
 No match|Pas de correspondance|Nessuna corrispondenza|一致なし|일치 없음|Sem coincidência|Нет совпадения|Eşleşme yok|无匹配|無相符
 No sound|Pas de son|Nessun suono|音なし|소리 없음|Sem som|Нет звука|Ses yok|无声音|無聲音
 Its sound could not be compared|Son audio n'a pas pu être comparé|Impossibile confrontare il suo suono|音を比較できませんでした|소리를 비교하지 못했습니다|Não foi possível comparar o som dele|Не удалось сравнить его звук|Sesi karşılaştırılamadı|无法比较其声音|無法比較其聲音

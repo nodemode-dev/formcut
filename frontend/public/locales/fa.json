@@ -2268,6 +2268,7 @@
   "sync.col.match": "میزان تطابق",
   "sync.col.drift": "رانش",
   "sync.corrected": "اصلاح شد",
+  "sync.check": "با گوش بررسی شود",
   "sync.noMatch": "بدون تطابق",
   "sync.silent": "بدون صدا",
   "sync.cannot": "صدای آن قابل مقایسه نبود",
