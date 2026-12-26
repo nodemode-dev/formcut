@@ -2,6 +2,19 @@
 
 Reasoning behind engine changes, newest first.
 
+## Next release · clips lined up one by one by their sound, and their clocks corrected (`clip_sync.py` new, `multicam_sync.py` gone; `automation.py` `_sync_start`, `_sync_edit`, `_edited`, `_keep`; `audio_render.py` `_shifted`; `agent_mcp.py` `formcut_sync_clips`; `formsync.json` new; `setup/formsync.py` new; `freeze.py`, `oc_install`, `boot_backend`, `setup/build_android`, `setup/notices.py`)
+
+- **Before.** `timeline.sync-angles` moved whole tracks, heard two minutes, worked to 10 ms and took a clock that ran fast for an offset. It ran inside `project.edit` under the RPC's lock and on the event loop, so the engine answered nothing meanwhile, and its offsets never reached the caller.
+- **Now.** formsync, shared with formwav, does the listening. `find` reads the document and changes nothing; `place` writes the result and is quick. The lock is held only for `place`. A job places its result on the document as it then is, if the clips it heard are as they were (`_seen`), so moving a title meanwhile does not lose minutes of listening.
+- **Frames and samples.** A picture has to start on a frame, its sound does not. The clip starts on the nearest frame and `sourceIn` takes the rest, so its picture and its own sound stay at the exact time. Where `sourceIn` would go below zero the next frame is taken. A linked sound keeps its own part-sample start. Clips that touched still touch after rounding (`_joins`).
+- **Pieces of one recording** still in their old places are one group to formsync, so a piece too short to match alone goes with the others.
+- **Before zero.** Everything goes later by whole frames, markers too. A locked or gapless track with clips on it cannot follow, and then the clip stays and says so.
+- **Speed, not 1 / speed.** `drift_ppm` is how fast the clip's clock ran. A fast clock writes more samples a second, so the clip plays long and has to run faster: speed is 1 + ppm / 1e6. The shared contract's draft had it the other way round; the measurement below settles it.
+- **The phase vocoder was wrong for this.** At 1.00008 it moved the loudness and left the waveform where it was: 16 ms out after 200 s. `_shifted` lays 1024 sample windows at their exact places in the source for every speed within a thousandth of 1. The pitch moves by 1.7 cents at most. Against an ideal resampler the error is 60 dB down at 18 kHz for 80 parts in a million.
+- **Not corrected.** A clip with a speed curve, and a drift that comes to less than 2 ms over the clip; its middle is lined up instead.
+- **Checked** with generated material: cameras of 200 and 143 s at 60 fps with AAC sound, started 7.3456 s apart, a recorder started 3.2137 s before with a clock 80 parts in a million fast, a 6 s piece and an unrelated recording, each with its own noise. In the engine's mix the second camera's sound came 0.004 ms from the first's and the recorder's 0.008 ms at 6, 60, 120, 180 and 199 s; drift read 80.000. In exported mp4s at 60 and at 29.97 fps the sound was 0.004 ms out, and the second camera's flash fell on the same frame as the first's or the next, as its own frames were taken 0.74 of a frame later. The unrelated recording stayed or went to its own track. A second run moved nothing. Cancel took 0.1 s. Undo put everything back.
+- **Not checked.** Real recordings, macOS, Windows, Android, a full frozen engine.
+
 ## 2.38.0 · which keys are saved is answered without opening the keychain (`key_index.py` new; `keys.py`; `providers.py`, `tiktok.py`, `instagram.py`, `cloud.py`, `generate.py`, `stock.py`, `tts.py`; `window_notes.py` new)
 
 - **Before.** Every status (the provider list, the language models, what is connected) read the keys themselves, so opening Settings could make macOS ask for the keychain password, and saving one key read and wrote all of them.

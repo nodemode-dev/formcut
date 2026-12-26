@@ -90,6 +90,18 @@ On macOS, AudioUnit effects (types `aufx` and `aumf`, version 2 and version 3) j
 ### Next release: trims, fit to fill and interchange over the RPC
 `project.edit` adds the Pro tab's trims, `edit.roll`, `edit.slip`, `edit.slide` and `edit.ripple` (`clipId`, `delta` in seconds, and for ripple `edge` `in` or `out`), computed by `trim_edits.py`, the window's `trim-edits.ts` twin: roll moves the edit point after the clip, slip its source In, slide the clip between its neighbours, ripple one edge and everything after it on the track. A trim that would leave a clip under 0.05 s, read before its source or run into another clip is refused with the reason. An audio clip's start, duration and source In land on the 48 kHz sample grid, every other clip's on the millisecond grid. `edit.lift` (`start`, `end`, optional `tracks`) empties the range on every unlocked track, leaving the gap. `edit.fit` (`track`, `clip` with `start` and `sourceIn`, `sourceOut`, `end`, `mode` `overwrite` or `insert`, optional `sound`) is a four-point edit: the clip's speed is set so its source range fills `[start, end)`, within 0.05 to 16. `timeline.export` (read-only: `id`, `format` `otio`, `edl`, `fcp7` or `fcpxml`, optional `timeline`, and `track` for an EDL) answers the file's `text`, `name`, `mediaType` and `report`; `timeline.import` (`id`, `revision`, `format`, `text`, `fps` for an EDL) adds the file's timeline as one undoable edit, opened, and answers `revision`, `timelineId`, `index`, `clips` and `report`. The window's Interchange and these methods share `interchange.export_document` and `import_document`. MCP: `formcut_trim`, `formcut_timeline_export` and `formcut_timeline_import`.
 
+### Next release: clips lined up by their sound
+Separately recorded cameras and sound recorders are lined up by what they heard, clip by clip, over their whole length.
+
+- `sync.start` (`id`, `reference`, and optionally `revision`, `timelineId`, `clipIds`, `reach`, `drift`, `unmatched`) starts a job and answers `job_id`. `reference` lists the ids of the clips or tracks that stay. `clipIds` are the clips to move; without it, every other clip with sound that is not on a locked or gapless track. `reach` is the most a clip may move, in seconds (no limit without it). `drift` (default true) corrects a clock that ran fast or slow. `unmatched` is `leave` (default) or `track`, a track of their own.
+- `sync.status` (`id`, the job's) changes nothing and answers `status`, `progress` from 0 to 1, `message` (the clip being heard), and when done `result`: `items`, `shift`, `tracks` (the ids of the tracks it made) and `revision`. `sync.cancel` (`id`) stops it with nothing changed.
+- An item is `{clipId, matched, offset, confidence, driftPpm, corrected, reason}`. `offset` is how far the clip's sound moved against the reference, in seconds. When a clip belongs before zero, everything on the timeline and its markers go later by `shift`, a whole number of frames, which `offset` does not count. `driftPpm` is how many parts in a million the clip's clock ran fast (null when it could not be measured, which takes two minutes of shared sound), and `corrected` says the clip's `speed` was set for it. `reason` is a code: `matched`, `through` (by way of another clip), `loudness-only`, `repeats`, `with-group`, `with-reference`, `weak-match`, `no-match`, `silent`, `no-sound`, `too-short`, `unreadable`, `missing`, `reversed`, `live`, and for a match that was not moved `locked`, `magnetic` or `before-start`.
+- A linked picture and sound move together. A picture starts on a frame and its `sourceIn` takes up the part of a frame that cost, so what it shows and its own sound stay at the exact time; a sound on a track of its own lands to the sample. Clips that would then lie over another clip on their track go to a new track. A retimed clip keeps the source it showed. A clip with a speed curve is placed and not corrected.
+- It is one undo step (`project.undo`). An edit made meanwhile is kept, unless it changed the clips that were heard: then the job ends with an error and changes nothing.
+- `project.edit` takes the same as `{"op": "timeline.sync-clips", "reference": [...], ...}`, waiting for the result: the reply is the project with `answers`, one entry a command. `timeline.sync-angles` (`timelineId`) still lines up the angles of a multicam timeline against its first track, each track as one, and answers `{"angles": [{track, name, offset, match, applied, reason}]}`; it now hears the whole length, so `seconds` is ignored.
+
+The listening is formsync's (`backend/app/clip_sync.py` calls it; [[Licences]]). From a checkout, `python3 setup/formsync.py` installs it when the launcher could not.
+
 
 ### v0.57.0
 Title styles ride `clip.text` patches like any other style field, so the full property set is scriptable; `/api/presets/titles` lists the built-ins.
@@ -103,7 +115,7 @@ Title styles ride `clip.text` patches like any other style field, so the full pr
 
 ## MCP server
 
-The app carries an MCP server (`formcut-engine --mcp`, module `backend/app/agent_mcp.py`) with 48 tools over stdio,
+The app carries an MCP server (`formcut-engine --mcp`, module `backend/app/agent_mcp.py`) with 49 tools over stdio,
 each a thin, documented wrapper over the RPC above; the full listing is generated into
 `.claude/skills/formcut-mcp/sub-skills/mcp-workflows/references/tools.md`. By purpose:
 
@@ -124,6 +136,8 @@ each a thin, documented wrapper over the RPC above; the full listing is generate
   `formcut_transcribe` (sentences with their times; the small model by default), `formcut_speech_range` (RPC
   `speech.range`: `mediaId`, `start`, `end` in source seconds; answers `start`, `end` and `source`, the span someone
   speaks found in the audio, refused when there is none).
+- Lining up recordings: `formcut_sync_clips` (RPC `sync.start` and `sync.status`: starts the job, then reads its
+  progress and result with the job's id; `formcut_cancel_render` stops it).
 - Rendering: `formcut_render` (format, quality, rate, size, codec, ten bit, exact, audio bitrate, a loudness target
   with a true-peak ceiling), `formcut_render_audio`, `formcut_render_status`, `formcut_cancel_render`.
 - Delivery checks: `formcut_qc`, `formcut_frame_check`, `formcut_speech_check`.

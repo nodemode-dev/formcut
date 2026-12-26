@@ -9,7 +9,7 @@ formcut is a local-first multi-track video editor with no account and no upload:
 | Area | State |
 | --- | --- |
 | Timeline, editing, grading, effects, audio, captions, export | Stable, in the released desktop builds; golden frames compare preview and export in CI |
-| JSON-RPC and MCP automation (48 MCP tools) | Stable; the RPC contract is checked in CI ([[Automation]]) |
+| JSON-RPC and MCP automation (49 MCP tools) | Stable; the RPC contract is checked in CI ([[Automation]]) |
 | Planar tracking, screen replacement, cutdowns | Working; see [[Architecture]] |
 | Local generative models (Krea 2, FLUX.2 klein) | Apple silicon only ([[Models]]) |
 | Providers and the Assistant | **In testing** · live provider calls not verified in the v2.37.0 notes |
