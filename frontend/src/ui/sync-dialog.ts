@@ -261,12 +261,22 @@ export function openSyncDialog(engine: ProjectEngine): void {
     if (index < 0) return;
     if (index !== state.activeTimeline) engine.dispatch("timeline.activate", index);
     engine.dispatch("clip.select", clipId);
-    document.querySelector(`.pane-timeline .clip[data-clip="${CSS.escape(clipId)}"]`)?.scrollIntoView({ block: "nearest", inline: "center" });
+    const scroller = document.querySelector<HTMLElement>(".pane-timeline .tl-scroller");
+    const node = scroller?.querySelector<HTMLElement>(`.clip[data-clip="${CSS.escape(clipId)}"]`);
+    if (!scroller || !node) return;
+    const view = scroller.getBoundingClientRect();
+    const box = node.getBoundingClientRect();
+    const heads = scroller.querySelector(".tl-corner")?.getBoundingClientRect();
+    const left = heads?.right ?? view.left;
+    const top = heads?.bottom ?? view.top;
+    if (box.left < left || box.right > view.right) scroller.scrollLeft += box.left - left - Math.max(24, (view.right - left - box.width) / 2);
+    if (box.top < top) scroller.scrollTop += box.top - top;
+    else if (box.bottom > view.bottom) scroller.scrollTop += box.bottom - view.bottom;
   };
 
   const rowHtml = (item: SyncItem) => {
     const spot = spots.find((entry) => entry.clip.id === item.clipId);
-    const name = `<span class="sync-name" data-no-i18n title="${escapeHtml(spot?.clip.label ?? "")}">${escapeHtml(spot?.clip.label ?? item.clipId)}<small>${escapeHtml(spot?.where ?? "")}</small></span>`;
+    const name = `<span class="sync-name" data-no-i18n title="${escapeHtml(spot?.clip.label ?? "")}"><span dir="auto">${escapeHtml(spot?.clip.label ?? item.clipId)}</span><small>${escapeHtml(spot?.where ?? "")}</small></span>`;
     if (!moved(item)) {
       const reason = why(item);
       return `<button type="button" class="sync-row is-unmatched" data-row="${escapeHtml(item.clipId)}">${name}<span class="sync-reason">${escapeHtml(reason)}</span></button>`;

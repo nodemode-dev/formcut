@@ -1824,7 +1824,7 @@
   "sync.undo": "Undo puts them all back in one step.",
   "sync.col.clip": "Clip",
   "sync.col.shift": "Shift",
-  "sync.col.match": "Match strength",
+  "sync.col.match": "Match",
   "sync.col.drift": "Drift",
   "sync.corrected": "corrected",
   "sync.noMatch": "No match",

@@ -1824,7 +1824,7 @@
   "sync.undo": "Rückgängig setzt alle in einem Schritt zurück.",
   "sync.col.clip": "Clip",
   "sync.col.shift": "Verschiebung",
-  "sync.col.match": "Übereinstimmung",
+  "sync.col.match": "Treffer",
   "sync.col.drift": "Drift",
   "sync.corrected": "ausgeglichen",
   "sync.noMatch": "Keine Übereinstimmung",

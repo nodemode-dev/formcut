@@ -1789,7 +1789,7 @@ No clip matched the reference.|Aucun clip ne correspond à la référence.|Nessu
 {n} of {total} clips lined up.|{n} clips alignés sur {total}.|{n} clip allineate su {total}.|{total} 個中 {n} 個のクリップを合わせました。|클립 {total}개 중 {n}개를 맞췄습니다.|{n} de {total} clipes alinhados.|Выровнено клипов: {n} из {total}.|{total} klipten {n} tanesi hizalandı.|已对齐 {n} 个片段，共 {total} 个。|已對齊 {n} 個片段，共 {total} 個。
 Undo puts them all back in one step.|Annuler les remet tous en place en une seule fois.|Annulla li rimette tutti a posto in un solo passaggio.|取り消すと 1 回ですべて元の位置に戻ります。|실행 취소하면 한 번에 모두 제자리로 돌아갑니다.|Desfazer coloca todos de volta em um só passo.|Отмена вернёт их все на место за один шаг.|Geri al hepsini tek adımda eski yerine koyar.|撤销可一步将它们全部放回原位。|復原可一步將它們全部放回原位。
 Shift|Décalage|Spostamento|移動量|이동|Deslocamento|Сдвиг|Kayma miktarı|位移|位移
-Match strength|Correspondance|Corrispondenza|一致度|일치도|Coincidência|Совпадение|Eşleşme gücü|匹配度|相符程度
+Match|Accord|Affinità|一致度|일치도|Coincidência|Совпадение|Eşleşme gücü|匹配度|相符程度
 Drift|Dérive|Deriva|ずれの進行|드리프트|Deriva|Уход|Kayma|漂移|漂移
 corrected|corrigée|corretta|補正済み|보정됨|corrigida|исправлен|düzeltildi|已校正|已校正
 No match|Pas de correspondance|Nessuna corrispondenza|一致なし|일치 없음|Sem coincidência|Нет совпадения|Eşleşme yok|无匹配|無相符

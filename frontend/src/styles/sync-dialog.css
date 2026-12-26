@@ -16,17 +16,18 @@
 .sync-bar { margin-top: 0; visibility: hidden; }
 .sync-bar.is-on { visibility: visible; }
 .sync-dialog.is-results > .sync-results { flex: 1 1 auto; min-height: 0; margin-top: var(--sp-2); overflow: auto; }
-.sync-row { display: grid; grid-template-columns: minmax(0, 1fr) 86px 58px 96px; align-items: baseline; gap: var(--sp-2); width: 100%; box-sizing: border-box; padding: 7px 8px; border: 0; border-radius: var(--radius-s); background: transparent; color: var(--ink); font: 13px/1.35 var(--font-ui); text-align: start; }
+.sync-row { display: grid; grid-template-columns: minmax(0, 1fr) 92px 78px 92px; align-items: baseline; gap: var(--sp-2); width: 100%; box-sizing: border-box; padding: 7px 8px; border: 0; border-radius: var(--radius-s); background: transparent; color: var(--ink); font: 13px/1.35 var(--font-ui); text-align: start; }
 button.sync-row { cursor: pointer; }
 button.sync-row:hover:not(:disabled, .is-selected) { background: var(--control-hover); }
 button.sync-row:focus-visible { outline-offset: -2px; }
 button.sync-row.is-selected { background: var(--cue-soft); box-shadow: inset 0 0 0 1px var(--cue-line); }
 button.sync-row:disabled { opacity: 0.45; cursor: default; }
 .sync-row-head { position: sticky; top: 0; padding-block: 4px; background: var(--pane); color: var(--ink-soft); font: 600 11px/1.3 var(--font-ui); }
-.sync-name { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sync-name { display: flex; align-items: baseline; min-width: 0; white-space: nowrap; }
+.sync-name span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .sync-name small { margin-inline-start: var(--sp-2); color: var(--ink-soft); font: 11px/1.3 var(--font-mono); }
 .sync-value { text-align: end; font: 12px/1.35 var(--font-mono); font-variant-numeric: tabular-nums; }
 .sync-value small { display: block; color: var(--ink-soft); font: 11px/1.3 var(--font-ui); }
 .sync-row-head .sync-value { font: inherit; }
 .sync-row.is-unmatched .sync-reason { grid-column: 2 / -1; color: var(--ink-soft); font-size: 12px; text-align: end; }
-@media (max-width: 460px) { .sync-row { grid-template-columns: minmax(0, 1fr) 74px 46px 74px; gap: var(--sp-1); } }
+@media (max-width: 460px) { .sync-row { grid-template-columns: minmax(0, 1fr) 74px 72px 74px; gap: var(--sp-1); } }
