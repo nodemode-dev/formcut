@@ -8,6 +8,7 @@ import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.provider.DocumentsContract
 import android.view.InputDevice
 import android.view.View
 import android.view.ViewGroup
@@ -34,6 +35,10 @@ import java.io.File
 import java.util.concurrent.Executors
 
 class MainActivity : AppCompatActivity() {
+    private companion object {
+        const val STAGED = "staged"
+    }
+
     private lateinit var root: FrameLayout
     private var web: WebView? = null
     private var address: Engine.Address? = null
@@ -43,6 +48,8 @@ class MainActivity : AppCompatActivity() {
     private val io = Executors.newSingleThreadExecutor()
     private var choosing: ValueCallback<Array<Uri>>? = null
     private var saving: Pair<String, String>? = null
+    private var staged: String? = null
+    private var failed = false
     private var opening: String? = null
 
     private val chooser = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
@@ -62,18 +69,74 @@ class MainActivity : AppCompatActivity() {
     }
 
     private val saver = registerForActivityResult(ActivityResultContracts.StartActivityForResult()) { result ->
-        val (id, source) = saving ?: return@registerForActivityResult
+        val asked = saving
+        val kept = staged
         saving = null
+        staged = null
         val uri = result.data?.data
-        val key = address?.key
-        if (result.resultCode != RESULT_OK || uri == null || key == null) {
-            answer(id, "false")
+        if (result.resultCode != RESULT_OK || uri == null) {
+            asked?.let { answer(it.first, "false") }
             return@registerForActivityResult
         }
+        if (asked != null) {
+            val key = address?.key
+            if (key == null) answer(asked.first, "false") else write(asked.second, key, uri) { answer(asked.first, it.toString()) }
+        } else if (kept != null) {
+            finishSave(kept, uri)
+        }
+    }
+
+    private fun write(source: String, key: String, uri: Uri, then: (Boolean) -> Unit) {
         io.execute {
             val ok = Files.copyOut(this, source, key, uri)
-            runOnUiThread { answer(id, ok.toString()) }
+            if (!ok) runCatching { DocumentsContract.deleteDocument(contentResolver, uri) }
+            runOnUiThread {
+                if (!ok) Toast.makeText(this, R.string.save_failed, Toast.LENGTH_LONG).show()
+                then(ok)
+            }
         }
+    }
+
+    // Android ended the app while its save sheet was open: the engine is new, the file it was asked for is not
+    private fun finishSave(path: String, uri: Uri) {
+        (application as FormcutApp).engine.whenReady { result ->
+            result.onSuccess {
+                write(it.origin + path, it.key, uri) { ok ->
+                    val name = Files.displayName(this, uri).orEmpty()
+                    if (ok) Toast.makeText(this, getString(R.string.saved, name), Toast.LENGTH_LONG).show()
+                }
+            }.onFailure {
+                runCatching { DocumentsContract.deleteDocument(contentResolver, uri) }
+                Toast.makeText(this, R.string.save_failed, Toast.LENGTH_LONG).show()
+            }
+        }
+    }
+
+    private fun start() {
+        (application as FormcutApp).engine.whenReady { result ->
+            result.onSuccess {
+                root.removeAllViews()
+                open(it)
+            }.onFailure {
+                failed = true
+                say(if (it is SecretKeyError) it.message.orEmpty() else getString(R.string.engine_failed, it.message ?: it.javaClass.simpleName))
+            }
+        }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        if (failed) {
+            failed = false
+            start()
+        }
+    }
+
+    override fun onSaveInstanceState(outState: Bundle) {
+        super.onSaveInstanceState(outState)
+        val asked = saving?.second?.let { Uri.parse(it) }
+        val path = asked?.let { it.encodedPath.orEmpty() + (it.encodedQuery?.let { query -> "?$query" } ?: "") }
+        outState.putString(STAGED, path ?: staged)
     }
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -91,16 +154,13 @@ class MainActivity : AppCompatActivity() {
                 if (view != null && view.canGoBack()) view.goBack() else moveTaskToBack(true)
             }
         })
-        take(intent)
+        staged = savedInstanceState?.getString(STAGED)
+        if (savedInstanceState == null && (intent?.flags ?: 0) and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY == 0) take(intent)
         if (!WebViewFeature.isFeatureSupported(WebViewFeature.DOCUMENT_START_SCRIPT)) {
             say(getString(R.string.webview_old))
             return
         }
-        (application as FormcutApp).engine.whenReady { result ->
-            result.onSuccess { open(it) }.onFailure {
-                say(if (it is SecretKeyError) it.message.orEmpty() else getString(R.string.engine_failed, it.message ?: it.javaClass.simpleName))
-            }
-        }
+        start()
     }
 
     override fun onNewIntent(intent: Intent) {

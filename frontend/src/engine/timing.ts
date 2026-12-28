@@ -62,6 +62,27 @@ export function retimedKeys(keys: Keyframe[] | undefined, offset: number, durati
 }
 
 
+function dropAnimation(clip: Clip, slot: "in" | "out"): void {
+  if (!clip.animations?.[slot]) return;
+  const rest = { ...clip.animations };
+  delete rest[slot];
+  clip.animations = Object.keys(rest).length ? rest : undefined;
+}
+
+/** A piece whose start is a new cut keeps none of what belonged to the old start. */
+export function startsAtCut(clip: Clip): Clip {
+  clip.fadeIn = 0;
+  clip.transitionIn = undefined;
+  dropAnimation(clip, "in");
+  return clip;
+}
+
+export function endsAtCut(clip: Clip): Clip {
+  clip.fadeOut = 0;
+  dropAnimation(clip, "out");
+  return clip;
+}
+
 /** The engine's easing, mirrored so the graph draws the curve that will render. */
 export function cubicBezier(p: number, x1: number, y1: number, x2: number, y2: number): number {
   if (p <= 0) return 0;

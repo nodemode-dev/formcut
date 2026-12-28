@@ -73,8 +73,9 @@ through `setup/package_release.py`. Intel Macs are not built by the release.
 formcut signs nothing with its own keys; formcompiler holds them.
 
 - **macOS.** When formcompiler has the Apple identity, `setup/build_release`
-  gets `APPLE_SIGNING_IDENTITY` (and `APPLE_ID`, `APPLE_PASSWORD`,
-  `APPLE_TEAM_ID`). It signs the bundled ffmpeg programs and libraries with that
+  gets `APPLE_SIGNING_IDENTITY` (and either the App Store Connect key,
+  `APPLE_API_KEY`, `APPLE_API_ISSUER` and `APPLE_API_KEY_PATH`, or `APPLE_ID`,
+  `APPLE_PASSWORD` and `APPLE_TEAM_ID`). It signs the bundled ffmpeg programs and libraries with that
   Developer ID, hardened runtime and a timestamp, and Tauri signs formcut and the
   engine sidecar the same way with `src-tauri/entitlements.plist`, then
   notarizes and staples the app. The release checks the app unzipped from its

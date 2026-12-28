@@ -4,4 +4,6 @@
     <string name="webview_old">FormCut нужен более новый Android System WebView. Обновите его в Play Маркете и снова откройте FormCut.</string>
     <string name="open_failed">FormCut не смог прочитать этот файл.</string>
     <string name="too_large">Этот файл больше 4 ГБ, больше, чем FormCut принимает за один раз.</string>
+    <string name="save_failed">FormCut не смог сохранить файл.</string>
+    <string name="saved">Сохранено: %1$s</string>
 </resources>

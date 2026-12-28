@@ -4,4 +4,6 @@
     <string name="webview_old">FormCut には新しい Android System WebView が必要です。Play ストアで更新してから FormCut を開き直してください。</string>
     <string name="open_failed">FormCut はそのファイルを読み込めませんでした。</string>
     <string name="too_large">そのファイルは 4 GB を超えており、FormCut が一度に受け取れる大きさを超えています。</string>
+    <string name="save_failed">FormCut はファイルを保存できませんでした。</string>
+    <string name="saved">%1$s を保存しました</string>
 </resources>

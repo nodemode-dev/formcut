@@ -1,5 +1,7 @@
+import contextlib
 import json
 import os
+import shutil
 import signal
 import subprocess
 import sys
@@ -23,6 +25,8 @@ END_WAIT = 5.0
 STEP = 0.1
 SLACK = 3.0
 OLD_SLACK = 180.0
+MEDIA_PROGRAMS = ("ffmpeg", "ffprobe")
+MEDIA_WAIT = 1.0
 FILETIME_EPOCH = 116_444_736_000_000_000
 WINDOWS = sys.platform == "win32"
 SYNCHRONIZE = 0x00100000
@@ -32,6 +36,7 @@ ACCESS_DENIED = 5
 NO_WINDOW = 0x08000000
 DETACHED = 0x00000008
 NEW_GROUP = 0x00000200
+BREAKAWAY = 0x01000000
 FREE = "free"
 BUSY = "busy"
 LEFTOVER = "leftover"
@@ -313,20 +318,109 @@ def open_app(app: Path) -> bool:
     try:
         if WINDOWS:
             _kernel().SetDllDirectoryW(None)
-        subprocess.Popen(
-            [str(app)],
-            cwd=str(app.parent),
-            env=env,
-            stdin=subprocess.DEVNULL,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.DEVNULL,
-            close_fds=True,
-            creationflags=(DETACHED | NEW_GROUP) if WINDOWS else 0,
-            start_new_session=not WINDOWS,
-        )
+        kept = {
+            "cwd": str(app.parent),
+            "env": env,
+            "stdin": subprocess.DEVNULL,
+            "stdout": subprocess.DEVNULL,
+            "stderr": subprocess.DEVNULL,
+            "close_fds": True,
+            "start_new_session": not WINDOWS,
+        }
+        flags = (DETACHED | NEW_GROUP) if WINDOWS else 0
+        try:
+            subprocess.Popen([str(app)], creationflags=(flags | BREAKAWAY) if WINDOWS else 0, **kept)
+        except OSError:
+            if not WINDOWS:
+                raise
+            subprocess.Popen([str(app)], creationflags=flags, **kept)
     except OSError:
         return False
     return True
+
+
+def _processes() -> list[tuple[int, int, str, str]]:
+    rows = []
+    if os.path.isdir(PROC):
+        for entry in os.listdir(PROC):
+            if not entry.isdigit():
+                continue
+            try:
+                with open(f"{PROC}/{entry}/stat", errors="replace") as stat:
+                    head, _, tail = stat.read().rpartition(")")
+                state, parent = tail.split()[:2]
+                rows.append((int(entry), int(parent), state, head.partition("(")[2]))
+            except (OSError, ValueError, IndexError):
+                continue
+        return rows
+    try:
+        told = subprocess.run(
+            ["ps", "-A", "-o", "pid=,ppid=,state=,comm="],
+            stdin=subprocess.DEVNULL,
+            capture_output=True,
+            text=True,
+            errors="replace",
+            timeout=END_WAIT,
+            check=False,
+        )
+    except (OSError, subprocess.SubprocessError):
+        return rows
+    for line in told.stdout.splitlines():
+        parts = line.split(None, 3)
+        if len(parts) == 4 and parts[0].isdigit() and parts[1].isdigit():
+            rows.append((int(parts[0]), int(parts[1]), parts[2], os.path.basename(parts[3].strip())))
+    return rows
+
+
+def media_under(root: int) -> list[int]:
+    rows, tree, found = _processes(), [root], []
+    for parent in tree:
+        for pid, above, state, name in rows:
+            if above == parent and pid not in tree:
+                tree.append(pid)
+                if name.startswith(MEDIA_PROGRAMS) and not state.startswith("Z"):
+                    found.append(pid)
+    return found
+
+
+def end_media(root: int) -> None:
+    if WINDOWS:
+        return
+    until = time.monotonic() + MEDIA_WAIT
+    while found := media_under(root):
+        for pid in found:
+            with contextlib.suppress(OSError):
+                os.kill(pid, signal.SIGKILL)
+        if time.monotonic() >= until:
+            return
+        time.sleep(STEP)
+
+
+def remove_half_files() -> None:
+    from .media import REVERSED_DIR
+    from .proxies import PROXY_DIR
+
+    for part in PROXY_DIR.glob("*.part.mp4"):
+        with contextlib.suppress(OSError):
+            part.unlink()
+    for work in REVERSED_DIR.glob("build-*"):
+        shutil.rmtree(work, ignore_errors=True)
+
+
+def open_media() -> None:
+    from . import jobs, proxies
+
+    jobs.closing(False)
+    proxies.closing(False)
+
+
+def close_media() -> None:
+    from . import jobs, proxies
+
+    jobs.closing(True)
+    proxies.closing(True)
+    end_media(os.getpid())
+    remove_half_files()
 
 
 def watch(pid: int, leave) -> None:

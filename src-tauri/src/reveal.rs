@@ -47,6 +47,17 @@ pub fn app_ready<R: Runtime>(app: tauri::AppHandle<R>) {
     show_main(&app);
 }
 
+/// A second start of the app: the window that is there comes forward; while it is still loading, its splash does.
+pub fn bring_forward<R: Runtime>(app: &tauri::AppHandle<R>) {
+    let shown = REVEALED.load(Ordering::SeqCst);
+    let label = if shown { "main" } else { "splash" };
+    if let Some(window) = app.get_webview_window(label) {
+        let _ = window.unminimize();
+        let _ = window.show();
+        let _ = window.set_focus();
+    }
+}
+
 pub fn close_splash<R: Runtime>(app: &tauri::AppHandle<R>) {
     if let Some(splash) = app.get_webview_window("splash") {
         let _ = splash.close();

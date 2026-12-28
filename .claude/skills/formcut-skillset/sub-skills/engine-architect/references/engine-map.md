@@ -142,6 +142,7 @@ the automation transports.
 - `mflux_worker.py`
 - `music.py`
 - `openh264.py`
+- `outside.py`
 - `package_registry.py`
 - `paths.py`
 - `peer_process.py`

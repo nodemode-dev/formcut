@@ -14,6 +14,16 @@ Reasoning behind interface changes, newest first.
 - **Check by ear.** A match under 65 %, or one by loudness only, by way of another clip, or of sound that repeats, says so under its percentage. In a made-up shoot where the same recordings were played several times, a 14 second clip, a clip of something else that held one of the songs, and two takes the reference never heard were put on another playing at 26, 42, 34 and 53 %, and the row looked like any other. Right matches of whole takes were at 84 % or more there.
 - **A doubtful match moves nothing.** In that shoot a second run moved a right 14 second clip 936 s. The results already list the clips that stay, with a reason, so a doubtful one is a row there: not moved, check by ear, and how far from its place it may belong. The engine takes the measure now (`doubtful` and `suggested` of each item), so an agent hears the same; the dialog's own copy is gone. A clip found where it already is keeps its percentage with "check by ear" under it. Multicam's note names an angle left for this reason. The price is that a clip which only another clip hears, or only its loudness places, is moved by hand.
 
+## 2.38.2 · saving recovers, cuts land on the frame, the dock holds up (`engine/persistence.ts`, `engine/project.ts`, `engine/creator-commands.ts`, `engine/timing.ts`, `ui/titlebar.ts`, `dock/`)
+
+- **Keep my copy** overwrites the outside edit; the bar says when the change was made and the title there if it differs, not which clips changed.
+- **A missed `.fmc` write** is shown once, stays on the save state until a write works, and is kept per project for the home card.
+- **Zoomed browser tab.** Menu positions, drag distances and window sizes are divided by the page zoom once (`rootZoom`).
+- **Cuts and moves** use the frame grid (48 kHz for sound) in place of hundredth and millisecond rounding. A trim leaves an edge it did not move where it was.
+- **Undo** now covers the project format, background and output colour.
+- **Selected text** outside a field gets the system's right-click menu.
+- **Dock** 2.4.2, copied whole; an agent's request is dropped only once the answer arrived or the request ended.
+
 ## 2.38.1 · Refresh, Back and closing no longer end a recording unasked (`ui/reload-guard.ts` new; `ui/recorder.ts`, `ui/window-chrome.ts`, the language tables)
 
 - **What counts.** `recordingUnsaved` reads the state each of the three recorders already keeps: a running recorder, or a take that is neither on the timeline nor discarded. A take is let go once its clip is on the timeline; before, it stayed in memory and would have counted as unsaved for ever.

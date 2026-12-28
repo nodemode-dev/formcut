@@ -59,8 +59,8 @@ fixed `x-formcut-local` header alone is not enough. Outside agents (the MCP
 server, any local program) ask `POST /api/agent-access/request` before a
 tool that changes something, and the window asks the person (Deny, Allow
 once, Always allow) by the sealed choice in Settings. The window's terminal
-panel is the family's shared dock: `frontend/src/dock` (module 2.3.1, copied
-from FormVis and never edited here; `agents sync --check` fails when a file
+panel is the family's shared dock: `frontend/src/dock` (module 2.4.2, made in
+FormPDF, which FormVis still has to take; never edited here; `agents sync --check` fails when a file
 differs from its `MANIFEST.json`), wired by `frontend/src/dock-adapter.ts` and
 `frontend/src/styles/dock-tokens.css`. Its tabs live in
 `backend/app/dock_tabs.py`: a plain shell tab has no tab token and is asked

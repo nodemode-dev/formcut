@@ -1,8 +1,12 @@
+import contextlib
+import errno
 import hashlib
 import io
+import itertools
 import json
 import math
 import os
+import queue
 import shutil
 import subprocess
 import threading
@@ -38,7 +42,7 @@ from .frame_cache import FrameCache, ReadAhead
 from .matte_cache import matte_key, sample_times
 from .matte_cache import progress as matte_progress
 from .matte_cache import store as matte_store
-from .media import MEDIA_DIR, reversed_path
+from .media import MEDIA_DIR, reversed_path, reversed_ready
 from .media import has_audio as media_has_audio
 from .paths import DATA_DIR
 from .render_document import validate_document
@@ -409,20 +413,80 @@ def _light_of(frame: np.ndarray, transfer: str, stride: int = 2) -> tuple[float,
     return peak, average
 
 
-def _render_span(project: dict, fps: float, span: tuple[int, int], cancelled, keep_sixteen: bool = False) -> list[bytes]:
-    """Render one contiguous run of frames with a renderer of its own, at the depth the encoder's pipe was opened at
-    (a ten-bit SDR export takes sixteen-bit frames, as the main renderer gives them)."""
+def _render_span(project: dict, fps: float, span, cancelled, keep_sixteen: bool = False, emit=None) -> list[bytes]:
+    """Render a run of frames with a renderer of its own, at the depth the encoder's pipe was opened at
+    (a ten-bit SDR export takes sixteen-bit frames, as the main renderer gives them). The span is a (start, end)
+    pair or the frame numbers in order; with `emit`, each frame is handed over as it is made instead of kept."""
     worker = FrameRenderer(project)
     worker.keep_sixteen = keep_sixteen
     try:
         out = []
-        for index in range(span[0], span[1]):
+        for index in range(*span) if isinstance(span, tuple) else span:
             if cancelled():
                 raise InterruptedError("Cancelled")
-            out.append(worker.frame(index / fps).tobytes())
+            (emit or out.append)(worker.frame(index / fps).tobytes())
         return out
     finally:
         worker.close()
+
+
+# what the pool may hold rendered and not yet written, and what the resume cache may keep on disk
+POOL_BYTES = 200_000_000
+FRAME_CACHE_BYTES = 1_000_000_000
+FRAME_CACHE_SPARE = 1_000_000_000
+DISK_FULL = "The disk is full, so the export stopped. Free some space and export again."
+
+
+def _pooled_frames(project: dict, fps: float, count: int, workers: int, frame_bytes: int, cancelled, keep_sixteen: bool):
+    """Frames in order from several renderers. They take turns at short blocks, and each waits once its block is
+    queued, so memory does not grow with the length of the film."""
+    block = max(1, min(8, POOL_BYTES // (workers * frame_bytes)))
+    lanes = [queue.Queue(maxsize=block) for _ in range(workers)]
+    stop = threading.Event()
+
+    def halted() -> bool:
+        return stop.is_set() or cancelled()
+
+    def hand_to(lane: queue.Queue):
+        def emit(payload: bytes) -> None:
+            while not halted():
+                try:
+                    lane.put(payload, timeout=0.1)
+                    return
+                except queue.Full:
+                    pass
+            raise InterruptedError("Cancelled")
+
+        return emit
+
+    with ThreadPoolExecutor(max_workers=workers) as pool:
+        try:
+            running = []
+            for n, lane in enumerate(lanes):
+                starts = range(n * block, count, block * workers)
+                turns = itertools.chain.from_iterable(map(lambda s: range(s, min(count, s + block)), starts))
+                running.append(pool.submit(_render_span, project, fps, turns, halted, keep_sixteen, hand_to(lane)))
+            for index in range(count):
+                n = index // block % workers
+                while True:
+                    if cancelled():
+                        raise InterruptedError("Cancelled")
+                    try:
+                        payload = lanes[n].get(timeout=0.1)
+                        break
+                    except queue.Empty:
+                        if running[n].done() and lanes[n].empty():
+                            running[n].result()
+                            raise ValueError("A render worker stopped before its last frame") from None
+                yield payload
+        finally:
+            stop.set()
+
+
+def _disk_full(exc: BaseException) -> bool:
+    if getattr(exc, "errno", None) == errno.ENOSPC or "No space left" in str(exc):
+        return True
+    return shutil.disk_usage(OUTPUTS).free < 16_000_000
 
 
 SIZE_PRESETS = {"720p": 720, "1080p": 1080, "1440p": 1440, "2160p": 2160}
@@ -1014,34 +1078,29 @@ def export_media(
                 # would share its pictures across threads (the M5's export after a fault took the pool and broke)
                 workers = 1
             if workers > 1 and count > workers * 4:
-                chunk = math.ceil(count / workers)
-                spans = [(start, min(count, start + chunk)) for start in range(0, count, chunk)]
-                with ThreadPoolExecutor(max_workers=workers) as pool:
-                    pending = [pool.submit(_render_span, render_project, fps, span, cancelled, renderer.keep_sixteen) for span in spans]
-                    done = 0
-                    max_cll, max_fall = 0.0, 0.0
-                    for future in pending:
-                        for payload in future.result():
-                            if cancelled():
-                                raise InterruptedError("Cancelled")
-                            # the pipe was opened for one frame size: a frame of another depth would be read as half a
-                            # frame or two, and the file come out scrambled with no error
-                            if len(payload) != frame_bytes:
-                                raise ValueError(f"A rendered frame has {len(payload)} bytes where the encoder takes {frame_bytes}")
-                            process.stdin.write(payload)
-                            if renderer.deep:
-                                frame_view = np.frombuffer(payload, np.uint16).reshape(renderer.height, renderer.width, 4)
-                                peak, average = _light_of(frame_view, renderer.transfer)
-                                max_cll = max(max_cll, peak)
-                                max_fall = max(max_fall, average)
-                            done += 1
-                            report(0.1 + 0.85 * done / count)
+                max_cll, max_fall = 0.0, 0.0
+                frames = _pooled_frames(render_project, fps, count, workers, frame_bytes, cancelled, renderer.keep_sixteen)
+                with contextlib.closing(frames):
+                    for done, payload in enumerate(frames, 1):
+                        # the pipe was opened for one frame size: a frame of another depth would be read as half a
+                        # frame or two, and the file come out scrambled with no error
+                        if len(payload) != frame_bytes:
+                            raise ValueError(f"A rendered frame has {len(payload)} bytes where the encoder takes {frame_bytes}")
+                        process.stdin.write(payload)
+                        if renderer.deep:
+                            frame_view = np.frombuffer(payload, np.uint16).reshape(renderer.height, renderer.width, 4)
+                            peak, average = _light_of(frame_view, renderer.transfer)
+                            max_cll = max(max_cll, peak)
+                            max_fall = max(max_fall, average)
+                        report(0.1 + 0.85 * done / count)
             else:
                 max_cll, max_fall = 0.0, 0.0
 
                 frames_cache.mkdir(parents=True, exist_ok=True)
+                cached_bytes = 0
 
                 def produce(i: int):
+                    nonlocal cached_bytes
                     if planar:
                         got = renderer.frame_planes(i / fps, layout)
                         if got is not None:
@@ -1051,13 +1110,19 @@ def export_media(
                     # export needs, for a resume that renders the frames again in less time than it reads them
                     cache = not renderer.keep_sixteen
                     picture = cv2.imread(str(kept), cv2.IMREAD_UNCHANGED) if cache and kept.exists() else None
-                    if picture is None:
+                    if picture is not None:
+                        cached_bytes += kept.stat().st_size
+                    else:
                         picture = np.ascontiguousarray(renderer.frame(i / fps))
-                        if cache:
+                        if cache and cached_bytes < FRAME_CACHE_BYTES and shutil.disk_usage(frames_cache).free > FRAME_CACHE_SPARE:
                             # written then renamed, so a frame cut off mid-write is never read back
                             partial = frames_cache / f"{i:06d}.{os.getpid()}.part.png"
-                            cv2.imwrite(str(partial), picture, [cv2.IMWRITE_PNG_COMPRESSION, 1])
-                            partial.replace(kept)
+                            if cv2.imwrite(str(partial), picture, [cv2.IMWRITE_PNG_COMPRESSION, 1]):
+                                cached_bytes += partial.stat().st_size
+                                partial.replace(kept)
+                            else:
+                                partial.unlink(missing_ok=True)
+                                cached_bytes = FRAME_CACHE_BYTES
                     picture = np.ascontiguousarray(picture)
                     if not planar and picture.nbytes != frame_bytes:
                         raise ValueError(f"A rendered frame has {picture.nbytes} bytes where the encoder takes {frame_bytes}")
@@ -1119,18 +1184,22 @@ def export_media(
                 "maxFall": round(max_fall) if renderer.deep else None,
             }
         )
-    except BaseException:
+    except BaseException as exc:
         if process and process.poll() is None:
             process.kill()
             process.wait()
+        full = isinstance(exc, (OSError, ValueError)) and not isinstance(exc, InterruptedError) and _disk_full(exc)
         path.unlink(missing_ok=True)
         final.unlink(missing_ok=True)
+        if full:
+            raise ValueError(DISK_FULL) from exc
         raise
     finally:
         renderer.close()
         audio.unlink(missing_ok=True)
         log.unlink(missing_ok=True)
-        shutil.rmtree(frames_cache, ignore_errors=True)
+        if not jobs.closing():
+            shutil.rmtree(frames_cache, ignore_errors=True)
 
 
 @router.post("/export", status_code=202)
@@ -1169,7 +1238,9 @@ def _export_operation(body: RenderInput, project: dict):
         if body.transparent:
             num, den = RATE_PRESETS.get(body.rate or "", (0, 0))
             fps = num / den if num else float(project["fps"])
-            return alpha_export.export_transparent(project, job_id, report, cancelled, body.format, fps, OUTPUTS)
+            gain_of = None if body.loudness is None else lambda wav: loudness_gain(wav, body.loudness, body.truePeak)
+            picture = {"size": resize_for(project, body.size), "audio_kbps": body.audioBitrate, "gain_of": gain_of}
+            return alpha_export.export_transparent(project, job_id, report, cancelled, body.format, fps, OUTPUTS, **picture)
         sound = {"audio_kbps": body.audioBitrate, "loudness": body.loudness, "true_peak": body.truePeak}
         picture = (body.format, body.quality, body.codec, body.tenBit, body.size, body.rate, body.exact)
         result = export_media(project, job_id, report, cancelled, *picture, **sound)
@@ -1260,7 +1331,9 @@ def clip_audio(body: ClipAudioInput):
                     "audioFx",
                     "audioStream",
                 )
-            },
+            }
+            # raised when the way the sound is read changes, so a buffer cached the old way is not served
+            | {"read": 2, "rebuilt": bool(clip.get("reversed")) and reversed_ready(media_id)},
             sort_keys=True,
             default=str,
         ).encode(),

@@ -1598,6 +1598,7 @@ input[type="range"], input[type="checkbox"], input[type="radio"], input[type="co
   padding: 0 var(--sp-3); color: var(--ink-faint);
   font-size: 11px; font-variant-numeric: tabular-nums;
 }
+.home-card-missed { padding: 0 var(--sp-3); color: var(--warn); font-size: 11px; }
 .home-card-tools { position: absolute; top: 6px; right: 6px; opacity: 0; }
 .home-card.is-project:hover .home-card-tools,
 .home-card.is-project:focus-within .home-card-tools { opacity: 1; }

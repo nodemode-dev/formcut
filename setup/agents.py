@@ -41,7 +41,7 @@ DOCK = {
     "tabs": ["shell", "claude", "codex", "cursor", "antigravity", "grok", "opencode", "ollama"],
 }
 DOCK_DIR = ROOT / "frontend" / "src" / "dock"
-DOCK_VERSION = "2.3.1"
+DOCK_VERSION = "2.4.2"
 
 
 def dock_problems(folder: Path = DOCK_DIR) -> list[str]:
@@ -82,6 +82,8 @@ LOOKUP_HASHES = {
     "1.0.2": "c3e2a64f16a4f592b28d091bbe7bdceaf07d027738324e8ac6b44c905c5bea7e",
     "1.1.0": "313fcd40541199c920314516026a0b225aeb4915e9a5dc26bf51d1ba05f1da8e",
     "1.2.0": "83cce4f6826747d70ade7f0340e69602187ca27b8e386e0f913ac06b5bfd911b",
+    "1.2.1": "bce3913411bb91e0d789bd8d118338378564fb5e3944fab4a1110ef35f0a4ea9",
+    "1.2.2": "013a457521ebbaae572ee2716ff5270b0eb183e42c8b12711d1b1ad39d4a0e5f",
 }
 
 
@@ -199,7 +201,7 @@ def sync(check: bool) -> int:
             shutil.copytree(SKILL, MIRROR)
     problems = dock_problems()
     for problem in problems:
-        print(f"agents: dock module: {problem} (copy the folder again from FormVis; sync never writes it)")
+        print(f"agents: dock module: {problem} (copy the whole folder of that version again; sync never writes it)")
     finder = lookup_problems()
     for problem in finder:
         print(f"agents: {problem}")

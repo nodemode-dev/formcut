@@ -381,6 +381,8 @@ export interface ProjectState {
   outputColour?: "bt709" | "hlg" | "pq";
   /** Opt-in sync: a folder on this computer the person's own sync client carries; the package is written there on save. */
   syncFolder?: string;
+  background?: unknown;
+  baseFormat?: { width: number; height: number; fps: number };
   title: string;
   saved: boolean;
   width: number;

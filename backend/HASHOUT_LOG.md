@@ -16,6 +16,18 @@ Reasoning behind engine changes, newest first.
 - **Checked** with generated material: cameras of 200 and 143 s at 60 fps with AAC sound, started 7.3456 s apart, a recorder started 3.2137 s before with a clock 80 parts in a million fast, a 6 s piece and an unrelated recording, each with its own noise. In the engine's mix the second camera's sound came 0.004 ms from the first's and the recorder's 0.008 ms at 6, 60, 120, 180 and 199 s; drift read 80.001. In exported mp4s at 60 and at 29.97 fps the sound was 0.004 ms out, and the second camera's flash fell on the same frame as the first's or the next, as its own frames were taken 0.74 of a frame later. The unrelated recording stayed or went to its own track. A second run moved nothing. Cancel took 0.1 s. Undo put everything back.
 - **Not checked.** Real recordings, macOS, Windows, Android, a full frozen engine.
 
+## 2.38.2 · saving, project files, agent edits, export and sound (`automation.py`, `project_files.py`, `project_packages.py`, `store.py`, `render_api.py`, `audio_render.py`, `alpha_export.py`, `media.py`, `subtitles.py`, `terminal.py`, `form_secrets.py`, `agent_lookup.py`)
+
+- **Project files.** A `.fmc` whose document differs from the stored project of its id opens as a second project; one file belongs to one project. A project already rewritten with a sequence's format keeps it.
+- **Sync folders.** Packages are named `<title> <id>.fc`; an older `<title>.fc` stays and is no longer updated.
+- **Export.** Workers take turns at short blocks in a bounded queue (one span per worker would run them one after another). The resume cache stops at 1 GB or when the disk is nearly full.
+- **Reverse.** It reads the original, not the proxy (the proxy stand-in in `reverse_media` is gone). Copies made before (no `.v2` mark) are rebuilt in the background at engine start, one at a time; without the original the old copy stays, and a copy FFmpeg cannot build is marked `.tried`. A lock per clip keeps Reverse from building beside that rebuild.
+- **Cuts.** Moves and cuts land on the frame grid (48 kHz for sound). `timeline.nest` keeps its old rounding.
+- **Quitting.** On SIGTERM, a lost shell or server shutdown the engine ends its FFmpeg children and removes partial proxies and reversed work folders. The job ledger and an export's frame cache are left as they were, so the export resumes at the next start.
+- **Outside programs** (`outside.py`) are started outside the Windows job. An address goes to `rundll32 url.dll,FileProtocolHandler`, since Explorer opens a folder for some addresses with a query.
+- **Window port.** The last start's port is taken again when free and at least 1024, else any free one, so the web view keeps one store.
+- **Transparent PNG.** The zip carries the mix as `audio.wav` when it is not silent.
+
 ## 2.38.0 · which keys are saved is answered without opening the keychain (`key_index.py` new; `keys.py`; `providers.py`, `tiktok.py`, `instagram.py`, `cloud.py`, `generate.py`, `stock.py`, `tts.py`; `window_notes.py` new)
 
 - **Before.** Every status (the provider list, the language models, what is connected) read the keys themselves, so opening Settings could make macOS ask for the keychain password, and saving one key read and wrote all of them.
