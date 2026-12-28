@@ -2,6 +2,10 @@
 
 Reasoning behind interface changes, newest first.
 
+## 2.39.0 · the Track workspace waits for its media (`ui/planar-workspace.ts`, opening)
+
+- The workspace shows at once and asks `/api/planar/media` for the size and frame rate. A shape drawn before the answer threw on `media.fps` and was lost, and its points were still in screen units. The tool row and the stage are `inert` until the first frame is asked for; nothing changes its look. When the media cannot be read they stay so, and the message says why.
+
 ## 2.39.0 · Line up by sound (`ui/sync-dialog.ts`, `ui/clip-menu.ts`, `styles/sync-dialog.css` new; `engine/project.ts`, `engine/persistence.ts`, `ui/editor-actions.ts`, `ui/timeline-pane.ts`, `ui/inspector-pane.ts`, the language tables)
 
 - **One command.** `edit.sync-sound` is in the command list, so the Edit menu, the macOS menu bar and the Assistant have it. The clip's right-click menu is new and draws rows of the same list by id; a right press selects and no longer starts a drag or a blade cut.

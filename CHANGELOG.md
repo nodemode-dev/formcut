@@ -24,6 +24,7 @@ FormCut lines up separately recorded cameras and sound recorders by what they he
 - A clip played at almost normal speed, such as 1.00008, keeps its sound in step. It slipped by 16 ms over 200 seconds.
 - Pressing the right mouse button on a clip no longer starts a drag.
 - "Sync angles by sound" says what went wrong when it fails. It said "Already lined up".
+- The Track workspace's drawing tools wait until the clip's size and frame rate are known. A shape drawn in the first moment was lost.
 
 ### Known issues
 
