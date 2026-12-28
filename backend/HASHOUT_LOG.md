@@ -2,6 +2,13 @@
 
 Reasoning behind engine changes, newest first.
 
+## 2.39.0 · the Rust kernels are built with Rust 1.100.1 (`rust-toolchain.toml` new)
+
+- **Why.** Rust 1.101.0 of 2026-12-22 stops with an internal error while it compiles the `numpy` crate for Windows ("place local already assigned to", rust-lang/rust#164207). The Windows check failed on it, and the Windows release would have. 1.100.1 compiles the same code. Both were tried on Linux, compiling for Windows.
+- **Where.** rustup looks from the folder a command runs in upwards. The checks run in `native/`, `setup/build_release` and the other build scripts in `backend/`, so the file is here. The desktop shell in `src-tauri/` does not use `numpy` and stays on the newest Rust.
+- **Targets.** Both Macs are named because `setup/build_macos_app --intel` builds for the other one.
+- **When it can go.** With the first Rust that compiles `numpy` for Windows again.
+
 ## 2.39.0 · clips lined up one by one by their sound, and their clocks corrected (`clip_sync.py` new, `multicam_sync.py` gone; `automation.py` `_sync_start`, `_sync_edit`, `_edited`, `_keep`; `audio_render.py` `_shifted`; `agent_mcp.py` `formcut_sync_clips`; `formsync.json` new; `setup/formsync.py` new; `freeze.py`, `oc_install`, `boot_backend`, `setup/build_android`, `setup/notices.py`)
 
 - **Before.** `timeline.sync-angles` moved whole tracks, heard two minutes, worked to 10 ms and took a clock that ran fast for an offset. It ran inside `project.edit` under the RPC's lock and on the event loop, so the engine answered nothing meanwhile, and its offsets never reached the caller.
