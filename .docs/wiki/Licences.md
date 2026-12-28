@@ -12,6 +12,7 @@ The full licence text of everything that ships (the Python runtime and packages,
 | uvicorn | BSD-3-Clause | engine server | ship |
 | python-multipart | Apache-2.0 | upload parsing | ship |
 | Form Extension Contract kit (nodemode) | Apache-2.0 | extension host: backend/app/formext_host.py and frontend/src/extensions/host-bridge.ts, vendored unchanged | ship |
+| formsync 0.1.0 (nodemode, from formai-binaries) | Apache-2.0, same owner | lines recordings up by their sound (backend/app/clip_sync.py), shared with formwav; `setup/formsync.py` installs it into backend/vendor/formsync, checked against the SHA-256 in backend/formsync.json; its one dependency is numpy | ship |
 | vite, typescript | MIT | build-time only, output ships | ship |
 | Inter font | OFL-1.1 | No remote stylesheet or font file is shipped; system UI fonts are used | not bundled |
 | 3d-mock-models device library v0.10.0 | CC0-1.0 | ten device models in backend/app/device_library (generated in code by the owner's 3d-mock-models; LICENSE beside them) | ship |
@@ -34,6 +35,7 @@ The full licence text of everything that ships (the Python runtime and packages,
 | tauri, tauri-build | MIT OR Apache-2.0 | shell | ship |
 | tauri-plugin-shell | MIT OR Apache-2.0 | sidecar spawn | ship |
 | tauri-plugin-dialog | MIT OR Apache-2.0 | failure dialog | ship |
+| tauri-plugin-single-instance | MIT OR Apache-2.0 | a second start brings the running window forward | ship |
 | regex (crate) | MIT OR Apache-2.0 | port line matching | ship |
 | cssparser, selectors, dtoa-short, option-ext (crates) | MPL-2.0 | Tauri's HTML handling (tauri-utils), linked unedited, source at crates.io | ship |
 | r-efi (crate) | MIT OR Apache-2.0 OR LGPL-2.1-or-later | used under MIT | ship |

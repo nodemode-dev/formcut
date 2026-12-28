@@ -16,7 +16,8 @@
 # Why Ubuntu 22.04: the AppImage then runs on glibc 2.35 and newer.
 # Intel Macs build natively on an Intel runner; setup/build_macos_app --intel also builds one on any Mac.
 # macOS: when formcompiler has the Apple identity (APPLE_SIGNING_IDENTITY, with
-# APPLE_ID, APPLE_PASSWORD and APPLE_TEAM_ID), the app is Developer ID signed with
+# APPLE_API_KEY, APPLE_API_ISSUER and APPLE_API_KEY_PATH, or APPLE_ID,
+# APPLE_PASSWORD and APPLE_TEAM_ID), the app is Developer ID signed with
 # hardened runtime and src-tauri/entitlements.plist, and notarized and stapled by
 # Tauri; the entitlements turn library validation off, so the one-file engine
 # still loads its own libraries and OpenH264 still loads Cisco's. Without it the
@@ -36,6 +37,11 @@
 set -euo pipefail
 
 say() { printf '\n== %s ==\n' "$1"; }
+# Tauri notarizes with either an Apple ID or an App Store Connect key.
+notarizes() {
+  { [ -n "${APPLE_ID:-}" ] && [ -n "${APPLE_PASSWORD:-}" ] && [ -n "${APPLE_TEAM_ID:-}" ]; } ||
+    { [ -n "${APPLE_API_KEY:-}" ] && [ -n "${APPLE_API_ISSUER:-}" ] && [ -n "${APPLE_API_KEY_PATH:-}" ]; }
+}
 
 TARGET=
 case "${1:-}" in
@@ -134,8 +140,8 @@ python setup/bundle_ffmpeg.py --target "$TARGET"
 say "build the app"
 # With formcompiler's Developer ID (APPLE_SIGNING_IDENTITY, in a keychain on the
 # search list), Tauri signs formcut and the engine sidecar with hardened runtime
-# and src-tauri/entitlements.plist, and notarizes when APPLE_ID, APPLE_PASSWORD
-# and APPLE_TEAM_ID are set. It does not sign resources, so the ffmpeg programs
+# and src-tauri/entitlements.plist, and notarizes when either set of notary
+# values above is present. It does not sign resources, so the ffmpeg programs
 # and libraries are signed here first, libraries before the programs that load
 # them. Without the identity nothing changes: ad hoc, no hardened runtime.
 HARDENED=
@@ -165,7 +171,7 @@ APPIMAGE_EXTRACT_AND_RUN=1 npx --yes @tauri-apps/cli@2 build --target "$TARGET" 
 # the ticket is not served yet (Apple's ticket service can lag the acceptance by
 # minutes): the app then ships unstapled and the seal check below fails. Staple
 # here until stapler validate passes, before the app is zipped.
-if [ "$RUNNER_OS" = macOS ] && [ -n "${APPLE_SIGNING_IDENTITY:-}" ] && [ -n "${APPLE_ID:-}" ] && [ -n "${APPLE_PASSWORD:-}" ] && [ -n "${APPLE_TEAM_ID:-}" ]; then
+if [ "$RUNNER_OS" = macOS ] && [ -n "${APPLE_SIGNING_IDENTITY:-}" ] && notarizes; then
   say "staple the notarization ticket"
   built="src-tauri/target/$TARGET/release/bundle/macos/$(python -c 'import json; print(json.load(open("src-tauri/tauri.conf.json"))["productName"])').app"
   for attempt in 1 2 3 4 5 6 7 8 9 10; do
@@ -204,7 +210,7 @@ if [ "$RUNNER_OS" = macOS ]; then
       case "$details" in *"TeamIdentifier=not set"*) echo "$code has no team identifier"; exit 1 ;; esac
       case "$details" in *"(runtime)"*) ;; *) echo "$code was signed without hardened runtime"; exit 1 ;; esac
     done
-    if [ -n "${APPLE_ID:-}" ] && [ -n "${APPLE_PASSWORD:-}" ] && [ -n "${APPLE_TEAM_ID:-}" ]; then
+    if notarizes; then
       xcrun stapler validate "$app"
       spctl --assess --type execute --verbose=2 "$app"
     fi

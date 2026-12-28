@@ -1416,6 +1416,8 @@ export function openPlanarWorkspace(engine: ProjectEngine, clipId: string): void
   document.addEventListener("keydown", keys, true);
 
   // ---- opening ----
+  const drawingParts = [$("tools"), $("stage")];
+  for (const part of drawingParts) part.inert = true;  // a shape needs the media's size and frame rate
   void (async () => {
     try {
       media = await fetch(`/api/planar/media/${mediaId}`).then((r) => { if (!r.ok) throw new Error(t("planar.noMedia")); return r.json(); });
@@ -1431,5 +1433,6 @@ export function openPlanarWorkspace(engine: ProjectEngine, clipId: string): void
     paintTargets();
     say(layers.length ? "" : t("planar.hint"));
     showFrame(layers.length ? refFrame(layers[0]) : first);
+    for (const part of drawingParts) part.inert = false;
   })();
 }

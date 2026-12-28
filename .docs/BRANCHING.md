@@ -27,9 +27,9 @@ Use the part of the code the change mostly lives in: `engine`, `render`, `timeli
 ## Workflow
 
 1. `git switch main && git pull`, then `git switch -c fix/[area]-[slug]`.
-2. Commit in small steps as `nodemode-ai <mackin@nodemode.ai>`, Conventional Commits (`fix(render): ...`) with a body that says why. No emoji in commit messages.
+2. Commit in small steps, Conventional Commits (`fix(render): ...`) with a body that says why. No emoji in commit messages. nodemode-ai's own work is committed as `nodemode-ai <mackin@nodemode.ai>`. A contributor, and any chat or agent working for one, commits under the contributor's own name and GitHub email; nobody re-authors, re-signs, squashes or rebases another person's commits.
 3. Run the checks CI runs ([[Development-Workflow]] in the wiki).
-4. The owner's `fpush` signs the commits, pushes and opens the pull request.
+4. For nodemode-ai's own work, the owner's `fpush` signs the commits, pushes and opens the pull request. A contributor opens theirs from their fork.
 5. The pull request merges into main with a **merge commit**, never squashed and never rebased, once the checks pass and the code owner approves.
 
 ## Release and tags

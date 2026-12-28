@@ -9,7 +9,7 @@ How changes to formcut are made, checked and merged. The branch model and the pu
 - **Surgical edits.** Manual, single-region edits; no bulk replacement, sed, patch or codemods.
 - **Zero flash.** Mounted controls and their focus are preserved; lists are patched, not rebuilt. Every version is driven in a real browser before it is released.
 - **Versions** are written vX.Y.Z with dots in tags, branch names and prose.
-- **Commits** are made as `nodemode-ai <mackin@nodemode.ai>`, Conventional Commits with a body that says why; the owner signs them with `fpush`.
+- **Commits** are Conventional Commits with a body that says why. nodemode-ai's own work is committed as `nodemode-ai <mackin@nodemode.ai>`, and the owner signs it with `fpush`. A contributor, and any chat or agent working for one, commits under the contributor's own name and GitHub email; nobody re-authors, re-signs, squashes or rebases another person's commits.
 - **Characters.** No emoji and no em dash in markdown.
 - **Names.** "Grok Build", never "Grok CLI".
 - **Translations.** Every new string needs all sixteen languages; CI checks the locale key counts ([[Translation]]).
@@ -21,7 +21,7 @@ How changes to formcut are made, checked and merged. The branch model and the pu
 
 ## What CI runs
 
-`.github/workflows/checks.yml` runs on pull requests into main and on pushes to main and `compile_v*`. A push to main that touches only documentation skips the run; pull requests always run, because the ruleset requires these checks.
+`.github/workflows/checks.yml` runs on pull requests into main and on pushes to main and `compile_v*`. A push that touches only documentation runs too, so the newest commit always has a result for a release.
 
 | Job | What it checks |
 | --- | --- |

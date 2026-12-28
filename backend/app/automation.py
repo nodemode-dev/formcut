@@ -1,5 +1,6 @@
 import copy
 import itertools
+import math
 import shutil
 import tempfile
 import threading
@@ -9,7 +10,7 @@ from pathlib import Path
 from fastapi import APIRouter, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.concurrency import run_in_threadpool
 
-from . import agent_access, jobs, store
+from . import agent_access, clip_sync, jobs, rates, store
 from .catalogue import catalogue
 from .media import ingest_path, list_media
 from .orchestration import SessionInput, note_operation, open_session
@@ -23,6 +24,18 @@ router = APIRouter(prefix="/api/rpc", tags=["automation"])
 _lock = threading.RLock()
 _history = {}
 _redo = {}
+
+
+def _stored(project: dict) -> dict:
+    """The document as it is kept: checked, with the project's own frame format, not the open sequence's."""
+    checked = validate_document(project)
+    for field in ("width", "height", "fps"):
+        if checked["timelines"][checked["activeTimeline"]].get(field):
+            if field in project:
+                checked[field] = project[field]
+            else:
+                checked.pop(field)
+    return checked
 
 
 def _partner(timeline: dict, clip: dict) -> tuple[dict, dict] | None:
@@ -45,13 +58,38 @@ MIXER_BUS = {"name", "gain", "pan", "inserts", "muted"}
 MIXER_MASTER = {"gain", "pan", "inserts"}
 
 
+def _grid(seconds: float, clip: dict, timeline: dict, project: dict) -> float:
+    """A time on the frame grid, or on the sample grid for sound: where the window puts cuts and moves."""
+    step = 48000 if clip.get("kind") == "audio" else float(rates.exact(timeline.get("fps") or project.get("fps") or 30))
+    return math.floor(seconds * step + 0.5) / step
+
+
+def _drop_animation(clip: dict, slot: str) -> None:
+    if clip.get("animations"):
+        kept = {name: value for name, value in clip["animations"].items() if name != slot}
+        if kept:
+            clip["animations"] = kept
+        else:
+            clip.pop("animations")
+
+
+def _cut_start(clip: dict) -> None:
+    """What belonged to the old head does not follow a new one."""
+    clip["fadeIn"] = 0
+    clip.pop("transitionIn", None)
+    _drop_animation(clip, "in")
+
+
+def _cut_end(clip: dict) -> None:
+    clip["fadeOut"] = 0
+    _drop_animation(clip, "out")
+
+
 def _tail(clip: dict, offset: float) -> dict:
     """The part of a clip from `offset` (clip seconds) on, as clip.split makes it, with a new id."""
     tail = copy.deepcopy(clip)
-    tail.update(
-        id=uuid.uuid4().hex, start=clip["start"] + offset, duration=clip["duration"] - offset, sourceIn=source_time(clip, offset), fadeIn=0
-    )
-    tail.pop("transitionIn", None)
+    tail.update(id=uuid.uuid4().hex, start=clip["start"] + offset, duration=clip["duration"] - offset, sourceIn=source_time(clip, offset))
+    _cut_start(tail)
     if clip.get("speedCurve"):
         tail["speedCurve"] = [{"t": 0, "speed": speed_at(clip, offset)}] + [
             {"t": p["t"] - offset, "speed": p["speed"]} for p in clip["speedCurve"] if p["t"] > offset
@@ -73,6 +111,7 @@ def _carve(track: dict, start: float, end: float) -> None:
             if clip_end > end + 1e-6:
                 kept.append(_tail(clip, end - clip["start"]))
             clip["duration"] = start - clip["start"]
+            _cut_end(clip)
             kept.append(clip)
         else:
             tail = _tail(clip, end - clip["start"])
@@ -119,12 +158,13 @@ def _place(project: dict, timeline: dict, command: dict) -> dict:
                 if each_end <= at + 1e-6:
                     moved.append(each)
                 elif each["start"] >= at - 1e-6:
-                    each["start"] = round((each["start"] + length) * 1000) / 1000
+                    each["start"] = _grid(each["start"] + length, each, timeline, project)
                     moved.append(each)
                 else:
                     tail = _tail(each, at - each["start"])
-                    tail["start"] = round((at + length) * 1000) / 1000
+                    tail["start"] = _grid(at + length, each, timeline, project)
                     each["duration"] = at - each["start"]
+                    _cut_end(each)
                     moved.extend([each, tail])
             track["clips"] = moved
     for track, placed in places:
@@ -211,6 +251,11 @@ def apply_edit(project: dict, command: dict):
     timeline = project["timelines"][int(command.get("timeline", project.get("activeTimeline", 0)))]
     track_index = int(command.get("track", 0))
     located = next(((t, c) for t in timeline["tracks"] for c in t["clips"] if c["id"] == command.get("clipId")), None)
+    # a locked track keeps its clips, and takes none
+    if operation.startswith("clip.") and (
+        (located and located[0].get("locked")) or (operation in ("clip.add", "clip.move") and timeline["tracks"][track_index].get("locked"))
+    ):
+        raise ValueError("The clip's track is locked")
     if operation == "clip.add":
         clip = copy.deepcopy(command["clip"])
         clip.setdefault("id", uuid.uuid4().hex)
@@ -315,7 +360,10 @@ def apply_edit(project: dict, command: dict):
         from .media import _find
 
         clip = located[1]
-        canvas = (float(project.get("width") or 1920), float(project.get("height") or 1080))
+        canvas = (
+            float(timeline.get("width") or project.get("width") or 1920),
+            float(timeline.get("height") or project.get("height") or 1080),
+        )
         if clip.get("kind") == "device":
             seed = command.get("seed")
             made = compose_camera(
@@ -364,37 +412,28 @@ def apply_edit(project: dict, command: dict):
         if not fits_track(located[1], timeline["tracks"][track_index]):
             raise ValueError("Audio goes on an audio track and pictures on a video track")
         partner = _partner(timeline, located[1]) if command.get("follow") else None
+        start = _grid(float(command["start"]), located[1], timeline, project)
         if partner:
-            partner[1]["start"] = round(max(0.0, partner[1]["start"] + float(command["start"]) - located[1]["start"]) * 100) / 100
+            moved = max(0.0, partner[1]["start"] + start - located[1]["start"])
+            partner[1]["start"] = _grid(moved, partner[1], timeline, project)
         located[0]["clips"].remove(located[1])
-        located[1]["start"] = float(command["start"])
+        located[1]["start"] = start
         timeline["tracks"][track_index]["clips"].append(located[1])
     elif operation == "clip.split":
         if not located:
             raise ValueError("Clip not found")
         clip = located[1]
-        offset = float(command["time"]) - clip["start"]
+        at = _grid(float(command["time"]), clip, timeline, project)
+        offset = at - clip["start"]
         if not 0 < offset < clip["duration"]:
             raise ValueError("Split must be inside the clip")
-        tail = copy.deepcopy(clip)
-        tail.update(
-            id=uuid.uuid4().hex,
-            start=clip["start"] + offset,
-            duration=clip["duration"] - offset,
-            sourceIn=source_time(clip, offset),
-            fadeIn=0,
-        )
-        tail.pop("transitionIn", None)
-        if clip.get("speedCurve"):
-            tail["speedCurve"] = [{"t": 0, "speed": speed_at(clip, offset)}] + [
-                {"t": p["t"] - offset, "speed": p["speed"]} for p in clip["speedCurve"] if p["t"] > offset
-            ]
-        tail["keyframes"] = [{**k, "t": k["t"] - offset} for k in clip.get("keyframes", [])]
+        tail = _tail(clip, offset)
+        tail["start"] = at
         partner = _partner(timeline, clip) if command.get("follow") else None
         clip["duration"] = offset
-        clip["fadeOut"] = 0
+        _cut_end(clip)
         located[0]["clips"].append(tail)
-        if partner and 0 < float(command["time"]) - partner[1]["start"] < partner[1]["duration"]:
+        if partner and 0 < _grid(float(command["time"]), partner[1], timeline, project) - partner[1]["start"] < partner[1]["duration"]:
             inner = {"op": "clip.split", "clipId": partner[1]["id"], "time": command["time"]}
             apply_edit(project, inner | ({"timeline": command["timeline"]} if "timeline" in command else {}))
             other = partner[0]["clips"][-1]
@@ -422,13 +461,13 @@ def apply_edit(project: dict, command: dict):
         for _, _, clip in members if command.get("follow") else []:
             partner = _partner(timeline, clip)
             if partner and all(partner[1] is not other for other in moving) and partner[1]["start"] + delta >= 0:
-                partner[1]["start"] = round((partner[1]["start"] + delta) * 100) / 100
+                partner[1]["start"] = _grid(partner[1]["start"] + delta, partner[1], timeline, project)
                 moving.append(partner[1])
         for index, track, clip in members:
             if d_track:
                 track["clips"].remove(clip)
                 tracks[index + d_track]["clips"].append(clip)
-            clip["start"] = max(0.0, round((clip["start"] + delta) * 100) / 100)
+            clip["start"] = max(0.0, _grid(clip["start"] + delta, clip, timeline, project))
     elif operation == "clips.remove":
         tracks = timeline["tracks"]
         for wanted in command["clipIds"]:
@@ -465,32 +504,20 @@ def apply_edit(project: dict, command: dict):
         return {"clipIds": made}
     elif operation == "clips.split":
         tracks = timeline["tracks"]
-        at = float(command["time"])
         made = []
         for wanted in command["clipIds"]:
             spot = next(((t, c) for t in tracks if not t.get("locked") for c in t["clips"] if c["id"] == wanted), None)
             if not spot:
                 continue
             track, clip = spot
+            at = _grid(float(command["time"]), clip, timeline, project)
             offset = at - clip["start"]
-            if not 0.1 <= offset <= clip["duration"] - 0.1:
+            if not 0.1 - 1e-6 <= offset <= clip["duration"] - 0.1 + 1e-6:
                 continue
-            tail = copy.deepcopy(clip)
-            tail.update(
-                id=uuid.uuid4().hex,
-                start=clip["start"] + offset,
-                duration=clip["duration"] - offset,
-                sourceIn=source_time(clip, offset),
-                fadeIn=0,
-            )
-            tail.pop("transitionIn", None)
-            if clip.get("speedCurve"):
-                tail["speedCurve"] = [{"t": 0, "speed": speed_at(clip, offset)}] + [
-                    {"t": p["t"] - offset, "speed": p["speed"]} for p in clip["speedCurve"] if p["t"] > offset
-                ]
-            tail["keyframes"] = [{**k, "t": k["t"] - offset} for k in clip.get("keyframes", [])]
+            tail = _tail(clip, offset)
+            tail["start"] = at
             clip["duration"] = offset
-            clip["fadeOut"] = 0
+            _cut_end(clip)
             track["clips"].append(tail)
             made.append(tail["id"])
         return {"clipIds": made}
@@ -528,7 +555,7 @@ def apply_edit(project: dict, command: dict):
         for piece in ordered[1:]:
             merged.extend({**copy.deepcopy(k), "t": k["t"] + at} for k in piece.get("keyframes") or [])
             at += piece["duration"]
-        first["duration"] = round((last["start"] + last["duration"] - first["start"]) * 100) / 100
+        first["duration"] = last["start"] + last["duration"] - first["start"]
         if merged:
             first["keyframes"] = sorted(merged, key=lambda k: k["t"])
         else:
@@ -541,30 +568,18 @@ def apply_edit(project: dict, command: dict):
             raise ValueError("Clip not found")
         track, clip = located
         hold = max(0.1, float(command.get("hold", 3)))
-        at = float(command["time"])
-        offset = at - clip["start"]
-        if not 0.1 <= offset <= clip["duration"] - 0.1:
+        cut = _grid(float(command["time"]), clip, timeline, project)
+        offset = cut - clip["start"]
+        if not 0.1 - 1e-6 <= offset <= clip["duration"] - 0.1 + 1e-6:
             raise ValueError("Place the time inside the clip")
-        tail = copy.deepcopy(clip)
-        tail.update(
-            id=uuid.uuid4().hex,
-            start=clip["start"] + offset + hold,
-            duration=clip["duration"] - offset,
-            sourceIn=source_time(clip, offset),
-            fadeIn=0,
-        )
-        tail.pop("transitionIn", None)
-        if clip.get("speedCurve"):
-            tail["speedCurve"] = [{"t": 0, "speed": speed_at(clip, offset)}] + [
-                {"t": p["t"] - offset, "speed": p["speed"]} for p in clip["speedCurve"] if p["t"] > offset
-            ]
-        tail["keyframes"] = [{**k, "t": k["t"] - offset} for k in clip.get("keyframes", [])]
+        tail = _tail(clip, offset)
+        tail["start"] = _grid(cut + hold, clip, timeline, project)
+        hold = tail["start"] - cut
         clip["duration"] = offset
-        clip["fadeOut"] = 0
-        cut = clip["start"] + clip["duration"]
+        _cut_end(clip)
         for other in track["clips"]:
             if other is not clip and other["start"] >= cut - 0.005:
-                other["start"] = round((other["start"] + hold) * 100) / 100
+                other["start"] = _grid(other["start"] + hold, other, timeline, project)
         still = {
             "id": uuid.uuid4().hex,
             "kind": "image",
@@ -606,60 +621,45 @@ def apply_edit(project: dict, command: dict):
             raise ValueError("Clip not found")
         track, clip = located
         span = clip["duration"]
-        at = clip["start"]
-        track["clips"].remove(clip)
-        for other in track["clips"]:
-            if other["start"] >= at:
-                other["start"] = round(max(0.0, other["start"] - span) * 100) / 100
-    elif operation == "timeline.sync-angles":
-        # Multicam sync by sound: the named timeline's tracks are lined up
-        # against its first track by their sound; the offsets come back.
-        from .multicam_sync import sync_tracks
-
-        target = timeline
-        if command.get("timelineId"):
-            target = next((tl for tl in project.get("timelines") or [] if tl.get("id") == command["timelineId"]), None)
-            if target is None:
-                raise ValueError("No timeline by that id")
-        return {"angles": sync_tracks(target, float(command.get("seconds", 120)))}
+        partner = _partner(timeline, clip) if command.get("follow") else None
+        for held, gone in [(track, clip)] + ([partner] if partner else []):
+            at = gone["start"]
+            held["clips"].remove(gone)
+            for other in held["clips"]:
+                if other["start"] >= at:
+                    other["start"] = _grid(max(0.0, other["start"] - span), other, timeline, project)
+    elif operation in clip_sync.OPERATIONS:
+        return clip_sync.run(project, command)
     elif operation == "timeline.cut-range":
         # Extract over RPC: a span leaves every track, clips inside
         # it go, clips straddling it are cut into a head and a tail, and what
         # follows moves back by the length, the interface's own command.
-        start = min(float(command["start"]), float(command["end"]))
-        length = abs(float(command["end"]) - float(command["start"]))
+        start, end = (_grid(float(edge), {}, timeline, project) for edge in sorted((command["start"], command["end"]), key=float))
+        length = end - start
         if length <= 0.01:
             raise ValueError("A cut range needs a length")
-        end = start + length
         for track in timeline["tracks"]:
+            if track.get("locked"):
+                continue
             kept = []
             for clip in track["clips"]:
                 clip_end = clip["start"] + clip["duration"]
                 if clip_end <= start + 1e-6:
                     kept.append(clip)
                 elif clip["start"] >= end - 1e-6:
-                    clip["start"] = round((clip["start"] - length) * 1000) / 1000
+                    clip["start"] = _grid(clip["start"] - length, clip, timeline, project)
                     kept.append(clip)
                 elif clip["start"] >= start - 1e-6 and clip_end <= end + 1e-6:
                     continue
                 elif clip["start"] < start and clip_end > end:
-                    offset = end - clip["start"]
-                    tail = {
-                        **clip,
-                        "id": uuid.uuid4().hex,
-                        "start": start,
-                        "duration": max(0.05, clip_end - end),
-                        "sourceIn": source_time(clip, offset),
-                        "keyframes": [{**k, "t": k["t"] - offset} for k in clip.get("keyframes", [])],
-                    }
-                    if clip.get("speedCurve"):
-                        tail["speedCurve"] = [{"t": 0, "speed": speed_at(clip, offset)}] + [
-                            {"t": p["t"] - offset, "speed": p["speed"]} for p in clip["speedCurve"] if p["t"] > offset
-                        ]
+                    tail = _tail(clip, end - clip["start"])
+                    tail.update(start=start, duration=max(0.05, clip_end - end))
                     clip["duration"] = max(0.05, start - clip["start"])
+                    _cut_end(clip)
                     kept += [clip, tail]
                 elif clip["start"] < start:
                     clip["duration"] = max(0.05, start - clip["start"])
+                    _cut_end(clip)
                     kept.append(clip)
                 else:
                     offset = end - clip["start"]
@@ -671,6 +671,7 @@ def apply_edit(project: dict, command: dict):
                         ]
                     clip["duration"] = max(0.05, clip_end - end)
                     clip["start"] = start
+                    _cut_start(clip)
                     kept.append(clip)
             track["clips"] = kept
     elif operation == "clip.speed-curve":
@@ -939,10 +940,25 @@ def apply_edit(project: dict, command: dict):
             raise ValueError("Unknown project setting")
         patch = dict(command["patch"])
         if "fps" in patch:
-            from . import rates
-
             patch["fps"] = rates.number(rates.exact(patch["fps"]))
+        if "activeTimeline" in patch:
+            project["activeTimeline"] = patch["activeTimeline"]
+            timeline = project["timelines"][int(command.get("timeline", patch["activeTimeline"]))]
+        for field in ("width", "height", "fps"):
+            # with several sequences the format is the open one's own, as in the window
+            if field in patch and len(project["timelines"]) > 1:
+                timeline[field] = patch.pop(field)
+            elif field in patch:
+                timeline.pop(field, None)
         project.update(patch)
+    elif operation == "project.background":
+        fill = command.get("background")
+        if not fill:
+            project.pop("background", None)
+        elif isinstance(fill, dict) and fill.get("type") in ("colour", "gradient", "image", "blur"):
+            project["background"] = copy.deepcopy(fill)
+        else:
+            raise ValueError("A background type is colour, gradient, image or blur")
     else:
         raise ValueError("Unknown editing command")
 
@@ -1089,8 +1105,8 @@ def dispatch(method: str, params: dict):
         project = store.get_project(project_id)
         if not project:
             raise ValueError("Project not found")
-        rate = float(params.get("rate") or project["fps"])
         timeline = project["timelines"][int(project.get("activeTimeline", 0))]
+        rate = float(params.get("rate") or timeline.get("fps") or project["fps"])
         clips = [c for track in timeline["tracks"] for c in track["clips"] if c.get("kind") == "video" and c.get("mediaId")]
         maps = {m: cached(m) for m in {c["mediaId"] for c in clips}}  # a map that does not read back whole is measured again
         missing = sorted(m for m, found in maps.items() if found is None)
@@ -1355,6 +1371,9 @@ def dispatch(method: str, params: dict):
                 "job.result",
                 "job.status",
                 "job.cancel",
+                "sync.start",
+                "sync.status",
+                "sync.cancel",
                 "extensions.list",
                 "extensions.command",
             ],
@@ -1415,11 +1434,11 @@ def dispatch(method: str, params: dict):
                 "clip.detach",
                 "clip.ripple-delete",
                 "timeline.cut-range",
+                "timeline.sync-clips",
                 "timeline.sync-angles",
                 "clip.speed-curve",
                 "clip.animations",
                 "clip.pin-corner",
-                "clip.scenes",
                 "track.add",
                 "track.update",
                 "track.remove",
@@ -1483,7 +1502,7 @@ def dispatch(method: str, params: dict):
                 {"id": uuid.uuid4().hex, "name": "Timeline 1", "tracks": [{"id": uuid.uuid4().hex, "name": "Video", "clips": []}]}
             ],
         }
-        project = validate_document(project)
+        project = _stored(project)
         project.update(id=uuid.uuid4().hex, revision=1)
         return store.save_project(project)
     if method in ("job.status", "job.cancel"):
@@ -1491,6 +1510,16 @@ def dispatch(method: str, params: dict):
         if not job_id:
             raise ValueError("Supply a job id as id or job_id")
         return jobs.status(job_id) if method == "job.status" else jobs.cancel(job_id)
+    if method == "sync.start":
+        return _sync_start(params)
+    if method in ("sync.status", "sync.cancel"):
+        job_id = str(params.get("id") or params.get("job_id") or "")
+        state = jobs.status(job_id)
+        if state["kind"] != "sync":
+            raise ValueError("That job is not a sync")
+        return state if method == "sync.status" else jobs.cancel(job_id)
+    if method == "project.edit" and _syncs(params):
+        return _sync_edit(params)
     if method not in (
         "project.get",
         "project.export",
@@ -1529,35 +1558,109 @@ def dispatch(method: str, params: dict):
             raise ValueError("Project changed; read the current revision before editing")
         before = copy.deepcopy(project)
         if method == "project.edit":
-            commands = params["commands"]
-            if not isinstance(commands, list) or not 1 <= len(commands) <= 1000:
-                raise ValueError("Supply between 1 and 1000 commands")
-            for command in commands:
-                apply_edit(project, command)
-            for timeline in project.get("timelines", []):
-                for track in timeline.get("tracks", []):
-                    if not track.get("magnetic"):
-                        continue
-                    track["clips"].sort(key=lambda c: c["start"])
-                    cursor = 0.0
-                    for spot in track["clips"]:
-                        if spot["start"] != cursor:
-                            spot["start"] = round(cursor * 100) / 100
-                        cursor = spot["start"] + spot["duration"]
-            project = validate_document(project)
-            _history.setdefault(project_id, []).append(before)
+            project, _answers = _edited(project, params["commands"])
+            _history.setdefault(project_id, []).append((version + 1, before))
             _history[project_id] = _history[project_id][-50:]
             _redo[project_id] = []
         elif method in ("project.undo", "project.redo"):
             source, target = (_history, _redo) if method == "project.undo" else (_redo, _history)
             if not source.get(project_id):
                 raise ValueError("No history in this engine session")
-            target.setdefault(project_id, []).append(before)
-            project = source[project_id].pop()
+            made, project = source[project_id][-1]
+            if made != version:
+                raise ValueError("The project changed after that edit; read it and edit again")
+            source[project_id].pop()
+            target.setdefault(project_id, []).append((version + 1, before))
+            # the step below made the document just restored: it now stands at the new revision
+            if source[project_id] and source[project_id][-1][0] == int(project.get("revision", 0)):
+                source[project_id][-1] = (version + 1, source[project_id][-1][1])
         else:
             raise ValueError("Unknown API method")
         project["revision"] = version + 1
         return store.save_project(project, expected_revision=version)
+
+
+def _edited(project: dict, commands) -> tuple[dict, list]:
+    """The document after the commands, checked, and what each command answered."""
+    if not isinstance(commands, list) or not 1 <= len(commands) <= 1000:
+        raise ValueError("Supply between 1 and 1000 commands")
+    answers = [apply_edit(project, command) for command in commands]
+    for timeline in project.get("timelines", []):
+        for track in timeline.get("tracks", []):
+            if not track.get("magnetic"):
+                continue
+            track["clips"].sort(key=lambda c: c["start"])
+            cursor = 0.0
+            for spot in track["clips"]:
+                if spot["start"] != cursor:
+                    spot["start"] = _grid(cursor, spot, timeline, project)
+                cursor = spot["start"] + spot["duration"]
+    return _stored(project), answers
+
+
+def _syncs(params: dict) -> bool:
+    commands = params.get("commands")
+    return isinstance(commands, list) and any(isinstance(c, dict) and c.get("op") in clip_sync.OPERATIONS for c in commands)
+
+
+def _current(params: dict) -> dict:
+    project_id = params.get("id")
+    if not project_id:
+        raise ValueError("Supply a project id")
+    project = store.get_project(project_id)
+    if not project:
+        raise ValueError("Project not found")
+    if "revision" in params and params["revision"] != int(project.get("revision", 0)):
+        raise ValueError("Project changed; read the current revision before editing")
+    return project
+
+
+def _keep(before: dict, project: dict) -> dict:
+    """Saves the edited document as one undo step, unless it changed since `before` was read."""
+    project_id, version = before["id"], int(before.get("revision", 0))
+    with _lock:
+        saved = store.save_project({**project, "revision": version + 1}, expected_revision=version)
+        _history[project_id] = [*_history.get(project_id, []), (version + 1, before)][-50:]
+        _redo[project_id] = []
+    return saved
+
+
+def _sync_edit(params: dict) -> dict:
+    """project.edit with a sync in it: listening takes a while, so the document is not locked meanwhile, and the
+    edit is refused when it changed. `answers` holds what each command answered."""
+    before = _current(params)
+    project, answers = _edited(copy.deepcopy(before), params.get("commands"))
+    return {**_keep(before, project), "answers": answers}
+
+
+def _sync_start(params: dict) -> dict:
+    """timeline.sync-clips as a job. An edit made while it listens does no harm unless it touched the clips heard."""
+    project = _current(params)
+    command = {key: params[key] for key in ("clipIds", "reference", "reach", "drift", "unmatched") if params.get(key) is not None}
+    command["op"] = "timeline.sync-clips"
+    where = {key: params[key] for key in ("timelineId", "timeline") if params.get(key) is not None}
+    command["timelineId"] = clip_sync.checked(project, command | where)
+
+    def work(job_id, report, cancelled):
+        found = clip_sync.find(project, command, report, cancelled)
+        for last in (False, False, True):
+            if cancelled():
+                raise InterruptedError("Cancelled")
+            with _lock:
+                before = _current({"id": project["id"]})
+                changed = copy.deepcopy(before)
+                answer = clip_sync.place(changed, command, found)
+                if changed == before:
+                    return {**answer, "revision": before.get("revision")}
+                try:
+                    return {**answer, "revision": _keep(before, _stored(changed))["revision"]}
+                except ValueError:
+                    if last:
+                        raise
+        return {}
+
+    started = jobs.submit("sync", work)
+    return {**started, "jobId": started["job_id"]}
 
 
 # A pass kept past its fifteen minutes only by jobs it started reaches those jobs and nothing else.
@@ -1591,11 +1694,19 @@ def rpc(message):
 OFF_LOOP = ("extensions.", "media.qc", "media.import", "media.scenes", "media.music", "media.beats", "media.ducking", "speech.range")
 
 
+def _off_loop(message) -> bool:
+    if not isinstance(message, dict):
+        return isinstance(message, list) and any(_off_loop(item) for item in message)
+    params = message.get("params")
+    slow_edit = message.get("method") == "project.edit" and isinstance(params, dict) and _syncs(params)
+    return slow_edit or str(message.get("method", "")).startswith(OFF_LOOP)
+
+
 @router.post("")
 async def http_rpc(request: Request):
     try:
         message = await request.json()
-        if isinstance(message, dict) and str(message.get("method", "")).startswith(OFF_LOOP):
+        if _off_loop(message):
             return await run_in_threadpool(rpc, message)
         return rpc(message)
     except (ValueError, UnicodeError):
@@ -1636,7 +1747,7 @@ async def websocket_rpc(socket: WebSocket):
             except (ValueError, KeyError):
                 await socket.send_json({"jsonrpc": "2.0", "id": None, "error": {"code": -32700, "message": "Invalid JSON"}})
                 continue
-            if isinstance(message, dict) and str(message.get("method", "")).startswith(OFF_LOOP):
+            if _off_loop(message):
                 response = await run_in_threadpool(rpc, message)
             else:
                 response = rpc(message)

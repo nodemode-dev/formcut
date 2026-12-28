@@ -12,9 +12,14 @@ use crate::engine_start::{self, Failure, Tail, Wait};
 const MOST_RESTARTS: u32 = 2;
 static RESTARTS: AtomicU32 = AtomicU32::new(0);
 static RESTARTING: AtomicBool = AtomicBool::new(false);
+static QUITTING: AtomicBool = AtomicBool::new(false);
 
 pub fn restarting() -> bool {
     RESTARTING.load(Ordering::SeqCst)
+}
+
+pub fn quitting() {
+    QUITTING.store(true, Ordering::SeqCst);
 }
 
 fn restart(handle: tauri::AppHandle, failure: &Failure, tail: &Tail) -> bool {
@@ -222,6 +227,9 @@ pub async fn supervise(
             }
             _ => {}
         }
+    }
+    if QUITTING.load(Ordering::SeqCst) {
+        return;
     }
     if ready {
         failure = failure.after_the_window();

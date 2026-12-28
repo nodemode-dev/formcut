@@ -27,6 +27,9 @@ FFmpeg 8.0.3's libraries (LGPL-2.1-or-later), the unmodified release https://ffm
 attaches that source tarball, and the 7.1.5 source of the ffmpeg program, beside the bundles; formcut's source and
 build scripts are public, so the engine can be rebuilt against another FFmpeg (LGPL_FFMPEG_PREFIX).
 
+formsync. The engine includes formsync 0.1.0 (Apache-2.0, the same owner's, from formai-binaries), which lines recordings
+up by their sound, shared with formwav and unchanged.
+
 The window includes onnxruntime-web (MIT) for in-window Whisper transcription. Whisper and the other models listed in
 .docs/wiki/Licences.md are downloaded at a person's request, each file pinned to its SHA-256; SD Turbo (Stability AI
 Non-Commercial Research Community License) is optional and never downloaded on its own.

@@ -13,7 +13,7 @@ import type { ProjectEngine } from "../engine/project";
 import type { MediaBin } from "../engine/media";
 import { loadDemoProject } from "../engine/demo";
 import { openRepoDemo } from "../demos";
-import { listProjects, newProject, openProject, listJournals, restoreJournal, clearJournal } from "../engine/persistence";
+import { listProjects, newProject, openProject, listJournals, restoreJournal, clearJournal, fileErrors, noteFileError } from "../engine/persistence";
 import { api, waitJob } from "../engine/api";
 import { NTSC_RATES, rateLabel } from "../engine/rates";
 import { bindHomePanel } from "./home-panel";
@@ -322,6 +322,15 @@ export function buildStartScreen(engine: ProjectEngine, bin: MediaBin): HTMLElem
     for (const id of projectRecords.keys()) if (!projects.some((project) => project.id === id)) projectRecords.delete(id);
     if (projects.length) await renderSynced(host);
   };
+  // a project whose .fmc could not be written at its last save says so on its card
+  const paintMissed = (card: HTMLElement, id: string) => {
+    const node = card.querySelector<HTMLElement>(".home-card-missed")!;
+    const why = fileErrors()[id] ?? "";
+    const said = why ? t("home.filemissed") : "";
+    if (node.textContent !== said) node.textContent = said;
+    if (node.title !== why) node.title = why;
+    if (node.hidden !== !why) node.hidden = !why;
+  };
   const drawProjects = (grid: HTMLElement, projectCards: Map<string, HTMLElement>, projects: ProjectRecord[]) => {
     // F14: a card a person can recognise. The cover is a frame from the project
     // itself, and what is written on it is what tells two projects apart: when
@@ -358,6 +367,7 @@ export function buildStartScreen(engine: ProjectEngine, bin: MediaBin): HTMLElem
         if (factsNode.innerHTML !== facts) factsNode.innerHTML = facts;
         const formatNode = known.querySelector<HTMLElement>(".home-card-format")!;
         if (formatNode.textContent !== format) formatNode.textContent = format;
+        paintMissed(known, id);
         const artNode = known.querySelector<HTMLElement>(".home-card-art")!;
         if ((artNode.dataset.cover === "1") !== Boolean(project.cover)) {
           artNode.innerHTML = art;
@@ -377,6 +387,7 @@ export function buildStartScreen(engine: ProjectEngine, bin: MediaBin): HTMLElem
         facts +
         `</span>` +
         `<span class="home-card-format">${format}</span>` +
+        `<span class="home-card-missed" hidden></span>` +
         `</div>` +
         `<span class="home-card-tools">` +
         `<button class="iconbtn" data-rename="${id}" title="${t("home.rename")}">${icon("text")}</button>` +
@@ -406,6 +417,7 @@ export function buildStartScreen(engine: ProjectEngine, bin: MediaBin): HTMLElem
           try {
             const response = await fetch(`/api/projects/${id}`, { method: "DELETE", headers: { "x-formcut-local": "1" } });
             if (!response.ok) throw new Error(String(response.status));
+            noteFileError(id);
             say(t("home.deleted"));
             await renderProjects();
           } catch (error) {
@@ -455,6 +467,7 @@ export function buildStartScreen(engine: ProjectEngine, bin: MediaBin): HTMLElem
         field.addEventListener("click", (press) => press.stopPropagation());
         field.addEventListener("blur", () => void finish(true));
       });
+      paintMissed(card, id);
       projectCards.set(id, card);
       ordered.push(card);
     }

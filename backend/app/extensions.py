@@ -14,7 +14,6 @@ import socket
 import threading
 import time
 import uuid
-import webbrowser
 from collections import deque
 from pathlib import Path
 from urllib.parse import urlsplit
@@ -25,6 +24,7 @@ from fastapi.responses import FileResponse, Response
 from pydantic import BaseModel
 
 from . import formext_host as kit
+from . import outside
 
 router = APIRouter(prefix="/api/extensions", tags=["extensions"])
 
@@ -87,11 +87,7 @@ def extension_file(ext_id: str, version: str, rel: str) -> Response:
 @router.post("/manage")
 def manage_in_portal() -> dict:
     url = f"formai://extensions?product={PRODUCT}"
-    try:
-        opened = webbrowser.open(url)
-    except webbrowser.Error:
-        opened = False
-    return {"url": url, "opened": bool(opened)}
+    return {"url": url, "opened": outside.open_url(url)}
 
 
 class OpenBody(BaseModel):

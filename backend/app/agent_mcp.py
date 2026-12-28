@@ -1953,6 +1953,76 @@ def formcut_trim(
 
 
 @mcp.tool(
+    name="formcut_sync_clips",
+    title="Line clips up by their sound",
+    description=(
+        "Line up separately recorded cameras and sound recorders by what they heard, clip by clip, on one timeline. Call "
+        "with project_id and reference (the ids of the clips or tracks that stay, from formcut_get_project and "
+        "formcut_tracks) to start a job, then with its job_id for the result: how far each clip's sound moved, how sure "
+        "the match is, how fast or slow its clock ran, and why a clip was not moved. Linked picture and sound move "
+        "together, pictures land on frames, and it is one undo step. When a clip belongs before the start of the "
+        "timeline, everything goes later. A clip that matches nothing stays where it is, or goes to a track of its own "
+        "with unmatched track. A clip whose match may be the wrong place (the same sound played twice) also stays, "
+        "marked check by ear, with how far it may belong from there. Stop the job with formcut_cancel_render. For the angles of a multicam timeline use "
+        "formcut_edit with timeline.sync-angles."
+    ),
+    annotations={
+        "title": "Line clips up by their sound",
+        "readOnlyHint": False,
+        "destructiveHint": False,
+        "idempotentHint": True,
+        "openWorldHint": False,
+    },
+)
+def formcut_sync_clips(
+    project_id: Annotated[str | None, Field(description="Project id (starts a job)")] = None,
+    reference: Annotated[list[str] | None, Field(description="Ids of the clips or tracks to line up against")] = None,
+    clip_ids: Annotated[list[str] | None, Field(description="The clips to move; every other clip with sound when unset")] = None,
+    revision: Annotated[int | None, Field(ge=0, description="Revision last seen for this project")] = None,
+    timeline_id: Annotated[str | None, Field(description="The timeline's id; the open one when unset")] = None,
+    reach: Annotated[float | None, Field(gt=0, le=86400, description="The most a clip may move, in seconds; no limit when unset")] = None,
+    drift: Annotated[bool, Field(description="Correct a clock that ran fast or slow through the clip's speed, pitch kept")] = True,
+    unmatched: Annotated[Literal["leave", "track"], Field(description="Leave clips that match nothing, or give them a track")] = "leave",
+    job_id: Annotated[str | None, Field(description="A sync job's id, to read its progress or its result")] = None,
+) -> str:
+    if job_id:
+        ok, state = _rpc("sync.status", {"id": job_id})
+        return _sync_told(state) if ok else state
+    if not project_id or not reference:
+        return "give a project_id and reference to start, or the job_id of a sync to read"
+    params: dict[str, Any] = {"id": project_id, "reference": reference, "drift": drift, "unmatched": unmatched}
+    more = {"clipIds": clip_ids, "revision": revision, "timelineId": timeline_id, "reach": reach}
+    ok, job = _rpc("sync.start", params | {key: value for key, value in more.items() if value is not None})
+    if not ok:
+        return f"{job}\nNothing was changed."
+    return f"sync started as job {job.get('job_id')}\ncall formcut_sync_clips again with this job_id for its result"
+
+
+def _sync_told(state: dict) -> str:
+    from .clip_sync import reason_text
+
+    status = state.get("status")
+    if status != "done":
+        reason = f"\nreason: {state['error']}" if state.get("error") else ""
+        return f"state: {status}\nprogress: {float(state.get('progress') or 0):.3f}{reason}"
+    result = state.get("result") or {}
+    lines = [f"state: done\nproject is now revision {result.get('revision')}"]
+    if result.get("shift"):
+        lines.append(f"everything on the timeline also went {result['shift']:.4f} s later, so that no clip starts before zero")
+    for item in result.get("items") or []:
+        line = f"{item['clipId']}: moved {item['offset']:+.4f} s" if item["matched"] else f"{item['clipId']}: not matched"
+        if item.get("suggested") is not None:
+            line = f"{item['clipId']}: left where it is, check by ear: it may belong {item['suggested']:+.4f} s from there"
+        elif item.get("doubtful"):
+            line += ", check by ear"
+        line += f", confidence {item['confidence']:.2f}, {reason_text(item['reason'])}"
+        if item.get("driftPpm") is not None:
+            line += f", its clock ran {item['driftPpm']:+.1f} parts in a million{' (corrected)' if item['corrected'] else ''}"
+        lines.append(line)
+    return "\n".join(lines)
+
+
+@mcp.tool(
     name="formcut_timeline_export",
     title="Write a timeline as an OTIO, EDL or XML file",
     description=(

@@ -3,12 +3,14 @@ import json
 import logging
 import os
 import shutil
+import socket
 import sys
 from pathlib import Path
 
 import engine_start
 
 RECORDS_SINCE = (2, 18, 0)
+LAST_PORT_FILE = "window.port"
 
 if sys.stdin is None:
     sys.stdin = open(os.devnull, encoding="utf-8")
@@ -53,6 +55,12 @@ def selfcheck() -> int:
     except ImportError as exc:
         info["pyav"] = False
         info["pyav_error"] = f"{type(exc).__name__}: {exc}"
+    from app import clip_sync
+
+    try:
+        info["formsync"] = clip_sync.engine().FORMSYNC_VERSION
+    except ValueError as exc:
+        info["formsync"] = f"{'missing' if getattr(sys, 'frozen', False) else 'not installed'}: {exc}"
     print(json.dumps(info))
     return 1 if any(str(value).startswith("missing:") for value in info.values()) or (getattr(sys, "frozen", False) and not info["dist_bundled"]) else 0
 
@@ -158,9 +166,56 @@ def watch_shell(record: Path, shell: int) -> None:
         logging.getLogger("formcut").info("the app that started this engine is gone (process %s), stopping", shell)
         withdraw()
         give_up(record)
+        with contextlib.suppress(Exception):
+            startup.close_media()
         os._exit(0)
 
     startup.watch(shell, leave)
+
+
+def bound(port: int) -> socket.socket:
+    listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    if os.name == "posix":
+        listener.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
+    try:
+        listener.bind(("127.0.0.1", port))
+    except OSError:
+        listener.close()
+        raise
+    return listener
+
+
+def listen(data: Path, asked: int) -> socket.socket:
+    """With no port asked for, the last start's is taken again when it is free, so the window keeps one address and the
+    web view one copy of its settings. A busy or privileged one gives a free port at once."""
+    if asked:
+        return bound(asked)
+    kept, listener = data / LAST_PORT_FILE, None
+    with contextlib.suppress(OSError, ValueError, OverflowError):
+        last = int(kept.read_text(encoding="utf-8").strip())
+        if 1024 <= last <= 65535:
+            listener = bound(last)
+    listener = listener or bound(0)
+    with contextlib.suppress(OSError):
+        kept.write_text(str(listener.getsockname()[1]), encoding="utf-8")
+    return listener
+
+
+def fresh_pages(app):
+    """The address stays the same over an update, so the web view is told to ask again for the page itself."""
+
+    async def served(scope, receive, send):
+        async def marked(message):
+            if message["type"] == "http.response.start":
+                headers = list(message.get("headers") or [])
+                page = any(name.lower() == b"content-type" and value.startswith(b"text/html") for name, value in headers)
+                if page and not any(name.lower() == b"cache-control" for name, _ in headers):
+                    message = {**message, "headers": [*headers, (b"cache-control", b"no-cache")]}
+            await send(message)
+
+        await app(scope, receive, marked if scope["type"] == "http" else send)
+
+    return served
 
 
 def serve() -> int:
@@ -197,15 +252,12 @@ def serve() -> int:
         print(err, file=sys.stderr)
         return 2
     watch_shell(record, shell)
-    import socket
-
     from app.discovery import publish, withdraw
     from app.main import APP_VERSION
 
     # The socket is bound here, so the port is known before the server starts and
     # can be published for agents (app/discovery.py).
-    listener = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-    listener.bind(("127.0.0.1", int(os.environ.get("FORMCUT_PORT", "0") or 0)))
+    listener = listen(DATA_DIR, int(os.environ.get("FORMCUT_PORT", "0") or 0))
     port = listener.getsockname()[1]
     url = f"http://127.0.0.1:{port}"
 
@@ -220,6 +272,7 @@ def serve() -> int:
                 logging.getLogger("uvicorn.error").info("Uvicorn running on %s (Press CTRL+C to quit)", url)
 
         async def shutdown(self, sockets=None):
+            startup.close_media()
             await super().shutdown(sockets=sockets)
             withdraw()
             give_up(record)
@@ -231,7 +284,7 @@ def serve() -> int:
         sys.stdout.flush()
     publish(url, APP_VERSION)
     starting.set()
-    Server(uvicorn.Config(fastapi_app, host="127.0.0.1", port=port, log_level="info", timeout_graceful_shutdown=3)).run(sockets=[listener])
+    Server(uvicorn.Config(fresh_pages(fastapi_app), host="127.0.0.1", port=port, log_level="info", timeout_graceful_shutdown=1)).run(sockets=[listener])
     return 0
 
 

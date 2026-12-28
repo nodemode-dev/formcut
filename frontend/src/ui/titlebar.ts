@@ -4,7 +4,7 @@ import { barMenu } from "./menu-bar";
 import { text } from "../i18n/text";
 import { escapeHtml } from "./safe-text";
 import type { ProjectEngine } from "../engine/project";
-import { listProjects, newProject, openProject, saveProject, installAutosave } from "../engine/persistence";
+import { listProjects, newProject, openProject, saveProject, installAutosave, keepMyCopy, storedCopy, fileErrors, noteFileError, SAVE_CONFLICT, SAVE_FILE_ERROR } from "../engine/persistence";
 import { exportProject } from "./export-job";
 import { api } from "../engine/api";
 import { icon } from "./icons";
@@ -82,7 +82,12 @@ export function buildTitlebar(engine: ProjectEngine, actions?: AppActions): HTML
     if (!modePopout.contains(target) && !modeChip.contains(target)) closeMode();
   });
   document.addEventListener("keydown", (event) => { if (event.key === "Escape") closeMode(); });
+  let shownProject: string | null | undefined;
   engine.subscribe((state) => {
+    if (state.projectId !== shownProject) {
+      shownProject = state.projectId;
+      saved.title = (shownProject && fileErrors()[shownProject]) || "";
+    }
     const next = text(state.saved ? "saved" : "edited");
     if (saved.textContent !== next) saved.textContent = next;
     if (title.textContent !== state.title) title.textContent = state.title;
@@ -97,9 +102,33 @@ export function buildTitlebar(engine: ProjectEngine, actions?: AppActions): HTML
     const id = engine.snapshot.projectId;
     if (id) void openProject(engine, id);
   });
-  conflictBar.querySelector('[data-ref="conflict-keep"]')!.addEventListener("click", () => { conflictBar.hidden = true; });
+  const keep = conflictBar.querySelector<HTMLButtonElement>('[data-ref="conflict-keep"]')!;
+  keep.title = t("save.keep.hint");
+  keep.addEventListener("click", () => {
+    conflictBar.hidden = true;
+    void keepMyCopy(engine).then((saved) => { if (!saved) conflictBar.hidden = false; });
+  });
+  // what changed outside, in a few words: when, and the title there if it differs from this window's
+  const conflictSaid = conflictBar.querySelector("span")!;
+  let asking = false;
+  const showConflict = async () => {
+    if (!conflictBar.hidden || asking) return;
+    asking = true;
+    const id = engine.snapshot.projectId;
+    const theirs = id ? await storedCopy(id) : null;
+    asking = false;
+    if (engine.snapshot.projectId !== id) return;
+    const at = theirs?.updated ? new Date(theirs.updated * 1000) : null;
+    const clock: Intl.DateTimeFormatOptions = { hour: "2-digit", minute: "2-digit" };
+    const when = at && (at.toDateString() === new Date().toDateString() ? at.toLocaleTimeString([], clock) : at.toLocaleString([], { month: "short", day: "numeric", ...clock }));
+    let said = when ? t("save.conflict.at").replace("{time}", () => when) : t("save.conflict");
+    if (theirs && theirs.title !== engine.snapshot.title) said += `. ${t("save.conflict.title").replace("{title}", () => theirs.title)}`;
+    if (conflictSaid.textContent !== said) conflictSaid.textContent = said;
+    conflictBar.hidden = false;
+  };
+  window.addEventListener(SAVE_CONFLICT, () => void showConflict());
   installAutosave(engine, (state) => {
-    if (state === "conflict") { if (conflictBar.hidden) conflictBar.hidden = false; return; }
+    if (state === "conflict") { void showConflict(); return; }
     if (state === "saving") { const label = text("Saving"); if (saved.textContent !== label) saved.textContent = label; }
   });
   title.addEventListener("click", () => {
@@ -162,6 +191,15 @@ export function buildTitlebar(engine: ProjectEngine, actions?: AppActions): HTML
     showToast(detail.message, detail.action);
     hideToastSoon(detail.action ? 12000 : 4000);
   });
+  // the project file that could not be written: said once, and kept on the save state until a write works
+  window.addEventListener(SAVE_FILE_ERROR, (event) => {
+    const message = (event as CustomEvent<string>).detail;
+    if (saved.title === message) return;
+    saved.title = message;
+    if (!message) return;
+    showToast(message);
+    hideToastSoon(8000);
+  });
 
   const fileBtn = el.querySelector<HTMLElement>('[data-ref="file"]')!;
   const menu = document.createElement("div");
@@ -191,6 +229,8 @@ export function buildTitlebar(engine: ProjectEngine, actions?: AppActions): HTML
       const chosen = await api<{ paths: string[] }>("/api/system/choose", { kind: "save", title: t("file.saveAs"), defaultName: `${saved.title || "Untitled"}.fmc` });
       if (!chosen.paths.length) return;
       const written = await api<{ path: string }>("/api/project-files/save", { projectId: saved.id, path: chosen.paths[0] });
+      noteFileError(saved.id);
+      saved.title = "";
       showToast(`${t("file.savedTo")} ${written.path}`);
     } catch (error) {
       showToast(error instanceof Error ? error.message : t("toast.savefail"));
@@ -218,8 +258,8 @@ export function buildTitlebar(engine: ProjectEngine, actions?: AppActions): HTML
         if (dialogs.available) { await saveAs(); return; }
       }
     }
-    showToast(result ? t("toast.saved") : t("toast.savefail"));
-    hideToastSoon(2500);
+    showToast(result ? result.fileError || t("toast.saved") : t("toast.savefail"));
+    hideToastSoon(result?.fileError ? 8000 : 2500);
   };
   if (actions) {
     actions.save = () => void doSave();
@@ -387,6 +427,7 @@ export function buildTitlebar(engine: ProjectEngine, actions?: AppActions): HTML
         <span>${t("export.transparent")}</span>
         <button class="toggle" data-ref="transparent" aria-label="${t("export.transparent")}"></button>
       </div>
+      <p class="modal-note" data-ref="png-note" hidden>${t("export.png.note")}</p>
       <div class="modal-row export-estimate" data-ref="estimate"></div>
       <div class="modal-actions export-actions">
         <div class="export-share">
@@ -481,9 +522,16 @@ export function buildTitlebar(engine: ProjectEngine, actions?: AppActions): HTML
   modal.querySelector('[data-ref="exact"]')?.addEventListener("click", (ev) => {
     (ev.currentTarget as HTMLElement).classList.toggle("is-on");
   });
+  // a transparent GIF choice comes out as a zip: the sheet says what is in it
+  const paintPngNote = () => {
+    const zip = segValue("fmt") === "gif" && modal.querySelector('[data-ref="transparent"]')!.classList.contains("is-on");
+    modal.querySelector<HTMLElement>('[data-ref="png-note"]')!.hidden = !zip;
+  };
   modal.querySelector('[data-ref="transparent"]')?.addEventListener("click", (ev) => {
     (ev.currentTarget as HTMLElement).classList.toggle("is-on");
+    paintPngNote();
   });
+  modal.querySelector('[data-ref="fmt"]')!.addEventListener("click", () => requestAnimationFrame(paintPngNote));
   modal.addEventListener("click", (ev) => {
     if (!(ev.target as HTMLElement).closest(".seg, [data-ref=tenbit]")) return;
     if ((ev.target as HTMLElement).closest('[data-ref="fmt"]')) paintCodecs();

@@ -2,6 +2,12 @@
 
 <!-- One change per pull request: what it does and why. Link the issue it closes. -->
 
+<!--
+Commit under your own name and your own GitHub email.
+Tick "Allow edits by maintainers".
+Pull requests are merged with a merge commit, so your commits reach main as you made them.
+-->
+
 ## Checklist
 
 Everything here is in [CONTRIBUTING.md](../CONTRIBUTING.md).

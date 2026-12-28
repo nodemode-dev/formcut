@@ -5,12 +5,39 @@ import wave
 import numpy as np
 
 from .catalogue import AUDIO_CHAINS, audio_chain
-from .media import MEDIA_DIR, _ffprobe, reversed_path
+from .media import MEDIA_DIR, _ffprobe, picture_start, reversed_path
 from .processes import communicate
 from .render_document import flatten, nested_project
-from .timing import fade_at, source_delta, source_time, volume_at
+from .timing import curve_points, fade_at, source_delta, source_time, volume_at
 
 RATE = 48000
+CLOCK_SPEED = 0.001 + 1e-9
+
+
+def _shifted(samples: np.ndarray, clip: dict, count: int, cancelled) -> np.ndarray:
+    """The sound at a speed as near 1 as one recorder's clock is to another's: short windows laid at their exact, part
+    sample places in the source. The waveform stays in step with the picture; the pitch moves by 1.7 cents at most."""
+    size, hop, batch = 1024, 256, 1024
+    window = np.hanning(size + 1)[:size]
+    turn = 2j * math.pi * np.arange(size // 2 + 1) / size
+    padded = np.pad(samples, ((size, size * 2), (0, 0)))
+    result = np.zeros((count + size * 2, samples.shape[1]), np.float32)
+    weights = np.zeros(len(result), np.float32)
+    frames = math.ceil(count / hop) + 1
+    for first in range(0, frames, batch):
+        if cancelled():
+            raise InterruptedError("Cancelled")
+        targets = np.arange(first, min(frames, first + batch)) * hop
+        places = np.array([source_delta(clip, target / RATE) * RATE for target in targets])
+        whole = np.floor(places).astype(np.int64)
+        starts = np.clip(whole + size // 2, 0, len(padded) - size)
+        spectrum = np.fft.rfft(padded[starts[:, None] + np.arange(size)], axis=1)
+        moved = np.fft.irfft(spectrum * np.exp(turn * (places - whole)[:, None])[:, :, None], size, axis=1) * window[None, :, None]
+        for target, piece in zip(targets, moved, strict=True):
+            result[target : target + size] += piece
+            weights[target : target + size] += window
+    result /= np.maximum(weights[:, None], 1e-6)
+    return result[size // 2 : size // 2 + count]
 
 
 def time_stretch(samples: np.ndarray, clip: dict, count: int, cancelled=lambda: False) -> np.ndarray:
@@ -31,6 +58,8 @@ def time_stretch(samples: np.ndarray, clip: dict, count: int, cancelled=lambda: 
         if not len(samples):
             return np.zeros((count, 2), samples.dtype)
         return samples[low] * (1 - frac) + samples[high] * frac
+    if all(abs(speed - 1) <= CLOCK_SPEED for _t, speed in curve_points(clip)):
+        return _shifted(samples, clip, count, cancelled)
     window_size, hop = 2048, 512
     window = np.hanning(window_size)
     padded = np.pad(samples, ((window_size // 2, window_size), (0, 0)))
@@ -209,6 +238,7 @@ def mix_audio(project: dict, cancelled=lambda: False, meters: dict | None = None
             if nested is None:
                 continue
             samples = mix_audio(nested, cancelled)[round(float(clip.get("sourceIn", 0)) * RATE) :]
+            samples = time_stretch(samples, clip, int(duration * RATE), cancelled)
         else:
             if clip["kind"] not in ("video", "audio") or not clip.get("mediaId"):
                 continue
@@ -268,7 +298,7 @@ def processed_clip_audio(clip: dict, path, cancelled=lambda: False) -> np.ndarra
             "-ss",
             # fixed-point: str() writes a source In under 0.0001 s (a few samples) as 2.08e-05, which ffmpeg refuses,
             # so the clip played silent
-            f"{float(clip.get('sourceIn') or 0):.9f}",
+            f"{picture_start(path) + float(clip.get('sourceIn') or 0):.9f}",
             "-i",
             str(path),
             # X8: a screen recording keeps the microphone and the desktop
@@ -280,6 +310,8 @@ def processed_clip_audio(clip: dict, path, cancelled=lambda: False) -> np.ndarra
             "-t",
             f"{span:.9f}",
             "-vn",
+            "-af",
+            "aresample=first_pts=0",
             "-f",
             "f32le",
             "-ar",

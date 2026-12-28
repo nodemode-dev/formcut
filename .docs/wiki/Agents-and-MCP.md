@@ -1,12 +1,12 @@
 # Agents and MCP
 
-formcut is open to agents in three ways: an MCP server with 48 workflow tools, the JSON-RPC surface it wraps ([[Automation]] has every method), and a terminal panel in the window that starts coding agents already connected. This page is the map; [[Automation]] is the reference.
+formcut is open to agents in three ways: an MCP server with 49 workflow tools, the JSON-RPC surface it wraps ([[Automation]] has every method), and a terminal panel in the window that starts coding agents already connected. This page is the map; [[Automation]] is the reference.
 
 ## Layout
 
 | Path | What lives there |
 | --- | --- |
-| `backend/app/agent_mcp.py` | The MCP server: 48 tools, each a thin wrapper over the RPC |
+| `backend/app/agent_mcp.py` | The MCP server: 49 tools, each a thin wrapper over the RPC |
 | `mcp/formcut_mcp.py` | The launcher for the MCP server |
 | `setup/mcp_stdio.py` | `./formcut mcp`: starts the engine if nothing answers, then serves MCP on stdio |
 | `setup/agents.py` | `./formcut agents install`, `sync`, `status` |

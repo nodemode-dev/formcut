@@ -62,6 +62,8 @@ def check_files() -> None:
     required = [
         "backend/freeze.py",
         "backend/requirements.txt",
+        "backend/formsync.json",
+        "setup/formsync.py",
         "src-tauri/tauri.conf.json",
         "src-tauri/entitlements.plist",
         "src-tauri/Cargo.toml",

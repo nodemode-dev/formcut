@@ -11,12 +11,12 @@
 </p>
 
 <p align="center">
-  <img alt="version v2.38.1" src="https://img.shields.io/badge/version-v2.38.1-eef0f4?style=flat-square">
+  <img alt="version v2.39.0" src="https://img.shields.io/badge/version-v2.39.0-eef0f4?style=flat-square">
   <img alt="TypeScript and Vite" src="https://img.shields.io/badge/TypeScript-Vite-3178c6?style=flat-square&logo=typescript&logoColor=white">
   <img alt="Python FastAPI" src="https://img.shields.io/badge/Python-FastAPI-3776ab?style=flat-square">
   <img alt="macOS, Windows, Linux" src="https://img.shields.io/badge/macOS%20%C2%B7%20Windows%20%C2%B7%20Linux-native-2f7bf5?style=flat-square">
   <img alt="License: Apache 2.0" src="https://img.shields.io/badge/license-Apache--2.0-3a3a3a?style=flat-square">
-  <img alt="Status: Live - v2.38.1" src="https://img.shields.io/badge/status-Live%20--%20v2.38.1-2ea043?style=flat-square">
+  <img alt="Status: Live - v2.39.0" src="https://img.shields.io/badge/status-Live%20--%20v2.39.0-2ea043?style=flat-square">
 </p>
 
 <p align="center">
@@ -93,7 +93,7 @@
 
 ## Built for agents
 
-FormCut ships an MCP server with 48 workflow tools; the interface, the JSON-RPC surface and the MCP server edit the same project. Tools that only read run at once; before any other tool FormCut asks in its window (Deny, Allow once, Always allow), and Settings, Connections, Outside agents can make that Allowed or Blocked. An allowed agent's pass lasts fifteen minutes, time asleep included. A render or other job it started keeps it longer, until the job is finished and six hours at most, but then only to check or cancel that job. Only the FormCut window can change that choice or make other changes without asking.
+FormCut ships an MCP server with 49 workflow tools; the interface, the JSON-RPC surface and the MCP server edit the same project. Tools that only read run at once; before any other tool FormCut asks in its window (Deny, Allow once, Always allow), and Settings, Connections, Outside agents can make that Allowed or Blocked. An allowed agent's pass lasts fifteen minutes, time asleep included. A render or other job it started keeps it longer, until the job is finished and six hours at most, but then only to check or cancel that job. Only the FormCut window can change that choice or make other changes without asking.
 
 ```sh
 ./formcut run mcp        # MCP server on stdio, starts the engine if nothing answers (--check says what it offers)
@@ -147,7 +147,7 @@ Settings, AI providers, Language models offers OpenCode, OpenCode Go, Anthropic,
 
 Prefer it in your browser, or want to contribute? Run the web UI straight from this repo.
 
-**Requires:** Node 18+, Python 3.11+, and `ffmpeg` and `ffprobe`. FormCut uses the ones on PATH; when it finds none, it downloads its own checked LGPL build on first run (`FORMCUT_FFMPEG_AUTO=0` turns that off).
+**Requires:** Node 18+, Python 3.11 to 3.13, and `ffmpeg` and `ffprobe`. FormCut uses the ones on PATH; when it finds none, it downloads its own checked LGPL build on first run (`FORMCUT_FFMPEG_AUTO=0` turns that off).
 
 ```sh
 git clone git@github.com:nodemode-dev/formcut.git

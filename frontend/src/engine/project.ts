@@ -9,15 +9,15 @@ import {
   type TextStyle,
 } from "./types";
 import { seedProject } from "./seed";
-import { sourceDelta, sourceTime, shiftedCurve, retimedKeys } from "./timing";
-import { CREATOR_COMMANDS, creatorCommand } from "./creator-commands";
+import { sourceDelta, sourceTime, shiftedCurve, retimedKeys, endsAtCut, startsAtCut } from "./timing";
+import { CREATOR_COMMANDS, creatorCommand, cutTime } from "./creator-commands";
 import { fitsTrack, linkedPartner } from "./tracks";
 import { trimClips, type TrimEdge, type TrimOperation } from "./trim-edits";
 import { cycleKeyframeInterp, removeKeyframeProp, upsertKeyframe } from "./keyframes";
 import { apply, diff, deltaSize, type Delta } from "./json-delta";
 import { editPinCorner, resetPinCorner, type EditablePin } from "./pin-edit";
 
-type DocumentSlice = Pick<ProjectState, "timelines" | "duration" | "selectedClipId" | "selection" | "activeTimeline" | "width" | "height" | "fps" | "aspect">;
+type DocumentSlice = Pick<ProjectState, "timelines" | "duration" | "selectedClipId" | "selection" | "activeTimeline" | "width" | "height" | "fps" | "aspect" | "baseFormat" | "background" | "outputColour">;
 const HISTORY_LIMIT = 200;
 const FOLD_MS = 500;
 import type { ClipKey, ClipMask, KeyframeProp, TransformProp } from "./types";
@@ -25,12 +25,12 @@ import type { ClipKey, ClipMask, KeyframeProp, TransformProp } from "./types";
 type Listener = (state: ProjectState, changed: string) => void;
 
 function tailOf(clip: Clip, offset: number, duration: number): Clip {
-  return {
+  return startsAtCut({
     ...structuredClone(clip),
     sourceIn: sourceTime(clip, offset),
     speedCurve: shiftedCurve(clip, offset, duration),
     keyframes: retimedKeys(clip.keyframes, offset, duration),
-  };
+  });
 }
 
 /**
@@ -62,6 +62,7 @@ function carveRange(clips: Clip[], start: number, end: number): { kept: Clip[]; 
         } as Clip);
       }
       clip.duration = start - clip.start;
+      endsAtCut(clip);
       continue;
     }
     Object.assign(clip, tailOf(clip, end - clip.start, clipEnd - end));
@@ -98,6 +99,9 @@ export class ProjectEngine {
       height: this.state.height,
       fps: this.state.fps,
       aspect: this.state.aspect,
+      baseFormat: this.state.baseFormat,
+      background: this.state.background,
+      outputColour: this.state.outputColour,
     }) as DocumentSlice;
   }
 
@@ -113,7 +117,7 @@ export class ProjectEngine {
 
   private currentSlice(): DocumentSlice {
     const s = this.state;
-    return { timelines: s.timelines, duration: s.duration, selectedClipId: s.selectedClipId, selection: s.selection, activeTimeline: s.activeTimeline, width: s.width, height: s.height, fps: s.fps, aspect: s.aspect } as DocumentSlice;
+    return { timelines: s.timelines, duration: s.duration, selectedClipId: s.selectedClipId, selection: s.selection, activeTimeline: s.activeTimeline, width: s.width, height: s.height, fps: s.fps, aspect: s.aspect, baseFormat: s.baseFormat, background: s.background, outputColour: s.outputColour } as DocumentSlice;
   }
 
   /** Turns the step in flight into an undo delta (after -> before) and drops the copy. */
@@ -205,19 +209,16 @@ export class ProjectEngine {
 
   /** Cuts one clip at a clip-relative offset; the shared tail math for clip.split and clips.split. */
   private splitOne(clip: import("./types").Clip, trackIndex: number, offset: number): import("./types").Clip {
+    const at = this.cutAt(clip.start + offset, clip);
+    const local = at - clip.start;
     const tail = {
-      ...structuredClone(clip),
-      sourceIn: sourceTime(clip, offset),
-      speedCurve: shiftedCurve(clip, offset, clip.duration - offset),
-      keyframes: retimedKeys(clip.keyframes, offset, clip.duration - offset),
-      transitionIn: undefined,
-      fadeIn: 0,
+      ...tailOf(clip, local, clip.duration - local),
       id: `${clip.id}s${(Date.now() + Math.floor(Math.random() * 997)) % 100000}`,
-      start: Math.round((clip.start + offset) * 100) / 100,
-      duration: Math.round((clip.duration - offset) * 100) / 100,
+      start: at,
+      duration: clip.duration - local,
     };
-    clip.duration = Math.round(offset * 100) / 100;
-    clip.fadeOut = 0;
+    clip.duration = local;
+    endsAtCut(clip);
     const clips = this.state.timelines[this.state.activeTimeline].tracks[trackIndex].clips;
     clips.splice(clips.indexOf(clip) + 1, 0, tail);
     return tail;
@@ -238,7 +239,7 @@ export class ProjectEngine {
     const at = clip.start + offset;
     const tail = this.splitOne(clip, trackIndex, offset);
     if (!partner) return tail;
-    const inner = Math.round((at - partner.clip.start) * 100) / 100;
+    const inner = at - partner.clip.start;
     if (inner < 0.1 || inner > partner.clip.duration - 0.1) return tail;
     const other = this.splitOne(partner.clip, partner.trackIndex, inner);
     if (other.detachedFrom) other.detachedFrom = tail.id;
@@ -261,7 +262,20 @@ export class ProjectEngine {
   }
 
   /** The project's own format; timelines without overrides inherit it, and saves record it. */
-  baseFormat: { width: number; height: number; fps: number };
+  get baseFormat(): { width: number; height: number; fps: number } {
+    return this.state.baseFormat!;
+  }
+
+  set baseFormat(value: { width: number; height: number; fps: number }) {
+    this.state.baseFormat = value;
+  }
+
+  /** Raised each time a document replaces the open one, so a save can tell that from an undo. */
+  loadCount = 0;
+
+  private cutAt(time: number, clip?: Clip): number {
+    return cutTime(time, this.state.fps, clip);
+  }
 
   get snapshot(): ProjectState {
     return this.state;
@@ -280,7 +294,7 @@ export class ProjectEngine {
           track.clips.sort((a, b) => a.start - b.start);
           let cursor = 0;
           for (const clip of track.clips) {
-            if (clip.start !== cursor) clip.start = Math.round(cursor * 100) / 100;
+            if (clip.start !== cursor) clip.start = this.cutAt(cursor, clip);
             cursor = clip.start + clip.duration;
           }
         }
@@ -303,7 +317,7 @@ export class ProjectEngine {
     if (CREATOR_COMMANDS.has(command)) {
       // quiet: one history entry per gesture (a drag's later updates), as clip.keyframes.replace's quiet
       if (!(payload as { quiet?: boolean } | undefined)?.quiet) this.pushHistory();
-      try { creatorCommand(s, command, payload); }
+      try { creatorCommand(s, command, command === "clip.ripple-delete" ? { ...(payload as object), follow: this.followLinks } : payload); }
       catch (error) { this.dropPending(true); throw error; }
       if (command === "project.settings" && s.timelines.length === 1) this.baseFormat = { width: s.width, height: s.height, fps: s.fps };
       if (command === "timeline.remove" || command === "timeline.add" || command === "timeline.import") {
@@ -367,8 +381,8 @@ export class ProjectEngine {
       case "project.background": {
         const p = payload as { background: Record<string, unknown> | null };
         this.pushHistory();
-        if (p.background) (s as unknown as Record<string, unknown>).background = p.background;
-        else delete (s as unknown as Record<string, unknown>).background;
+        if (p.background) s.background = p.background;
+        else delete s.background;
         s.saved = false;
         this.emit("project");
         this.emit("clips");
@@ -488,18 +502,20 @@ export class ProjectEngine {
         const p = payload as { clipId: string; start: number; end: number };
         const found = this.findClip(p.clipId);
         if (!found) break;
-        const length = Math.max(0, p.end - p.start);
-        if (length <= 0.01) break;
+        if (p.end - p.start <= 0.01) break;
         this.pushHistory();
         const track = s.timelines[s.activeTimeline].tracks[found.trackIndex];
         const clip = found.clip;
+        const from = this.cutAt(p.start, clip), to = this.cutAt(p.end, clip);
+        const rest = Math.max(0.05, clip.start + clip.duration - to);
         const tail = {
-          ...tailOf(clip, p.end - clip.start, Math.max(0.05, clip.start + clip.duration - p.end)),
+          ...tailOf(clip, to - clip.start, rest),
           id: crypto.randomUUID(),
-          start: p.start,
-          duration: Math.max(0.05, clip.start + clip.duration - p.end),
+          start: from,
+          duration: rest,
         };
-        clip.duration = Math.max(0.05, p.start - clip.start);
+        clip.duration = Math.max(0.05, from - clip.start);
+        endsAtCut(clip);
         track.clips.splice(track.clips.indexOf(clip) + 1, 0, tail);
         s.saved = false;
         this.emit("clips");
@@ -586,16 +602,17 @@ export class ProjectEngine {
               if (eachEnd <= at + 1e-6) {
                 next.push(each);
               } else if (each.start >= at - 1e-6) {
-                each.start = Math.round((each.start + length) * 1000) / 1000;
+                each.start = this.cutAt(each.start + length, each);
                 next.push(each);
               } else {
                 next.push(each, {
                   ...tailOf(each, at - each.start, eachEnd - at),
                   id: crypto.randomUUID(),
-                  start: Math.round((at + length) * 1000) / 1000,
+                  start: this.cutAt(at + length, each),
                   duration: eachEnd - at,
                 } as Clip);
                 each.duration = at - each.start;
+                endsAtCut(each);
               }
             }
             track.clips = next;
@@ -632,10 +649,10 @@ export class ProjectEngine {
         // A clip inside the span is removed, one straddling it is cut into a
         // head and a tail, and everything after it moves back by the length.
         const p = payload as { start: number; end: number };
-        const start = Math.max(0, Math.min(p.start, p.end));
-        const length = Math.max(0, Math.max(p.start, p.end) - start);
+        const start = this.cutAt(Math.max(0, Math.min(p.start, p.end)));
+        const end = this.cutAt(Math.max(0, p.start, p.end));
+        const length = end - start;
         if (length <= 0.01) break;
-        const end = start + length;
         this.pushHistory();
         for (const track of s.timelines[s.activeTimeline].tracks) {
           if (track.locked) continue;
@@ -643,7 +660,7 @@ export class ProjectEngine {
           for (const clip of track.clips) {
             const clipEnd = clip.start + clip.duration;
             if (clipEnd <= start + 1e-6) { kept.push(clip); continue; }
-            if (clip.start >= end - 1e-6) { clip.start = Math.round((clip.start - length) * 1000) / 1000; kept.push(clip); continue; }
+            if (clip.start >= end - 1e-6) { clip.start = this.cutAt(clip.start - length, clip); kept.push(clip); continue; }
             if (clip.start >= start - 1e-6 && clipEnd <= end + 1e-6) {
               if (s.selectedClipId === clip.id) s.selectedClipId = null;
               const inSet = s.selection.indexOf(clip.id);
@@ -658,12 +675,12 @@ export class ProjectEngine {
                 duration: Math.max(0.05, clipEnd - end),
               };
               clip.duration = Math.max(0.05, start - clip.start);
-              kept.push(clip, tail);
+              kept.push(endsAtCut(clip), tail);
               continue;
             }
             if (clip.start < start) {
               clip.duration = Math.max(0.05, start - clip.start);
-              kept.push(clip);
+              kept.push(endsAtCut(clip));
               continue;
             }
             Object.assign(clip, tailOf(clip, end - clip.start, Math.max(0.05, clipEnd - end)));
@@ -833,14 +850,14 @@ export class ProjectEngine {
           .map((m) => this.partnerOf(m.clip))
           .filter((m): m is NonNullable<typeof m> => !!m && !members.some((own) => own.clip === m.clip) && m.clip.start + p.deltaStart >= 0);
         this.pushHistory();
-        for (const m of partners) m.clip.start = Math.max(0, Math.round((m.clip.start + p.deltaStart) * 100) / 100);
+        for (const m of partners) m.clip.start = Math.max(0, this.cutAt(m.clip.start + p.deltaStart, m.clip));
         for (const m of members) {
           if (dTrack !== 0) {
             const from = tracks[m.trackIndex].clips;
             from.splice(from.indexOf(m.clip), 1);
             tracks[m.trackIndex + dTrack].clips.push(m.clip);
           }
-          m.clip.start = Math.max(0, Math.round((m.clip.start + p.deltaStart) * 100) / 100);
+          m.clip.start = Math.max(0, this.cutAt(m.clip.start + p.deltaStart, m.clip));
           s.duration = Math.max(s.duration, m.clip.start + m.clip.duration);
         }
         s.saved = false;
@@ -930,9 +947,10 @@ export class ProjectEngine {
           tracks[p.trackIndex].clips.push(found.clip);
         }
         const partner = this.partnerOf(found.clip);
-        const shift = Math.max(0, Math.round(p.start * 100) / 100) - found.clip.start;
-        if (partner && partner.clip.start + shift >= 0) partner.clip.start = Math.round((partner.clip.start + shift) * 100) / 100;
-        found.clip.start = Math.max(0, Math.round(p.start * 100) / 100);
+        const landed = Math.max(0, this.cutAt(p.start, found.clip));
+        const shift = landed - found.clip.start;
+        if (partner && partner.clip.start + shift >= 0) partner.clip.start = this.cutAt(partner.clip.start + shift, partner.clip);
+        found.clip.start = landed;
         s.duration = Math.max(s.duration, found.clip.start + found.clip.duration);
         s.saved = false;
         this.emit("clips");
@@ -942,28 +960,33 @@ export class ProjectEngine {
         const p = payload as { clipId: string; start: number; duration: number };
         const found = this.findClip(p.clipId);
         if (!found || p.duration < 0.1) break;
-        const offset = p.start - found.clip.start;
+        const edge = (wanted: number, had: number, clip: Clip) => (Math.abs(wanted - had) < 1e-6 ? had : Math.max(0, this.cutAt(wanted, clip)));
+        const from = edge(p.start, found.clip.start, found.clip);
+        const length = edge(p.start + p.duration, found.clip.start + found.clip.duration, found.clip) - from;
+        const offset = from - found.clip.start;
         if ((found.clip.kind === "video" || found.clip.kind === "audio") && (found.clip.sourceIn ?? 0) + sourceDelta(found.clip, offset) < -1e-6) break;
         this.pushHistory();
         const previous = structuredClone(found.clip);
         const partner = this.partnerOf(found.clip);
         if (partner) {
           const other = partner.clip, before = structuredClone(other);
-          const start = other.start + (p.start - previous.start), length = other.duration + (p.duration - previous.duration);
+          const wanted = other.start + (from - previous.start);
+          const start = edge(wanted, other.start, other);
+          const span = edge(wanted + other.duration + (length - previous.duration), other.start + other.duration, other) - start;
           const shift = start - other.start;
-          if (start >= 0 && length >= 0.1 && (other.sourceIn ?? 0) + sourceDelta(other, shift) >= -1e-6) {
-            other.start = Math.round(start * 100) / 100;
+          if (wanted >= 0 && span >= 0.1 && (other.sourceIn ?? 0) + sourceDelta(other, shift) >= -1e-6) {
+            other.start = start;
             other.sourceIn = sourceTime(before, shift);
-            other.speedCurve = shiftedCurve(before, shift, length);
-            other.keyframes = retimedKeys(before.keyframes, shift, length);
-            other.duration = Math.round(length * 100) / 100;
+            other.speedCurve = shiftedCurve(before, shift, span);
+            other.keyframes = retimedKeys(before.keyframes, shift, span);
+            other.duration = span;
           }
         }
-        found.clip.start = Math.max(0, Math.round(p.start * 100) / 100);
+        found.clip.start = from;
         found.clip.sourceIn = sourceTime(previous, offset);
-        found.clip.speedCurve = shiftedCurve(previous, offset, p.duration);
-        found.clip.keyframes = retimedKeys(previous.keyframes, offset, p.duration);
-        found.clip.duration = Math.round(p.duration * 100) / 100;
+        found.clip.speedCurve = shiftedCurve(previous, offset, length);
+        found.clip.keyframes = retimedKeys(previous.keyframes, offset, length);
+        found.clip.duration = length;
         s.duration = Math.max(s.duration, found.clip.start + found.clip.duration);
         s.saved = false;
         this.emit("clips");
@@ -973,8 +996,8 @@ export class ProjectEngine {
         const p = payload as { clipId: string; time: number };
         const found = this.findClip(p.clipId);
         if (!found) break;
-        const offset = Math.round((p.time - found.clip.start) * 100) / 100;
-        if (offset < 0.1 || offset > found.clip.duration - 0.1) break;
+        const offset = p.time - found.clip.start;
+        if (offset < 0.1 - 1e-6 || offset > found.clip.duration - 0.1 + 1e-6) break;
         this.pushHistory();
         const tail = this.splitWithPartner(found.clip, found.trackIndex, offset);
         s.selectedClipId = tail.id;
@@ -993,8 +1016,8 @@ export class ProjectEngine {
         if (!found || found.clip.kind !== "timeline") break;
         this.pushHistory();
         let target = found.clip;
-        const offset = Math.round((s.playhead - found.clip.start) * 100) / 100;
-        if (p.atPlayhead && offset >= 0.1 && offset <= found.clip.duration - 0.1) {
+        const offset = s.playhead - found.clip.start;
+        if (p.atPlayhead && offset >= 0.1 - 1e-6 && offset <= found.clip.duration - 0.1 + 1e-6) {
           target = this.splitOne(found.clip, found.trackIndex, offset);
           s.selectedClipId = target.id;
           s.selection = [target.id];
@@ -1014,15 +1037,15 @@ export class ProjectEngine {
           .map((id) => this.findClip(id))
           .filter((m): m is NonNullable<typeof m> => {
             if (!m || tracks[m.trackIndex].locked) return false;
-            const offset = Math.round((p.time - m.clip.start) * 100) / 100;
-            return offset >= 0.1 && offset <= m.clip.duration - 0.1;
+            const offset = p.time - m.clip.start;
+            return offset >= 0.1 - 1e-6 && offset <= m.clip.duration - 0.1 + 1e-6;
           });
         if (!cuttable.length) break;
         this.pushHistory();
         const tails: string[] = [];
         for (const m of cuttable) {
-          const offset = Math.round((p.time - m.clip.start) * 100) / 100;
-          if (offset < 0.1 || offset > m.clip.duration - 0.1) continue;
+          const offset = p.time - m.clip.start;
+          if (offset < 0.1 - 1e-6 || offset > m.clip.duration - 0.1 + 1e-6) continue;
           tails.push(this.splitWithPartner(m.clip, m.trackIndex, offset).id);
         }
         s.selection = tails;
@@ -1065,7 +1088,8 @@ export class ProjectEngine {
       }
       case "project.load": {
         const p = payload as Partial<ProjectState>;
-        delete (s as unknown as Record<string, unknown>).background;
+        this.loadCount += 1;
+        delete s.background;
         s.syncFolder = undefined;
         s.outputColour = undefined;
         this.range = null;
@@ -1096,6 +1120,23 @@ export class ProjectEngine {
         this.emit("clip-selection");
         this.emit("playhead");
         this.emit("transport");
+        this.emit("project");
+        break;
+      }
+      case "project.adopt": {
+        const p = payload as Pick<ProjectState, "timelines" | "revision">;
+        this.pause();
+        this.pushHistory();
+        s.timelines = structuredClone(p.timelines);
+        s.revision = p.revision;
+        if (!s.timelines[s.activeTimeline]) s.activeTimeline = 0;
+        const kept = new Set(s.timelines[s.activeTimeline].tracks.flatMap((track) => track.clips.map((clip) => clip.id)));
+        s.selection = s.selection.filter((id) => kept.has(id));
+        if (s.selectedClipId && !kept.has(s.selectedClipId)) s.selectedClipId = s.selection[s.selection.length - 1] ?? null;
+        s.saved = true;
+        this.emit("clips");
+        this.emit("timeline");
+        this.emit("clip-selection");
         this.emit("project");
         break;
       }
@@ -1342,9 +1383,10 @@ export class ProjectEngine {
         const found = this.findClip(p.clipId);
         if (!found) break;
         if (!p.quiet) this.pushHistory();
+        const outside = new Set((found.clip.keyframes ?? []).map((frame) => frame.t).filter((t) => t < 0 || t > found.clip.duration));
         found.clip.keyframes = p.keyframes
           .filter((frame) => frame && frame.props && Object.keys(frame.props).length)
-          .map((frame) => ({ ...frame, t: Math.max(0, Math.min(found.clip.duration, frame.t)) }))
+          .map((frame) => ({ ...frame, t: outside.has(frame.t) ? frame.t : Math.max(0, Math.min(found.clip.duration, frame.t)) }))
           .sort((a, b) => a.t - b.t);
         s.saved = false;
         this.emit("clips");

@@ -210,7 +210,7 @@ def test_posting_needs_an_account_and_a_finished_export(tmp_path, fake):
 
 def test_the_sign_in_page_opens_in_the_browser_only_when_asked(fake, monkeypatch):
     opened = []
-    monkeypatch.setattr(tiktok.webbrowser, "open", lambda url: opened.append(url) or True)
+    monkeypatch.setattr(tiktok.outside, "open_url", lambda url: opened.append(url) or True)
     client.put("/api/connect/tiktok/app", json={"clientKey": "key-1", "clientSecret": "local-secret"})
     quiet = client.post("/api/connect/tiktok/start").json()
     assert quiet["opened"] is False and opened == []

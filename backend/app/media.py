@@ -1,5 +1,6 @@
 import contextlib
 import json
+import logging
 import mimetypes
 import os
 import re
@@ -7,6 +8,7 @@ import shutil
 import subprocess
 import sys
 import threading
+import time
 import uuid
 from pathlib import Path
 
@@ -14,7 +16,7 @@ from fastapi import APIRouter, HTTPException, UploadFile
 from fastapi.responses import FileResponse
 from pydantic import BaseModel
 
-from . import jobs, proxies, scenes, stabilise
+from . import jobs, outside, proxies, scenes, stabilise
 from .paths import DATA_DIR
 
 MEDIA_DIR = DATA_DIR / "media"
@@ -490,20 +492,87 @@ def reversed_path(media_id: str) -> Path:
     return REVERSED_DIR / f"{media_id}.mp4"
 
 
+def _reversed_mark(media_id: str) -> Path:
+    return REVERSED_DIR / f"{media_id}.v2"
+
+
+def reversed_ready(media_id: str) -> bool:
+    """A copy without the mark was built the old way and is made again on the next Reverse."""
+    final = reversed_path(media_id)
+    return final.is_file() and final.stat().st_size > 0 and _reversed_mark(media_id).is_file()
+
+
+def picture_start(path: Path) -> float:
+    """Seconds from the file's earliest stream to its first picture; clip times count from the picture."""
+    streams = _ffprobe(path).get("streams", [])
+    starts = [float(s.get("start_time") or 0) for s in streams]
+    picture = [
+        float(s.get("start_time") or 0)
+        for s in streams
+        if s.get("codec_type") == "video" and not (s.get("disposition") or {}).get("attached_pic")
+    ]
+    return max(0.0, picture[0] - min(starts)) if picture else 0.0
+
+
+def rebuild_old_reversed() -> list[str]:
+    """Copies made before the .v2 mark are built again from their originals, one after another. Without the original
+    the old copy stays, and a copy that cannot be built is not tried at every start."""
+    for left in REVERSED_DIR.glob("build-*"):
+        with contextlib.suppress(OSError):
+            if time.time() - left.stat().st_mtime > 86400:
+                shutil.rmtree(left, ignore_errors=True)
+    rebuilt = []
+    for copy in sorted(REVERSED_DIR.glob("*.mp4")):
+        media_id = copy.stem
+        tried = REVERSED_DIR / f"{media_id}.tried"
+        original = next((path for path in MEDIA_DIR.glob(f"{media_id}.*") if path.is_file()), None)
+        if original is None or tried.exists() or reversed_ready(media_id):
+            continue
+        if jobs.closing():
+            break
+        try:
+            build_reversed(media_id, original, lambda *_: None, lambda: False)
+        except (ValueError, OSError, subprocess.SubprocessError) as exc:
+            if jobs.closing():
+                break
+            logging.getLogger(__name__).warning("The reversed copy of %s was not rebuilt: %s", media_id, exc)
+            if isinstance(exc, ValueError):
+                tried.touch()
+            continue
+        rebuilt.append(media_id)
+    return rebuilt
+
+
+@router.on_event("startup")
+def _rebuild_old_reversed_in_background() -> None:
+    threading.Thread(target=rebuild_old_reversed, name="rebuild-reversed", daemon=True).start()
+
+
+_reversing: dict[str, threading.Lock] = {}
+
+
 def build_reversed(media_id: str, source: Path, report, cancelled) -> Path:
+    """One build per clip at a time: a Reverse pressed during the rebuild at start waits for it and takes its copy."""
+    with _reversing.setdefault(media_id, threading.Lock()):
+        return _build_reversed(media_id, source, report, cancelled)
+
+
+def _build_reversed(media_id: str, source: Path, report, cancelled) -> Path:
     """Segment the source, reverse each piece, and concatenate the pieces backwards.
 
     Reversing whole files buffers every frame in memory; half-second chunks bound
     that even for 4K sources (a 4 s 1080p chunk was OOM-killed on a 4 GB machine),
-    and concatenation of the reversed chunks in reverse order is stream copy.
+    and concatenation of the reversed chunks in reverse order is stream copy. The
+    sound is reversed as one track over the joined picture's length, so the
+    pieces add no drift.
     """
     import tempfile
 
     REVERSED_DIR.mkdir(parents=True, exist_ok=True)
     final = reversed_path(media_id)
-    if final.is_file() and final.stat().st_size > 0:
+    if reversed_ready(media_id):
         return final
-    with tempfile.TemporaryDirectory(dir=REVERSED_DIR) as folder:
+    with tempfile.TemporaryDirectory(dir=REVERSED_DIR, prefix="build-") as folder:
         work = Path(folder)
         seg = subprocess.run(
             [
@@ -523,10 +592,7 @@ def build_reversed(media_id: str, source: Path, report, cancelled) -> Path:
                 "mpeg4",
                 "-q:v",
                 "2",
-                "-c:a",
-                "aac",
-                "-b:a",
-                "192k",
+                "-an",
                 str(work / "part_%05d.mp4"),
             ],
             capture_output=True,
@@ -540,11 +606,9 @@ def build_reversed(media_id: str, source: Path, report, cancelled) -> Path:
         if not parts:
             raise ValueError("The source produced no segments")
         for index, part in enumerate(parts):
-            if cancelled():
+            if cancelled() or jobs.closing():
                 raise InterruptedError("Cancelled")
             report(index / len(parts))
-            has_audio = any(s.get("codec_type") == "audio" for s in _ffprobe(part).get("streams", []))
-            filters = ["-vf", "reverse"] + (["-af", "areverse"] if has_audio else [])
             rev = subprocess.run(
                 [
                     "ffmpeg",
@@ -553,15 +617,12 @@ def build_reversed(media_id: str, source: Path, report, cancelled) -> Path:
                     "-y",
                     "-i",
                     str(part),
-                    *filters,
+                    "-vf",
+                    "reverse",
                     "-c:v",
                     "mpeg4",
                     "-q:v",
                     "2",
-                    "-c:a",
-                    "aac",
-                    "-b:a",
-                    "192k",
                     str(work / f"rev_{part.name}"),
                 ],
                 capture_output=True,
@@ -583,8 +644,39 @@ def build_reversed(media_id: str, source: Path, report, cancelled) -> Path:
         )
         if cat.returncode != 0 or not joined.is_file():
             raise ValueError("Could not join the reversed segments: " + cat.stderr[-300:])
-        shutil.move(str(joined), str(final))
+        if any(s.get("codec_type") == "audio" for s in _ffprobe(source).get("streams", [])):
+            joined = _add_reversed_sound(source, joined, work)
+        os.replace(joined, final)  # one step, so an export never reads half a copy
+        _reversed_mark(media_id).touch()
     return final
+
+
+def _add_reversed_sound(source: Path, picture: Path, work: Path) -> Path:
+    import numpy as np
+
+    rate = 48000
+    forward, backward, out = work / "forward.pcm", work / "backward.pcm", work / "sound.mp4"
+    pcm = ["-f", "s16le", "-ar", str(rate), "-ac", "2"]
+    _run_reverse_step(
+        ["-ss", f"{picture_start(source):.9f}", "-i", str(source), "-map", "0:a:0", "-af", "aresample=first_pts=0", *pcm, str(forward)]
+    )
+    total = round(float(_ffprobe(picture).get("format", {}).get("duration") or 0) * rate)
+    have = min(total, forward.stat().st_size // 4)
+    with backward.open("wb") as sink:
+        sink.write(bytes((total - have) * 4))
+        if have:
+            samples = np.memmap(forward, "<i4", mode="r")  # one value is one stereo frame
+            for end in range(have, 0, -rate):
+                sink.write(samples[max(0, end - rate) : end][::-1].tobytes())
+    mux = ["-i", str(picture), *pcm, "-i", str(backward), "-map", "0:v", "-map", "1:a"]
+    _run_reverse_step([*mux, "-c:v", "copy", "-c:a", "aac", "-b:a", "192k", str(out)])
+    return out
+
+
+def _run_reverse_step(arguments: list[str]) -> None:
+    run = subprocess.run(["ffmpeg", "-v", "error", "-y", *arguments], capture_output=True, text=True, check=False, timeout=1800)
+    if run.returncode != 0:
+        raise ValueError("Could not reverse the sound: " + run.stderr[-300:])
 
 
 @router.post("/voiceover", status_code=201)
@@ -907,15 +999,11 @@ def reverse_media(media_id: str) -> dict:
     matches = list(MEDIA_DIR.glob(f"{media_id}.*"))
     if not matches:
         raise HTTPException(status_code=404, detail="media file missing")
-    if reversed_path(media_id).is_file():
+    if reversed_ready(media_id):
         return {"status": "ready", "media_id": media_id}
 
     def operation(job_id, report, cancelled):
-        # P8: reversing re-encodes every frame, so it reads the proxy when one
-        # is ready; the reversed copy is a preview artefact either way.
-        stand_in = proxies.proxy_path(media_id)
-        source = stand_in if proxies.status(media_id, matches[0]).get("state") == "ready" else matches[0]
-        build_reversed(media_id, source, report, cancelled)
+        build_reversed(media_id, matches[0], report, cancelled)
         return {"media_id": media_id, "status": "ready"}
 
     return jobs.submit("reverse-media", operation)
@@ -1012,11 +1100,11 @@ def reveal_media(media_id: str) -> dict:
     if sys.platform == "darwin":
         command = ["open", "-R", str(path)]
     elif sys.platform == "win32":
-        command = ["explorer", f"/select,{path}"]
+        command = ["explorer", "/select,", str(path)]
     else:
         command = ["xdg-open", str(path.parent)]
     try:
-        subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+        outside.start(command)
     except (OSError, subprocess.SubprocessError):
         return {"opened": False, "path": str(path), "detail": "No file manager is available on this machine; the path is above."}
     return {"opened": True, "path": str(path)}

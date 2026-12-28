@@ -2,6 +2,64 @@
 
 FormCut's releases from 2.37.0 on. Earlier releases are described on the Releases page, in their release commits and in the hashout logs.
 
+## 2.39.0
+
+FormCut lines up separately recorded cameras and sound recorders by what they heard.
+
+### New
+
+- Edit > Line up by sound moves clips to where their sound matches a clip or track you choose, however far apart they are. Take the selected clips or the whole timeline. It shows its progress, can be cancelled, and is one undo step.
+- A recorder whose clock ran a little fast or slow no longer slides out of step by the end: its clip plays at a very slightly corrected speed. "Correct drift" turns this off. It needs about two minutes of shared sound to measure the error.
+- The results list each clip with how far it moved, how strong the match is and its drift. Click a row to select the clip. Clips that match nothing stay, or go to a track of their own.
+- A clip whose match may be the wrong place is not moved. Its row says to check it by ear and how far away it may belong.
+- Right-click a clip on the timeline for its own menu.
+- Agents: `formcut_sync_clips` lines clips up and reports each one.
+
+### Improved
+
+- "Sync angles by sound" on a multicam clip listens to the whole recordings, where it heard the first two minutes, and works to the sample instead of a hundredth of a second. An angle with a doubtful match stays and is named.
+
+### Fixed
+
+- A clip played at almost normal speed, such as 1.00008, keeps its sound in step. It slipped by 16 ms over 200 seconds.
+- Pressing the right mouse button on a clip no longer starts a drag.
+- "Sync angles by sound" says what went wrong when it fails. It said "Already lined up".
+- The Track workspace's drawing tools wait until the clip's size and frame rate are known. A shape drawn in the first moment was lost.
+
+### Known issues
+
+- Sound that was played twice, such as a song or a recording played back again, can match the wrong playing, and not every such match is marked as doubtful. Listen to the result; one Undo puts everything back.
+- A clip that only another clip hears, or that matches by its loudness alone, counts as doubtful and is moved by hand.
+
+## 2.38.2
+
+A fix release for saving, cuts, export, sound and agent edits.
+
+### Changed
+
+- A project file that differs from the project FormCut already stores now opens as a second project, so an older file no longer replaces your newer work.
+- Clips you reversed before this version are rebuilt at full quality by themselves when FormCut starts, as long as the original footage is still there.
+- Project packages in a sync folder now carry a short id in their name, so two projects with the same title stay apart. The old package stays there and is no longer updated.
+- A transparent PNG export now includes the sound as audio.wav beside the frames.
+- Starting FormCut while it is open brings its window forward.
+
+### Fixed
+
+- After a project is changed from outside, Keep my copy saves your version and saving carries on. Undo during a save no longer makes a second copy of the project.
+- FormCut now tells you when the project file could not be written, also on the home screen, and the bar about an outside change says when it happened. An agent's undo no longer rolls back work you saved, and agents leave locked tracks and your frame size alone.
+- Splits, trims, inserts and moves land on frames, cut pieces no longer copy fades or transitions to the cut, and Ripple delete takes the linked sound with it.
+- Sound from phone and screen recordings stays in step, speed changes on nested clips change their sound, and Reverse keeps full quality and sound.
+- Long exports use far less memory and disk and say when the disk is full. Transparent MOV and WebM exports include sound and use the size you pick.
+- Caption files from Windows tools import with their accents, and symbols and blank lines survive export and import.
+- Project backgrounds travel with packages, can be undone and can be set by an agent. A failing sync folder no longer fills your disk with copies.
+- Agent questions, terminals, installs and chat hold up after a failure. Long pastes no longer freeze the app, and a refused keychain question no longer brings back an older key.
+- Quitting on macOS or Linux stops video processing and leaves no half-built copies or temporary folders behind, and an export cut off by a quit goes on at the next start.
+- On Windows, a browser opened for sign-in stays open after you quit, and Show in Explorer works with spaces in paths.
+- A reload keeps your settings, and the desktop app no longer stores another copy of them at every start.
+- Right-clicking selected text offers the system menu again. In a browser at other interface sizes, menus open where you click.
+- In the installed Linux app, shell tabs use your own libraries and search path.
+- On Android a shared file is imported once and keeps its name, a failed save says so, and a failed start is tried again when you reopen the app. Installing from source picks a supported Python.
+
 ## 2.38.1
 
 A small fix release: right-click and recordings.

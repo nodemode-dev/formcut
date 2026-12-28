@@ -41,7 +41,7 @@ mimetypes.add_type("text/css", ".css")
 
 prefer_bundled()
 
-APP_VERSION = "2.38.1"
+APP_VERSION = "2.39.0"
 
 app = FastAPI(title="formcut engine", version=APP_VERSION)
 
@@ -107,13 +107,22 @@ async def _recover_media() -> None:
 @app.on_event("startup")
 async def _resume_jobs() -> None:
     # Jobs survive a restart: finished ones are found again, an export caught mid-render is re-queued under its id.
-    from . import jobs, render_api  # noqa: F401 (render_api registers the export resumer)
+    from . import jobs, render_api, startup  # noqa: F401 (render_api registers the export resumer)
 
     if not jobs.claim_data_dir():
         # a second engine on this folder must not resume the first one's jobs (it would render the same export into
         # the same files); it stops here instead
         raise RuntimeError("Another formcut engine is already using this data folder; close it or use another folder")
+    startup.open_media()
+    startup.remove_half_files()
     jobs.resume_pending()
+
+
+@app.on_event("shutdown")
+def _close_media() -> None:
+    from .startup import close_media
+
+    close_media()
 
 
 @app.on_event("startup")

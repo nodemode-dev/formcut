@@ -40,7 +40,7 @@ class Engine(private val context: Context) {
             result.onSuccess { EngineProvider.publish(it.origin, it.key) }.onFailure { EngineProvider.clear() }
             if (result.isSuccess) watch.scheduleWithFixedDelay(::check, 5, 5, TimeUnit.SECONDS)
             main.post {
-                outcome = result
+                outcome = result.takeIf { it.isSuccess }
                 starting = false
                 val calls = waiting.toList()
                 waiting.clear()

@@ -9,6 +9,7 @@ milliseconds.
 
 from __future__ import annotations
 
+import html
 import re
 from typing import Literal
 
@@ -58,6 +59,8 @@ def parse(text: str) -> list[Cue]:
         except ValueError:
             continue
         content = "\n".join(TAG.sub("", line) for line in lines[timing + 1 :]).strip()
+        if body.startswith("WEBVTT"):
+            content = html.unescape(content)
         if content and end > start:
             cues.append(Cue(start=round(start, 3), end=round(end, 3), text=content))
     return cues
@@ -80,7 +83,11 @@ def write(cues: list[Cue], fmt: Format) -> str:
     blocks = []
     for index, cue in enumerate(ordered, start=1):
         head = f"{index}\n" if fmt == "srt" else ""
-        blocks.append(f"{head}{_stamp(cue.start, fmt)} --> {_stamp(cue.end, fmt)}\n{cue.text.strip()}")
+        # a blank line ends a cue in both formats
+        said = re.sub(r"[\r\n]+(?:[ \t]*[\r\n]+)*", "\n", cue.text.strip())
+        if fmt == "vtt":
+            said = html.escape(said, quote=False)
+        blocks.append(f"{head}{_stamp(cue.start, fmt)} --> {_stamp(cue.end, fmt)}\n{said}")
     text = "\n\n".join(blocks)
     return ("WEBVTT\n\n" + text if fmt == "vtt" else text) + "\n"
 
@@ -251,12 +258,23 @@ class WriteBody(BaseModel):
     format: Format = "srt"
 
 
+def _decode(raw: bytes) -> str:
+    """UTF-16 by its byte order mark, then UTF-8, then the Windows code page older tools save in."""
+    marked = raw.startswith((b"\xff\xfe", b"\xfe\xff"))
+    for encoding in ("utf-16",) if marked else ("utf-8-sig", "cp1252"):
+        try:
+            return raw.decode(encoding)
+        except UnicodeDecodeError:
+            pass
+    return raw.decode("utf-8", errors="replace")
+
+
 @router.post("/parse")
 async def parse_file(file: UploadFile) -> dict:
     raw = await file.read()
     if len(raw) > 4_000_000:
         raise HTTPException(413, "a subtitle file this large is not a subtitle file")
-    cues = parse(raw.decode("utf-8", errors="replace"))
+    cues = parse(_decode(raw))
     if not cues:
         raise HTTPException(422, "no cues found: expected SRT, WebVTT or SCC")
     return {"cues": [cue.model_dump() for cue in cues]}

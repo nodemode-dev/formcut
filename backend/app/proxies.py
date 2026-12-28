@@ -219,6 +219,8 @@ def build_proxy(media_id: str, source: Path, report, cancelled, long_side: int =
         str(staging),
     ]
     with tempfile.TemporaryFile("w+") as log:
+        if _closing.is_set():
+            raise InterruptedError("Cancelled")
         process = subprocess.Popen(command, stdout=subprocess.DEVNULL, stderr=log, text=True, **_low_priority())
         _lower(process.pid)
         while process.poll() is None:
@@ -260,7 +262,15 @@ _building: dict[str, float] = {}
 _failed: dict[str, str] = {}
 _work: Queue[tuple[str, Path, int]] = Queue()
 _export_running = threading.Event()
+_closing = threading.Event()
 _started = False
+
+
+def closing(on: bool) -> None:
+    if on:
+        _closing.set()
+    else:
+        _closing.clear()
 
 
 def exports_started() -> None:

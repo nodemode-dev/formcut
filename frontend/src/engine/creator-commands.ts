@@ -1,11 +1,18 @@
 import type { Clip, ProjectState, TrackKind } from "./types";
-import { insertIndexFor, trackKind } from "./tracks";
+import { insertIndexFor, linkedPartner, trackKind } from "./tracks";
+import { SAMPLE_RATE } from "./trim-edits";
 import { duplicateTimeline, nestClips } from "./sequences";
 import { mixerCommand } from "./mixer";
 import { graphicCommand } from "./graphics";
 import { motionKeys } from "./motion";
 import { exactRate } from "./rates";
-import { SPEED_PRESETS, speedPoints, sourceTime, shiftedCurve, retimedKeys } from "./timing";
+import { SPEED_PRESETS, speedPoints, sourceTime, shiftedCurve, retimedKeys, endsAtCut, startsAtCut } from "./timing";
+
+/** A cut or a move lands on the frame grid, and on the 48 kHz sample grid for sound. */
+export function cutTime(time: number, fps: number, clip?: Clip): number {
+  const step = clip?.kind === "audio" ? SAMPLE_RATE : exactRate(fps) || fps;
+  return Math.floor(time * step + 0.5) / step;
+}
 
 export const CREATOR_COMMANDS = new Set(["timeline.import", "clip.device", "clip.speed-curve", "clip.motion", "clip.creator", "clip.detach", "clip.reattach", "clip.ripple-delete", "clip.rejoin", "clip.freeze-insert", "clip.link", "clip.unlink", "timeline.nest", "timeline.duplicate", "timeline.update", "mixer.set", "bus.add", "bus.remove", "graphic.set", "track.add", "track.insert", "track.remove", "track.update", "timeline.add", "timeline.remove", "project.settings", "marker.add", "marker.remove", "marker.update"]);
 
@@ -49,7 +56,7 @@ export function creatorCommand(state: ProjectState, command: string, data: unkno
       for (const key of piece.keyframes ?? []) merged.push({ ...structuredClone(key), t: key.t + at });
       at += piece.duration;
     }
-    first.duration = Math.round((last.start + last.duration - first.start) * 100) / 100;
+    first.duration = last.start + last.duration - first.start;
     first.keyframes = merged.length ? merged.sort((a, b) => a.t - b.t) : undefined;
     first.fadeOut = last.fadeOut;
     const track = timeline.tracks[trackIndex];
@@ -68,30 +75,28 @@ export function creatorCommand(state: ProjectState, command: string, data: unkno
     if (track.locked) throw new Error("The track is locked");
     const hold = Math.max(0.1, Number(p.hold ?? 3));
     const at = Number(p.time);
-    const offset = Math.round((at - source.start) * 100) / 100;
-    if (offset < 0.1 || offset > source.duration - 0.1) throw new Error("Place the playhead inside the clip");
-    const tail = {
+    const offset = cutTime(at, state.fps, source) - source.start;
+    if (offset < 0.1 - 1e-6 || offset > source.duration - 0.1 + 1e-6) throw new Error("Place the playhead inside the clip");
+    const tail = startsAtCut({
       ...structuredClone(source),
       sourceIn: sourceTime(source, offset),
       speedCurve: shiftedCurve(source, offset, source.duration - offset),
       keyframes: retimedKeys(source.keyframes, offset, source.duration - offset),
-      transitionIn: undefined,
-      fadeIn: 0,
       id: crypto.randomUUID(),
-      start: Math.round((source.start + offset + hold) * 100) / 100,
-      duration: Math.round((source.duration - offset) * 100) / 100,
-    };
-    source.duration = Math.round(offset * 100) / 100;
-    source.fadeOut = 0;
+      start: cutTime(source.start + offset + hold, state.fps, source),
+      duration: source.duration - offset,
+    });
+    source.duration = offset;
+    endsAtCut(source);
     const cut = source.start + source.duration;
-    for (const other of track.clips) if (other !== source && other.start >= cut - 0.005) other.start = Math.round((other.start + hold) * 100) / 100;
+    for (const other of track.clips) if (other !== source && other.start >= cut - 0.005) other.start = cutTime(other.start + hold, state.fps, other);
     const still: Clip = {
       id: crypto.randomUUID(),
       kind: "image",
       label: String(p.label || "Freeze frame"),
       mediaId: String(p.mediaId),
       start: cut,
-      duration: hold,
+      duration: cutTime(cut + hold, state.fps, source) - cut,
       transform: structuredClone(source.transform),
     };
     track.clips.splice(track.clips.indexOf(source) + 1, 0, tail);
@@ -104,8 +109,15 @@ export function creatorCommand(state: ProjectState, command: string, data: unkno
   if (command === "clip.ripple-delete") {
     const item = clip!, track = timeline.tracks.find(track => track.clips.includes(item))!;
     const end = item.start + item.duration;
+    const linked = p.follow ? linkedPartner(timeline.tracks, item) : null;
     track.clips = track.clips.filter(other => other !== item);
-    for (const other of track.clips) if (other.start >= end) other.start -= item.duration;
+    for (const other of track.clips) if (other.start >= end - 1e-6) other.start = cutTime(other.start - item.duration, state.fps, other);
+    const beside = linked ? timeline.tracks[linked.trackIndex] : null;
+    if (linked && beside && beside !== track && !beside.locked) {
+      beside.clips = beside.clips.filter(other => other !== linked.clip);
+      for (const other of beside.clips) if (other.start >= linked.clip.start - 1e-6) other.start = Math.max(0, cutTime(other.start - item.duration, state.fps, other));
+      state.selection = state.selection.filter(id => id !== linked.clip.id);
+    }
     state.selectedClipId = null; state.saved = false;
     return;
   }

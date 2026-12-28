@@ -14,6 +14,7 @@ import { text } from "../i18n/text";
 import { sampledTransform } from "../engine/keyframes";
 import { mountDeviceSection } from "./device-inspector";
 import { fitMenu, openUnder } from "./menu-fit";
+import { rootZoom } from "./ui-scale";
 
 const BLEND_MODES = ["Normal", "Multiply", "Screen", "Overlay", "Darken", "Lighten", "Difference", "Add", "Subtract", "Soft Light"];
 
@@ -606,16 +607,19 @@ export function buildInspectorPane(engine: ProjectEngine, bin: MediaBin): HTMLEl
     try {
       const saved = await saveProject(engine);
       if (!saved) throw new Error(text("The project could not be saved first"));
-      await api("/api/rpc", {
+      const reply = await api<{ error?: { message: string }; result?: { answers?: ({ angles?: { name: string; reason: string | null }[] } | null)[] } }>("/api/rpc", {
         jsonrpc: "2.0",
         id: Date.now(),
         method: "project.edit",
         params: { id: saved.id, commands: [{ op: "timeline.sync-angles", timelineId }] },
       });
+      if (reply.error) throw new Error(reply.error.message);
       await openProject(engine, saved.id);
       const after = engine.snapshot.timelines.find((tl) => tl.id === timelineId)?.tracks ?? [];
       const moved = after.map((track) => ({ name: track.name, shift: (track.clips[0]?.start ?? 0) - (before.get(track.id) ?? 0) })).filter((m) => Math.abs(m.shift) >= 0.01);
-      syncNote.textContent = moved.length ? moved.map((m) => `${m.name} ${m.shift > 0 ? "+" : ""}${m.shift.toFixed(2)} s`).join(" · ") : text("Already lined up, or too weak a match to move");
+      const doubtful = (reply.result?.answers?.[0]?.angles ?? []).filter((angle) => angle.reason === "check by ear");
+      const told = [...moved.map((m) => `${m.name} ${m.shift > 0 ? "+" : ""}${m.shift.toFixed(2)} s`), ...doubtful.map((angle) => `${angle.name}: ${t("sync.check")}`)];
+      syncNote.textContent = told.length ? told.join(" · ") : text("Already lined up, or too weak a match to move");
     } catch (error) {
       syncNote.textContent = error instanceof Error ? error.message : String(error);
     }
@@ -731,7 +735,7 @@ export function buildInspectorPane(engine: ProjectEngine, bin: MediaBin): HTMLEl
   fitMenu(blendMenu);
   blendBtn.addEventListener("click", () => {
     if (!blendMenu.hidden) { blendMenu.hidden = true; blendBtn.setAttribute("aria-expanded", "false"); return; }
-    const box = blendBtn.getBoundingClientRect(); blendMenu.style.minWidth = `${box.width}px`;
+    const box = blendBtn.getBoundingClientRect(); blendMenu.style.minWidth = `${box.width / rootZoom()}px`;
     for (const item of blendMenu.querySelectorAll<HTMLElement>("[data-mode]")) item.setAttribute("aria-pressed", String(item.dataset.mode === (blendLabel.dataset.mode ?? "Normal")));
     openUnder(blendMenu, box.left, box.bottom + 4, false, box.top - 4); blendBtn.setAttribute("aria-expanded", "true");
   });
