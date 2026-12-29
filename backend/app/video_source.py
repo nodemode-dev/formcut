@@ -37,6 +37,11 @@ def _once(text: str, _said: set = set()) -> None:  # noqa: B006 - said once per 
             print(f"formcut: {text}", file=sys.__stderr__)
 
 
+def scaled(frame, **how):
+    """The frame resized or converted by a scaler of its own; frame.reformat keeps one per thread, and a fork hangs on it."""
+    return av.video.reformatter.VideoReformatter().reformat(frame, **how)
+
+
 def bit_depth(stream: dict) -> int:
     """The bits a sample of the stream's pixel format carries (8 when the probe does not say)."""
     name = str(stream.get("pix_fmt") or "")
@@ -477,9 +482,9 @@ class NativeSource(VideoSource):
         if self.wide:
             # RGBA64 straight from swscale: the alpha is full already, so the renderer adds no channel (a 16 MB
             # copy a 1080p frame that the M5 profile showed)
-            picture = frame.reformat(width=width, height=height, format="rgba64le", interpolation="BICUBIC").to_ndarray()
+            picture = scaled(frame, width=width, height=height, format="rgba64le", interpolation="BICUBIC").to_ndarray()
         else:
-            picture = frame.reformat(width=width, height=height, format="bgr24", interpolation="BICUBIC").to_ndarray()
+            picture = scaled(frame, width=width, height=height, format="bgr24", interpolation="BICUBIC").to_ndarray()
         return np.ascontiguousarray(np.rot90(picture, turns)) if turns else picture
 
     def release(self):
@@ -547,7 +552,7 @@ def _decode_rate(path: str, hwaccel, frames: int = 24, conversion: str = "bgr24"
             stream.thread_type = "AUTO"
             count = 0
             for frame in container.decode(stream):
-                frame.reformat(format=conversion)
+                scaled(frame, format=conversion)
                 count += 1
                 if count >= frames:
                     break
