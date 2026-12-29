@@ -5,7 +5,7 @@ root="$(cd "$here/.." && pwd)"
 py="${1:?usage: setup/build_lgpl_av <engine venv python>}"
 FFMPEG_VERSION=8.0.3
 FFMPEG_SHA256=6136812ea6d4e68bdba27e33c2a94382711cdf4f8602ffef056ff792bd6f9818
-AV_VERSION=18.1.0
+AV_VERSION=18.1.1
 prefix="${LGPL_FFMPEG_PREFIX:-$root/backend/.lgpl-ffmpeg}"
 work="$root/backend/build/lgpl-ffmpeg"
 say() { printf '[lgpl-av] %s\n' "$*"; }

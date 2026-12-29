@@ -2,6 +2,12 @@
 
 Reasoning behind engine changes, newest first.
 
+## 2.39.1 · PyAV 18.1.1 (`requirements.txt`, `setup/build_lgpl_av`, `setup/build_lgpl_av.bat`, the notices)
+
+- **Why.** Its authors withdrew 18.1.0 on PyPI: it could free the same memory twice while decoding sound with an unusual channel layout.
+- **Not 19.** 18.1.1 changes nothing else FormCut uses. 19 is a new major version.
+- **Notices.** The licence and the list of authors in 18.1.1 are the same texts as in 18.1.0, so only the version changed there. FFmpeg stays 8.0.3.
+
 ## 2.39.0 · the Rust kernels are built with Rust 1.100.1 (`rust-toolchain.toml` new)
 
 - **Why.** Rust 1.101.0 of 2026-12-22 stops with an internal error while it compiles the `numpy` crate for Windows ("place local already assigned to", rust-lang/rust#164207). The Windows check failed on it, and the Windows release would have. 1.100.1 compiles the same code. Both were tried on Linux, compiling for Windows.
