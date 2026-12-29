@@ -2,6 +2,13 @@
 
 Reasoning behind the Android app, newest first.
 
+## 2.39.1 · the engine answers its own window only (`backend/formcut_android.py` `OwnWindowOnly`, `MainActivity.kt`)
+
+- **Why.** Every app on a device can reach 127.0.0.1. The check wraps the whole app in the start file, so a route added later has it, and the desktop engine is untouched. The network listener for paired devices is a server of its own and is not wrapped.
+- **The cookie.** Films, pictures, sounds and downloads cannot carry a header. The shell sets the key as a cookie (HttpOnly, SameSite=Strict) before it loads the page, and the check takes it for GET, HEAD and sockets only; a change still needs the header.
+- **Open.** `/api/agent-access/request` and `/pass` ask the person themselves, and a pass they gave is accepted. `/api/extensions/files/` serves sealed frames, which get no cookie. The Google and TikTok callbacks come from the browser after a sign-in and check their own state. `/api/rpc/read` is closed on Android: it answered without asking.
+- **Run.** The engine started through `formcut_android.start` on Linux without FFmpeg, asked with and without the key, and the built window in Chrome with the cookie. No APK built, no device.
+
 ## 2.38.2 · a shared file is imported once and keeps its name (`MainActivity.kt`, `Files.kt`, `Engine.kt`)
 
 - The share is not imported again after the process is restored, names keep letters of any alphabet (up to 240 bytes), and a failed engine start is not remembered: it is tried again when the app is next opened (`onStart`). A failed save says so and removes the empty or cut file; a save answered after Android ended the app is finished from the new engine. Kotlin type-checked; no APK built, no device.

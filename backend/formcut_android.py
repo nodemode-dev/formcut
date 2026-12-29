@@ -10,6 +10,7 @@ Pillow and hands model runs to the window (onnxruntime-web).
 
 import logging
 import os
+import re
 import socket
 import sys
 import threading
@@ -18,7 +19,43 @@ from pathlib import Path
 
 START_LIMIT = 90.0
 PROGRAMS = {"ffmpeg": "libffmpeg.so", "ffprobe": "libffprobe.so"}
+COOKIE = "formcut-window"
+OPEN = re.compile(r"/api/(extensions/files/.+|agent-access/(request|pass)|cloud/google/callback|connect/tiktok/callback/?)")
 _HELD: dict = {}
+
+
+class OwnWindowOnly:
+    """Every app on the device can reach 127.0.0.1, so what is under /api/ answers only the app's own window here, and
+    agents the person gave a pass. The window key comes in its header, or for a read or a socket in the cookie the shell
+    sets before the page loads. Paired devices come in through their own listener, which this does not wrap."""
+
+    def __init__(self, app, window_key, agent_access) -> None:
+        from starlette.requests import cookie_parser
+
+        self.app, self.window_key, self.agent_access, self.cookies = app, window_key, agent_access, cookie_parser
+
+    def admits(self, scope) -> bool:
+        path = "/" + str(scope.get("path", "")).lstrip("/")
+        if not path.startswith("/api/") or OPEN.fullmatch(path):
+            return True
+        headers = {k.decode("latin-1").lower(): v.decode("latin-1") for k, v in scope.get("headers", [])}
+        if self.window_key.valid(headers.get(self.window_key.HEADER)):
+            return True
+        given = headers.get(self.agent_access.PASS_HEADER)
+        if given and self.agent_access.reach(given) is not None:
+            return True
+        return (scope["type"] == "websocket" or scope.get("method") in ("GET", "HEAD")) and self.window_key.valid(self.cookies(headers.get("cookie", "")).get(COOKIE))
+
+    async def __call__(self, scope, receive, send) -> None:
+        if scope["type"] == "lifespan" or self.admits(scope):
+            await self.app(scope, receive, send)
+            return
+        if scope["type"] == "websocket":
+            await send({"type": "websocket.close", "code": 4403})
+            return
+        body = self.window_key.REFUSED.encode("utf-8")
+        await send({"type": "http.response.start", "status": 403, "headers": [(b"content-type", b"text/plain; charset=utf-8"), (b"content-length", str(len(body)).encode())]})
+        await send({"type": "http.response.body", "body": body})
 
 
 def _free_port() -> int:
@@ -83,10 +120,11 @@ def start(home: str, dist: str, notices: str, native: str, key: bytes) -> str:
     from app import keys, window_key
 
     keys.use_android_key(bytes(key))
+    from app import agent_access
     from app.main import app
 
     log = logging.getLogger("formcut")
-    server = uvicorn.Server(uvicorn.Config(app, host="127.0.0.1", port=port, loop="asyncio", http="h11", ws="wsproto",
+    server = uvicorn.Server(uvicorn.Config(OwnWindowOnly(app, window_key, agent_access), host="127.0.0.1", port=port, loop="asyncio", http="h11", ws="wsproto",
                                            lifespan="on", log_level="info", access_log=False))
     failure: list[BaseException] = []
 

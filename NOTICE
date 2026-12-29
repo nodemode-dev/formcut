@@ -20,7 +20,7 @@ is provided "as is", without warranties or conditions of any kind, and its contr
 or misuse. AI models formcut can download at a person's request, such as Krea 2, are not part of formcut, are not
 distributed with it, and remain under their publishers' own licences.
 
-PyAV and its FFmpeg libraries. The engine includes PyAV 18.1.0 (BSD-3-Clause), built from source against
+PyAV and its FFmpeg libraries. The engine includes PyAV 18.1.1 (BSD-3-Clause), built from source against
 FFmpeg 8.0.3's libraries (LGPL-2.1-or-later), the unmodified release https://ffmpeg.org/releases/ffmpeg-8.0.3.tar.xz
 (SHA-256 6136812ea6d4e68bdba27e33c2a94382711cdf4f8602ffef056ff792bd6f9818), configured with --disable-gpl
 --disable-nonfree --disable-version3 by setup/build_lgpl_av. They are separate shared libraries. Every release

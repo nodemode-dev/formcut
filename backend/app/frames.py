@@ -88,7 +88,7 @@ def _decoded(path: Path | str, limit: int | None) -> Iterator[np.ndarray]:
 
     Converted by swscale alone: a PQ or HLG source is not tone-mapped and a wide-gamut one not converted as the
     timeline does, so a measure of brightness on such a file reads its signal, not the picture the timeline shows."""
-    from .video_source import VideoSource, av
+    from .video_source import VideoSource, av, scaled
 
     try:
         shape = VideoSource(str(path))
@@ -106,6 +106,6 @@ def _decoded(path: Path | str, limit: int | None) -> Iterator[np.ndarray]:
         for frame in container.decode(stream):
             if limit is not None and read >= limit:
                 break
-            picture = frame.reformat(width=width, height=height, format="bgr24").to_ndarray()
+            picture = scaled(frame, width=width, height=height, format="bgr24").to_ndarray()
             read += 1
             yield np.ascontiguousarray(np.rot90(picture, turns)) if turns else picture

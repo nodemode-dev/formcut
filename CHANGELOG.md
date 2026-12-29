@@ -2,6 +2,18 @@
 
 FormCut's releases from 2.37.0 on. Earlier releases are described on the Releases page, in their release commits and in the hashout logs.
 
+## 2.39.1
+
+A small fix release.
+
+### Fixed
+
+- FormCut decodes video and sound with PyAV 18.1.1. Its authors withdrew 18.1.0 over a memory fault while decoding sound with an unusual channel layout.
+
+### Changed
+
+- On Android the engine answers only FormCut's own window, paired devices, and agents you gave a pass.
+
 ## 2.39.0
 
 FormCut lines up separately recorded cameras and sound recorders by what they heard.

@@ -6,7 +6,7 @@ set "PY=%~1"
 if "%PY%"=="" ( echo [lgpl-av] usage: setup\build_lgpl_av.bat ^<engine venv python^> & exit /b 1 )
 set "FFMPEG_VERSION=8.0.3"
 set "FFMPEG_SHA256=6136812ea6d4e68bdba27e33c2a94382711cdf4f8602ffef056ff792bd6f9818"
-set "AV_VERSION=18.1.0"
+set "AV_VERSION=18.1.1"
 if "%LGPL_FFMPEG_PREFIX%"=="" set "LGPL_FFMPEG_PREFIX=%ROOT%\backend\.lgpl-ffmpeg"
 set "WORK=%ROOT%\backend\build\lgpl-ffmpeg"
 set "MSYS=C:\msys64\usr\bin\bash.exe"

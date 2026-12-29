@@ -2,6 +2,14 @@
 
 Reasoning behind engine changes, newest first.
 
+## 2.39.1 · PyAV 18.1.1 (`requirements.txt`, `setup/build_lgpl_av`, `setup/build_lgpl_av.bat`, the notices)
+
+- **Why.** Its authors withdrew 18.1.0 on PyPI: it could free the same memory twice while decoding sound with an unusual channel layout.
+- **Not 19.** 19 is a new major version.
+- **Notices.** The licence and the list of authors in 18.1.1 are the same texts as in 18.1.0, so only the version changed there. FFmpeg stays 8.0.3.
+- **A scaler of its own for each picture (`video_source.scaled`).** In 18.1.1 `VideoFrame.reformat` keeps one scaler per thread for as long as the thread lives; in 18.1.0 it went with the picture. The scaler holds FFmpeg's helper threads. A terminal tab starts with `pty.fork` (`terminal.py` `Session`), and in the new process Python clears the other threads' locals. The scaler is then freed there and waits for helper threads that were not copied, so the shell never started once a thread that had scaled a picture was still alive. On GitHub the Linux tests stood still at `test_dock_tabs.py`. `scaled` makes a `VideoReformatter` per call, which costs what 18.1.0 did.
+- **Trap.** Never call `frame.reformat`, or `to_image`, `to_rgb` and `to_ndarray` with a format, in the engine: all four use the scaler kept for the thread. Anything else that holds native threads in a `threading.local` hangs a terminal's start the same way.
+
 ## 2.39.0 · the Rust kernels are built with Rust 1.100.1 (`rust-toolchain.toml` new)
 
 - **Why.** Rust 1.101.0 of 2026-12-22 stops with an internal error while it compiles the `numpy` crate for Windows ("place local already assigned to", rust-lang/rust#164207). The Windows check failed on it, and the Windows release would have. 1.100.1 compiles the same code. Both were tried on Linux, compiling for Windows.
