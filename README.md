@@ -115,6 +115,21 @@ FormCut loads extensions under the Form Extension Contract (API 1): install them
 - **Automation:** JSON-RPC 2.0 over HTTP, websocket, stdin, TCP and gRPC, with optimistic concurrency on every edit.
 - **Tested:** Python tests under `tests/` plus a window test in `frontend/tests/`, run in CI on every push.
 
+<!-- formbench:start -->
+## FormBench
+
+<p>
+  <a href="https://formai.tools/benchmarks/formcut/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="https://formai.tools/benchmarks/formcut/score-dark.svg">
+      <img src="https://formai.tools/benchmarks/formcut/score.svg" alt="FormCut's current FormBench scores: Parity and Beyond" width="720">
+    </picture>
+  </a>
+</p>
+
+How FormCut compares with what it replaces and with its open rivals, check by check: [formai.tools/benchmarks/formcut](https://formai.tools/benchmarks/formcut/). The picture always shows the newest scores.
+<!-- formbench:end -->
+
 ## Download
 
 | Platform | Download | Release |
