@@ -2,7 +2,7 @@
 
 formcut is a local-first multi-track video editor with no account and no upload: a timeline, colour grading with scopes, effects, captions, tracking, cutout and export. A vanilla TypeScript window holds the project; a Python engine over FFmpeg's libraries renders every frame, and the same renderer draws the preview and the exported file. It runs in a browser against its local engine, as a Tauri desktop app, and as an Android app, and agents drive it over JSON-RPC and an MCP server.
 
-**Current version:** v2.37.1 · **Stack:** Python and FastAPI over FFmpeg with Rust kernels (engine), vanilla TypeScript and Vite (window), Rust and Tauri 2 (desktop shell), Kotlin and Chaquopy (Android shell) · **Platforms:** macOS, Windows, Linux, Android, web (local browser)
+**Current version:** v2.39.1 · **Stack:** Python and FastAPI over FFmpeg with Rust kernels (engine), vanilla TypeScript and Vite (window), Rust and Tauri 2 (desktop shell), Kotlin and Chaquopy (Android shell) · **Platforms:** macOS, Windows, Linux, Android, web (local browser)
 
 ## Status at a glance
 
